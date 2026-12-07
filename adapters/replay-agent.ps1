@@ -30,6 +30,7 @@ if ($stage -ne 'bot2') {
 
 $payload = Get-Content -LiteralPath $InFile -Raw -Encoding UTF8 | ConvertFrom-Json
 $brief = $payload.brief
+if (-not $json_in_len) { $json_in_len = (Get-Item $InFile).Length }
 $attempt = 1
 if ($null -ne $payload.attempt) { $attempt = [int]$payload.attempt }
 
@@ -115,3 +116,23 @@ $draft = [ordered]@{
 $json = $draft | ConvertTo-Json -Depth 20
 [System.IO.File]::WriteAllText($OutFile, $json, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host ('[replay-agent] attempt=' + $attempt + ' wrote ' + $OutFile)
+# ---- trace：这一段是"替身的决策记录"，不是模型的思维链，页面会如实标注 ----
+$traceDir = Join-Path (Split-Path -Parent $OutFile) "trace"
+if (-not (Test-Path $traceDir)) { New-Item -ItemType Directory -Force -Path $traceDir | Out-Null }
+$tracePath = Join-Path $traceDir ($Stage + ".jsonl")
+if (Test-Path $tracePath) { Remove-Item $tracePath -Force }
+$stamp = (Get-Date).ToString("HH:mm:ss.fff")
+$steps = @()
+$steps += [ordered]@{ t = $stamp; kind = "read"; text = ("读入 " + (Split-Path -Leaf $InFile) + "（" + $json_in_len + " 字符）") }
+if ($attempt -le 1) {
+    $steps += [ordered]@{ t = $stamp; kind = "plan"; text = "第一次写：故意用 1.6 / 25 / 30 / 2200 这组旧值，并在正文里写出内部标识符" }
+    $steps += [ordered]@{ t = $stamp; kind = "risk"; text = "这 4 个数字与事实库冲突，核验会把它们逐条标成 FACT_MISMATCH" }
+} else {
+    $steps += [ordered]@{ t = $stamp; kind = "read"; text = ("读入 feedback_" + $Stage + "，共 " + @($payload.feedback).Count + " 条 blocker") }
+    $steps += [ordered]@{ t = $stamp; kind = "plan"; text = "按 feedback 逐条替换：改用 brief 里的真值，并把内部标识符改成人话（升级成本倍率）" }
+}
+$steps += [ordered]@{ t = $stamp; kind = "write"; text = ("写出 " + (Split-Path -Leaf $OutFile) + "（" + $json.Length + " 字符）") }
+foreach ($st in $steps) {
+    [System.IO.File]::AppendAllText($tracePath, ($st | ConvertTo-Json -Compress -Depth 4) + "`n", (New-Object System.Text.UTF8Encoding($false)))
+}
+

@@ -141,6 +141,29 @@ def parse_line(run: Run, line: str) -> None:
 
 # ----------------------------------------------------------------- provider
 
+AGENTS_JSON = HERE / "agents.json"
+
+
+def load_agents() -> dict:
+    try:
+        return json.loads(AGENTS_JSON.read_text(encoding="utf-8"))
+    except Exception:                                              # noqa: BLE001
+        return {"employees": [], "connectors": {}}
+
+
+def connector_cmd(model: str) -> tuple[str, str]:
+    """把 "dsh:deepseek-reasoner" 解析成 (命令, provider 名)。"""
+    if model in ("replay-agent", "replay"):
+        return PROVIDERS["replay"]["external"], "replay"
+    if model == "handoff":
+        return PROVIDERS["handoff"]["external"], "handoff"
+    if ":" in model:
+        prov, name = model.split(":", 1)
+        if prov in PROVIDERS and PROVIDERS[prov]["external"]:
+            return PROVIDERS[prov]["external"], prov
+    return "", "local"
+
+
 PROVIDERS = {
     "local":    {"label": "本地模拟（不调模型）", "external": None, "stages": ""},
     "replay":   {"label": "测试替身 replay-agent", "external": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\replay-agent.ps1", "stages": "bot2"},
@@ -150,7 +173,7 @@ PROVIDERS = {
 }
 
 
-def build_cmd(run_id: str, repo_root: str, provider: str, inject: bool) -> list[str]:
+def build_cmd(run_id: str, repo_root: str, provider: str, inject: bool, model: str = "") -> list[str]:
     cfg = PROVIDERS.get(provider) or PROVIDERS["local"]
     ps = [
         "$ErrorActionPreference='Stop';",
@@ -162,20 +185,24 @@ def build_cmd(run_id: str, repo_root: str, provider: str, inject: bool) -> list[
     if inject:
         ps.append("-InjectFaults")
     if cfg["external"]:
-        ps.append(f"-ExternalAgent '{cfg['external']}'")
+        external = cfg["external"]
+        if model and ":" in model:
+            external = external + f" -Model '{model.split(':', 1)[1]}'"
+        ps.append(f"-ExternalAgent '{external}'")
         ps.append(f"-ExternalStages {cfg['stages']}")
     script = " ".join(ps)
     return [PS, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script]
 
 
-def start_run(run_id: str, repo_root: str, provider: str, inject: bool) -> Run:
+def start_run(run_id: str, repo_root: str, provider: str, inject: bool, model: str = "") -> Run:
     run = Run(run_id, provider)
+    run.model = model
     with STATE_LOCK:
         RUNS_STATE[run_id] = run
     run.state = "running"
 
     def worker() -> None:
-        cmd = build_cmd(run_id, repo_root, provider, inject)
+        cmd = build_cmd(run_id, repo_root, provider, inject, model)
         run.add_line("[studio] " + " ".join(cmd))
         try:
             proc = subprocess.Popen(
@@ -251,6 +278,22 @@ def do_probe() -> dict:
 
 # ----------------------------------------------------------------- HTTP
 
+def read_trace(run_id: str, stage: str) -> list:
+    path = RUNS / run_id / "trace" / f"{stage}.jsonl"
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            out.append(json.loads(line))
+        except Exception:                                          # noqa: BLE001
+            out.append({"kind": "raw", "text": line})
+    return out
+
+
 def read_artifact(run_id: str, rel: str):
     path = RUNS / run_id / rel
     if not path.is_file():
@@ -298,6 +341,19 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             self._file(HERE / "index.html", "text/html; charset=utf-8")
             return
+        if path == "/api/agents":
+            data = load_agents()
+            probe = do_probe()
+            avail = {"dsh": bool(probe["clis"].get("dsh")), "gemini": bool(probe["clis"].get("gemini"))}
+            data["availability"] = avail
+            data["cdp"] = probe["cdp"]
+            self._json(data)
+            return
+        if path == "/api/trace":
+            qs = dict(x.split("=", 1) for x in self.path.split("?", 1)[1].split("&")) if "?" in self.path else {}
+            run_id, stage = qs.get("run", ""), qs.get("stage", "")
+            self._json({"steps": read_trace(run_id, stage)})
+            return
         if path == "/api/probe":
             self._json(do_probe())
             return
@@ -324,14 +380,23 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404, "not found")
             return
         body = self._body()
-        provider = body.get("provider", "local")
+        employees = body.get("employees") or {}
+        writer = employees.get("bot2") or {}
+        provider = writer.get("agent") or body.get("provider", "local")
+        model = writer.get("model") or ""
+        # "replay-agent" / "dsh:xxx" 这类是模型标识，不是 PROVIDERS 的键，先解析成连接器
+        if model:
+            _cmd, provider = connector_cmd(model)
+        # 测试替身依赖“注入故障”那一组值，否则它没有可纠错的输入
+        if model.startswith("replay"):
+            inject = True
         repo_root = body.get("repoRoot", "..\\cases\\bidblox")
         inject = bool(body.get("injectFaults"))
         run_id = body.get("runId") or ("web_" + time.strftime("%H%M%S"))
         if run_id in RUNS_STATE and RUNS_STATE[run_id].state == "running":
             self._json({"error": "同名运行仍在进行中"}, 409)
             return
-        run = start_run(run_id, repo_root, provider, inject)
+        run = start_run(run_id, repo_root, provider, inject, model)
         self._json({"run_id": run.run_id, "provider": provider}, 202)
 
     # ---------------- SSE

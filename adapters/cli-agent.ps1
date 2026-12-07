@@ -79,6 +79,20 @@ New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
 $promptFile = Join-Path $tmpDir 'prompt.txt'
 [System.IO.File]::WriteAllText($promptFile, $prompt, (New-Object System.Text.UTF8Encoding($false)))
 
+# ---- trace：把"这一轮发生了什么"落成 jsonl（不是伪造的思维链） ----
+$script:tracePath = Join-Path (Split-Path -Parent $OutFile) ("trace" + [IO.Path]::DirectorySeparatorChar + $Stage + ".jsonl")
+$script:traceDir = Split-Path -Parent $script:tracePath
+if (-not (Test-Path $script:traceDir)) { New-Item -ItemType Directory -Force -Path $script:traceDir | Out-Null }
+if (Test-Path $script:tracePath) { Remove-Item $script:tracePath -Force }
+function Write-Trace([string]$Kind, [hashtable]$Fields) {
+    $rec = [ordered]@{ t = (Get-Date).ToString("HH:mm:ss.fff"); kind = $Kind; stage = $Stage }
+    foreach ($k in $Fields.Keys) { $rec[$k] = $Fields[$k] }
+    $line = ($rec | ConvertTo-Json -Compress -Depth 5)
+    [System.IO.File]::AppendAllText($script:tracePath, $line + "`n", (New-Object System.Text.UTF8Encoding($false)))
+}
+
+Write-Trace "prompt" @{ chars = $prompt.Length; agent = $Agent; model = $(if ($Model) { $Model } else { "default" }); file = (Split-Path -Leaf $promptFile) }
+
 # ---------------------------------------------------------------- 组命令
 $exe = ''
 $argList = @()
@@ -188,3 +202,4 @@ if ($null -eq $obj) {
 $json = $obj | ConvertTo-Json -Depth 20
 [System.IO.File]::WriteAllText($OutFile, $json, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host ("[cli-agent] wrote " + $OutFile + " (" + $json.Length + " chars)")
+Write-Trace "result" @{ exit = $exit; chars = $json.Length; out = (Split-Path -Leaf $OutFile) }

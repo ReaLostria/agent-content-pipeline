@@ -1,0 +1,54 @@
+{
+  "schema": "acp.studio/agents@1",
+  "note": "员工 = 阶段。bot1 / bot3 固定本地：检索与核验必须可复现，不外包给模型。",
+  "employees": [
+    {
+      "stage": "bot1",
+      "name": "Research",
+      "cn": "调研",
+      "agent": "local",
+      "lock": true,
+      "models": ["deterministic"],
+      "model": "deterministic",
+      "why": "只做扫文档 + 正则抽事实 + 冲突检测，零模型调用，结果可复核。"
+    },
+    {
+      "stage": "bot2",
+      "name": "Writer",
+      "cn": "写手",
+      "agent": "replay",
+      "lock": false,
+      "models": ["replay-agent", "dsh:deepseek-chat", "dsh:deepseek-reasoner", "gemini:gemini-2.5-flash", "gemini:gemini-2.5-pro", "handoff"],
+      "model": "replay-agent",
+      "why": "唯一真正“创作”的阶段，可以换成任意能跑命令行的模型。"
+    },
+    {
+      "stage": "bot3",
+      "name": "Verifier",
+      "cn": "核验",
+      "agent": "local",
+      "lock": true,
+      "models": ["deterministic"],
+      "model": "deterministic",
+      "why": "逐条回原文比对数值与出处，必须确定性；交给模型就成了“A 写完 B 说没问题”。"
+    },
+    {
+      "stage": "bot4",
+      "name": "Producer",
+      "cn": "产出",
+      "agent": "local",
+      "lock": false,
+      "models": ["local", "same-as-writer"],
+      "model": "local",
+      "why": "出图提示词与分镜本质是模板填充；要换模型时跟随写手即可。"
+    }
+  ],
+  "connectors": {
+    "replay":     { "kind": "process", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\replay-agent.ps1", "trace": "derived" },
+    "dsh":        { "kind": "process", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\cli-agent.ps1 -Agent dsh", "trace": "provider" },
+    "gemini":     { "kind": "process", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\cli-agent.ps1 -Agent gemini", "trace": "provider" },
+    "handoff":    { "kind": "manual",  "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\handoff.ps1", "trace": "none" },
+    "local":      { "kind": "builtin", "cmd": "", "trace": "derived" },
+    "same-as-writer": { "kind": "alias", "cmd": "", "trace": "inherits" }
+  }
+}

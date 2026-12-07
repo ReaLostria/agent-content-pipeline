@@ -1,7 +1,10 @@
-# 本地协作台（网页 UI）
+# 本地协作台（网页 UI · v2）
 
 一个零依赖的本地服务 + 单页网页，把 `pipeline/` 的四阶段协作变成**看得见**的过程：
-左边选「这一轮的写手由谁执行」，中间是阶段时间线，右边是实时日志，下面是每轮产物。
+
+- **左边是员工表**：每个阶段是一个"员工"，写手可以换成 dsh / gemini / 替身 / 人工，并可指定**该家 Agent 的模型**；
+- **中间是阶段时间线 + 产物**：谁在跑、谁被打回、打回原因；
+- **右边是选中员工的记录**，分两栏：**输出**（日志与产物摘要）与 **思考/决策**（适配器记录的事件流）。
 
 ```powershell
 cd studio
@@ -48,15 +51,62 @@ python server.py --port 8770
 
 ---
 
+---
+
+## v2：员工、模型、两类记录
+
+### 员工表 = 阶段绑定
+
+`studio/agents.json` 是唯一的配置源：每个阶段声明 `agent`、可选 `models`、是否 `lock`。
+
+| 阶段 | 默认执行者 | 能不能换 |
+|---|---|---|
+| bot1 调研 | local（正则抽事实） | **不能**（固定本地） |
+| bot2 写手 | replay 替身 | 能：`dsh:deepseek-chat` / `dsh:deepseek-reasoner` / `gemini:2.5-flash` / `gemini:2.5-pro` / `handoff` |
+| bot3 核验 | local（逐条回原文比对） | **不能**（固定本地） |
+| bot4 产出 | local（模板 + 分镜） | 能（跟随写手） |
+
+`dsh:xxx` 这种写法在服务端会被拆成「连接器 + 模型名」，注入到命令行：
+`cli-agent.ps1 -Agent dsh -Model deepseek-reasoner`。
+
+### 两类记录，不混在一起
+
+| 栏位 | 内容 | 来源标注 |
+|---|---|---|
+| **输出** | 该阶段的日志行 + 该阶段产出的 JSON 摘要 | 直接来自 pipeline 的 stdout |
+| **思考 / 决策** | `runs/<id>/trace/<stage>.jsonl` 的逐步事件（read / plan / risk / write） | 见下 |
+
+**这一栏不是"思维链"**，来源只有两种，页面上会写明：
+
+- `provider` —— 适配器能拿到的东西：发出去的 prompt、退出码、抽取到的 JSON 长度；
+- `derived` —— 适配器自己记录的决策步骤（比如替身"这次故意用旧值/这次按 feedback 改"）。
+
+> 为什么不做成"模型的思考过程"：多数 CLI 不吐思维链，硬造就是编。
+> 能诚实展示的是**可复核的动作序列**，而不是不可验证的内心独白。
+
+### 实测（replay 替身，一次打回）
+
+```
+员工表    bot1:deterministic  bot2:replay-agent  bot3:deterministic  bot4:local
+阶段      bot1 done facts=8 conflicts=1   bot2 done attempt=2   bot3 pass blockers=0
+闭环      pass approved=True attempts=2 total_ms=1167
+trace     [read] 读入 _agent_bot2_in.json（8705 字符）
+          [read] 读入 feedback_bot2，共 1 条 blocker
+          [plan] 按 feedback 逐条替换：改用 brief 里的真值，并把内部标识符改成人话
+          [write] 写出 _agent_bot2_out.json（4942 字符）
+```
+
 ## 接口
 
 | 方法 | 路径 | 作用 |
 |---|---|---|
 | GET | `/` | 单页 UI |
+| GET | `/api/agents` | 员工表 + 可用模型 + 本机 Agent 可用性 |
 | GET | `/api/probe` | 探测本机 CLI 与 CDP 端口 |
 | GET | `/api/runs` | 所有运行的快照 |
 | GET | `/api/stream?run=<id>` | SSE：`line` / `phase` / `done` 事件 |
 | GET | `/api/artifacts?run=<id>` | 读该轮的 brief / 两稿 / 两次审校 / 发布包 |
+| GET | `/api/trace?run=<id>&stage=<s>` | 读该阶段的事件流（jsonl） |
 | POST | `/api/run` | `{provider, repoRoot, injectFaults, runId}` 启动一轮 |
 
 前端没有构建步骤：一个 `index.html`，`EventSource` 直接吃 SSE。
