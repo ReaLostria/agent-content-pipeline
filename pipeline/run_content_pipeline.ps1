@@ -13,6 +13,10 @@
     审校打回后最多重试次数（总尝试 = MaxRetries + 1）
 .PARAMETER InjectFaults
     演示用：让 Bot2 v1 故意写错 4 个数字 + 1 处内部标识符，以便证明打回闭环有效
+.PARAMETER ExternalStages
+那些 stage 交给外部 agent（逗号分隔）。默认 bot2,bot4 —— 审校（bot3）永远留在本地跑，
+因为"事实核验"必须是确定性代码，不能外包给模型。
+
 .PARAMETER ExternalAgent
     可选。真实模型接入：形如 "python D:\agents\bidblox_agent.py"。
     调用约定： <cmd> <stage> <infile> <outfile>
@@ -29,6 +33,7 @@ param(
     [int]$MaxRetries = 2,
     [switch]$InjectFaults,
     [string]$ExternalAgent = "",
+    [string]$ExternalStages = "bot2,bot4",
     [string]$RepoRoot = ""
 )
 
@@ -216,6 +221,26 @@ function Test-ValueEqual {
         return ($A.Count -eq $B.Count)
     }
     return ([string]$A -eq [string]$B)
+}
+
+
+function ConvertTo-PlainValue {
+    # 外部 agent 的 JSON 读回来是 PSCustomObject，而本地实现产出的是 IDictionary。
+    # Test-ValueEqual 只认 IDictionary，区间/三元事实因此会在 [double] 转换处炸掉。
+    # 这里统一把 PSCustomObject 拍平成 ordered hashtable，让两条路径的值形状一致。
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [System.Management.Automation.PSCustomObject]) {
+        $h = [ordered]@{}
+        foreach ($prop in $Value.PSObject.Properties) { $h[$prop.Name] = (ConvertTo-PlainValue $prop.Value) }
+        return $h
+    }
+    if (($Value -is [System.Collections.IEnumerable]) -and -not ($Value -is [string]) -and -not ($Value -is [System.Collections.IDictionary])) {
+        $list = @()
+        foreach ($item in $Value) { $list += (ConvertTo-PlainValue $item) }
+        return ,$list
+    }
+    return $Value
 }
 
 function Format-FactValue {
@@ -474,11 +499,12 @@ function New-Review {
             continue
         }
 
-        $expected = Get-FactValue -Probe $probe -Match $hit.match
-        $ok = Test-ValueEqual $claim.asserted_value $expected
+        $expected = ConvertTo-PlainValue (Get-FactValue -Probe $probe -Match $hit.match)
+        $asserted = ConvertTo-PlainValue $claim.asserted_value
+        $ok = Test-ValueEqual $asserted $expected
         # 区间事实允许标量落在区间内
-        if (-not $ok -and $probe.kind -eq "range" -and -not ($claim.asserted_value -is [System.Collections.IDictionary])) {
-            $n = [double]$claim.asserted_value
+        if (-not $ok -and $probe.kind -eq "range" -and -not ($asserted -is [System.Collections.IDictionary])) {
+            $n = [double]$asserted
             if ($n -ge [double]$expected.min -and $n -le [double]$expected.max) { $ok = $true }
         }
 
@@ -662,7 +688,10 @@ function New-Production {
 function Invoke-Stage {
     param([string]$Stage, $Payload)
 
-    if (-not [string]::IsNullOrWhiteSpace($ExternalAgent)) {
+    $stageList = @($ExternalStages.Split(",") | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ -ne "" })
+    $useExternal = (-not [string]::IsNullOrWhiteSpace($ExternalAgent)) -and ($stageList -contains $Stage.ToLower())
+
+    if ($useExternal) {
         $parts = $ExternalAgent.Split(" ")
         $exe = $parts[0]
         $pre = @()
@@ -677,9 +706,13 @@ function Invoke-Stage {
         $argList += $pre
         $argList += @($Stage, $inFile, $outFile)
 
-        $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru -NoNewWindow
-        if ($p.ExitCode -ne 0) {
-            throw ("外部 agent 失败：stage=" + $Stage + " exit=" + $p.ExitCode)
+        # 用 call 运算符而不是 Start-Process：
+        # Start-Process 会把 -ArgumentList 直接以空格拼成命令行，带空格的路径会被拆开；
+        # 而 & 会按 PowerShell 的规则逐个加引号，且同样同步等待。
+        & $exe @argList | Out-Host
+        $code = $LASTEXITCODE
+        if ($code -ne 0) {
+            throw ("外部 agent 失败：stage=" + $Stage + " exit=" + $code)
         }
         if (-not (Test-Path -LiteralPath $outFile)) {
             throw ("外部 agent 没有产出文件：stage=" + $Stage)

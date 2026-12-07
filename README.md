@@ -135,6 +135,16 @@ agents/                     四个 Bot 的职责与 JSON 契约（说明书即 p
   bot2_writer.md           118 行
   bot3_reviewer.md         127 行
   bot4_producer.md         115 行
+adapters/                   把本地 Agent 接进来的三种适配器
+  cli-agent.ps1             全自动（dsh / gemini / custom）
+  handoff.ps1               半自动（GUI Agent：粘贴 prompt、保存 JSON）
+  replay-agent.ps1          测试替身（第一次错、第二次对）
+  README.md                 三种模式的对照与取舍
+portfolio/                  对外展示：架构图、真实日志、打回复盘、一页说明
+  README.md                 一页看懂（给不看源码的人）
+  architecture.svg          架构图
+  rejection-case.md         一次打回的完整复盘（1.6 vs 1.45）
+  transcripts/demo_run.log.txt  真实运行日志
 pipeline/
   run_content_pipeline.ps1  792 行执行器（PS 5.1 兼容，无第三方依赖）
   register_schedule.ps1     219 行定时任务注册（Windows 计划任务 / cron）
@@ -159,16 +169,48 @@ docs/
 2. `-RepoRoot cases/<你的项目>` 跑；
 3. 想抽取新的事实字段：在 `pipeline/run_content_pipeline.ps1` 的 `$script:Probes` 里加一条
    （`key` / `label` / `kind` / `pattern`），Bot1 会自动发现、Bot2 会自动引用、Bot3 会自动核验；
-4. 想让**真实模型**参与：见 `docs/RUNBOOK.md` 的「接真实模型」一节，
-   `-ExternalAgent "python my_agent.py"`，调用约定 `<cmd> <stage> <in.json> <out.json>`。
+4. 想让**真实模型**参与：见下节「接你自己的 Agent」。
 
-## 8. 已知边界（写清楚，免得误读）
+## 8. 接你自己的 Agent（不需要 API Key）
+
+四个阶段通过**进程契约**外部化，所以机器上装好的 Agent 都能接：
+
+```
+<命令> [预置参数] <stage> <in.json> <out.json>     # stage ∈ bot1 | bot2 | bot4
+```
+
+```powershell
+# 全自动：用 DeepSeek Harness 的 headless 模式当写手
+-ExternalAgent "powershell -File ..\adapters\cli-agent.ps1 -Agent dsh" -ExternalStages bot2
+
+# 半自动：只有 GUI 的 Agent（Workbuddy / Antigravity / 网页版）
+-ExternalAgent "powershell -File ..\adapters\handoff.ps1" -ExternalStages bot2
+
+# 零成本自测：假模型，第一次故意写错、第二次改对
+-ExternalAgent "powershell -File ..\adapters\replay-agent.ps1" -ExternalStages bot2
+```
+
+| 适配器 | 自动化 | 适用 |
+|---|---|---|
+| `adapters/cli-agent.ps1` | 全自动 | 有 CLI 的 Agent（内置 `dsh` / `gemini` / `custom` 三档） |
+| `adapters/handoff.ps1` | 一次粘贴 + 一次保存 | 只有聊天窗口的 Agent |
+| `adapters/replay-agent.ps1` | 全自动（假模型） | 验证契约、回归测试、演示 |
+
+**`-ExternalStages` 默认 `bot2,bot4`；`bot3` 永远在本地跑。**
+即使你写 `bot1,bot2,bot3,bot4`，外部返回的 `pass` 字段也不会被采信——
+审校必须是确定性代码，这是本项目的立场，不是配置项。
+
+实测（`replay-agent`，`ExternalStages=bot2`）：
+`attempt=1 pass=False blockers=5` → 回灌 → `attempt=2 pass=True` → `BOT4 images=3 storyboard=5` → `exit 0`。
+
+## 9. 已知边界（写清楚，免得误读）
 
 - **默认 `local-simulate` 模式不调用任何 LLM。** 目的是让整条链路的**判定逻辑**可复现、零成本、可在 CI 里断言；
   真实模型的接入点是 `-ExternalAgent`，约定是纯文件进出的进程级接口。
+- **`bot3` 不可外包。** 审校是正则探针 + 数值比较，同输入必然同输出；换成模型就等于取消审校。
 - **事实探针是按示例项目写的。** 换项目要改 `$script:Probes`（这是有意的：探针必须由人确认"这条事实怎么认"）。
 - **不生成真实图片/视频**，只产出图片提示词与分镜（生成那一步在 `pipeline/content_sync.workflow.yml` 里挂外部服务）。
 
-## 9. 许可
+## 10. 许可
 
 MIT，见 [LICENSE](LICENSE)。

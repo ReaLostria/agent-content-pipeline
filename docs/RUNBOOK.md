@@ -56,6 +56,21 @@ $m = Get-Content pipeline\runs\demo\run_manifest.json -Raw | ConvertFrom-Json
 
 `stage` 是 `bot1|bot2|bot3|bot4`，`in.json` 是输入载荷，`out.json` 必须按 `docs/ARCHITECTURE.md` 第 3 节的 schema 写出。
 
+> **先看 `adapters/`** —— 三种现成适配器，不用自己写：
+> `cli-agent.ps1`（全自动，内置 dsh / gemini / custom）、
+> `handoff.ps1`（GUI Agent：生成可粘贴 prompt、等你保存 JSON）、
+> `replay-agent.ps1`（假模型，用于回归测试）。
+> 没有 CLI 也能用：`handoff.ps1` 零配置，代价是每个 stage 手动粘贴一次。
+
+**默认只外置 `bot2,bot4`：**
+
+```powershell
+-ExternalAgent "powershell -File ..\adapters\cli-agent.ps1 -Agent dsh" -ExternalStages bot2
+```
+
+`bot3` 永远在本地跑。即使把 `bot3` 写进 `-ExternalStages`，外部返回的 `pass` 也不会被采信——
+审校必须是确定性代码。`handoff` / `replay` 只实现 `bot2`（它们是"写手替身"）。
+
 最小示例（`tools/my_agent.py`，用任意 OpenAI 兼容端点）：
 
 ```python
