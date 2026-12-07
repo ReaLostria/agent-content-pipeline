@@ -137,6 +137,10 @@ agents/                     四个 Bot 的职责与 JSON 契约（说明书即 p
   bot2_writer.md           118 行
   bot3_reviewer.md         127 行
   bot4_producer.md         115 行
+studio/                     本地协作台：一个服务 + 一个网页，把协作过程变成可视时间线
+  server.py                 零依赖 Python（http.server + SSE）
+  index.html                单页 UI（无构建步骤）
+  README.md                 能连什么 / 连不了什么 / 接口 / 限制
 adapters/                   把本地 Agent 接进来的三种适配器
   cli-agent.ps1             全自动（dsh / gemini / custom）
   handoff.ps1               半自动（GUI Agent：粘贴 prompt、保存 JSON）
@@ -205,7 +209,25 @@ docs/
 实测（`replay-agent`，`ExternalStages=bot2`）：
 `attempt=1 pass=False blockers=5` → 回灌 → `attempt=2 pass=True` → `BOT4 images=3 storyboard=5` → `exit 0`。
 
-## 9. 已知边界（写清楚，免得误读）
+## 9. 跑成网页看（可选）
+
+不想看终端的话，仓库里带了一个零依赖的本地协作台：
+
+```powershell
+cd studio
+python server.py --port 8770      # 浏览器打开 http://127.0.0.1:8770/
+```
+
+左边选「这一轮的写手由谁执行」（本地模拟 / 测试替身 / dsh / gemini / 人工交接），
+中间是四阶段时间线（跑中 / 通过 / 被打回），右边是实时日志（SSE 推送），
+下面是每轮产物 JSON（brief / 两稿 / 两次审校 / 发布包）。
+
+它**不会**用模拟键鼠去操作已经打开的桌面 App —— 那太脆。
+能连的是有命令行入口的 Agent；Electron 类 GUI 需要带 `--remote-debugging-port=9222`
+重启才会被探测到（`/api/probe` 会显示，UI 上是右上角的 CDP 徽章）。
+详见 [`studio/README.md`](studio/README.md)。
+
+## 10. 已知边界（写清楚，免得误读）
 
 - **默认 `local-simulate` 模式不调用任何 LLM。** 目的是让整条链路的**判定逻辑**可复现、零成本、可在 CI 里断言；
   真实模型的接入点是 `-ExternalAgent`，约定是纯文件进出的进程级接口。
@@ -213,6 +235,6 @@ docs/
 - **事实探针是按示例项目写的。** 换项目要改 `$script:Probes`（这是有意的：探针必须由人确认"这条事实怎么认"）。
 - **不生成真实图片/视频**，只产出图片提示词与分镜（生成那一步在 `pipeline/content_sync.workflow.yml` 里挂外部服务）。
 
-## 10. 许可
+## 11. 许可
 
 MIT，见 [LICENSE](LICENSE)。
