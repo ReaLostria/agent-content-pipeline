@@ -1,26 +1,26 @@
 ﻿
-2026-12-07T20:58:38.000+08:00 [RUN] run_id=bidblox_demo_01 mode=local-simulate top_docs=4 max_retries=2 inject_faults=True
-2026-12-07T20:58:38.008+08:00 [RUN] repo=.\cases\bidblox
-2026-12-07T20:58:38.016+08:00 [INFO] docs indexed: 5 files
-2026-12-07T20:58:38.018+08:00 [BOT1] start
-2026-12-07T20:58:38.032+08:00 [INFO] bot1 sources: BidBlox-Blender-MCP使用交接.md, BidBlox-最终交接文档.md, BidBlox-UI审查交接-2026-10-26.md, BidBlox-ChatGPT審查交接-2026-10-26.md
-2026-12-07T20:58:38.167+08:00 [BOT1] done elapsed_ms=120 facts=8 conflicts=1 missing=0
-2026-12-07T20:58:38.168+08:00 [BOT2] start attempt=1
-2026-12-07T20:58:38.191+08:00 [INFO] bot2 fault-injection: 4 处数字错误 + 1 处内部标识符泄漏
-2026-12-07T20:58:38.204+08:00 [BOT2] done attempt=1 elapsed_ms=31 claims=5
-2026-12-07T20:58:38.206+08:00 [BOT3] start attempt=1
-2026-12-07T20:58:38.248+08:00 [BOT3] done attempt=1 elapsed_ms=36 pass=False blockers=5 issues=5
-2026-12-07T20:58:38.252+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C1 / community.body.p2 :: 升级倍率 写的是 1.6，文档最新值是 1.45
-2026-12-07T20:58:38.253+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C2 / community.body.p2 :: 升级等级上限 写的是 25，文档最新值是 20
-2026-12-07T20:58:38.255+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C3 / video.segments[1].vo :: 竞价时长 写的是 30，文档最新值是 25
-2026-12-07T20:58:38.256+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C4 / community.body.p3 :: 每局净收益 写的是 2200，文档最新值是 +400~+650
-2026-12-07T20:58:38.257+08:00 [ISSUE] attempt=1 blocker STYLE_LEAK @community.body :: 正文出现内部标识符 UPGRADE_COST_MULTIPLIER，玩家看不懂
-2026-12-07T20:58:38.259+08:00 [LOOP] retry 1/2 (issues=5)
-2026-12-07T20:58:38.260+08:00 [BOT2] start attempt=2
-2026-12-07T20:58:38.262+08:00 [INFO] bot2 rewrite: applying 5 issue(s)
-2026-12-07T20:58:38.267+08:00 [BOT2] done attempt=2 elapsed_ms=3 claims=5
-2026-12-07T20:58:38.268+08:00 [BOT3] start attempt=2
-2026-12-07T20:58:38.279+08:00 [BOT3] done attempt=2 elapsed_ms=8 pass=True blockers=0 issues=0
-2026-12-07T20:58:38.281+08:00 [BOT4] start
-2026-12-07T20:58:38.299+08:00 [BOT4] done elapsed_ms=10 images=3 storyboard=5 out=04_output/production_pack.json
-2026-12-07T20:58:38.312+08:00 [RUN] finished approved=True attempts=2 total_ms=346
+2026-12-07T21:38:44.252+08:00 [RUN] run_id=ps51_check mode=local-simulate top_docs=4 max_retries=2 inject_faults=True
+2026-12-07T21:38:44.259+08:00 [RUN] repo=.\cases\bidblox
+2026-12-07T21:38:44.269+08:00 [INFO] docs indexed: 5 files
+2026-12-07T21:38:44.271+08:00 [BOT1] start
+2026-12-07T21:38:44.285+08:00 [INFO] bot1 sources: BidBlox-最终交接文档.md, BidBlox-UI审查交接-2026-10-26.md, BidBlox-ChatGPT審查交接-2026-10-26.md, BidBlox-CODEX-交接文档.md
+2026-12-07T21:38:44.410+08:00 [BOT1] done elapsed_ms=115 facts=8 conflicts=1 missing=0
+2026-12-07T21:38:44.412+08:00 [BOT2] start attempt=1
+2026-12-07T21:38:44.432+08:00 [INFO] bot2 fault-injection: 4 处数字错误 + 1 处内部标识符泄漏
+2026-12-07T21:38:44.444+08:00 [BOT2] done attempt=1 elapsed_ms=28 claims=5
+2026-12-07T21:38:44.445+08:00 [BOT3] start attempt=1
+2026-12-07T21:38:44.491+08:00 [BOT3] done attempt=1 elapsed_ms=38 pass=False blockers=5 issues=5
+2026-12-07T21:38:44.496+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C1 / community.body.p2 :: 升级倍率 写的是 1.6，文档最新值是 1.45
+2026-12-07T21:38:44.497+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C2 / community.body.p2 :: 升级等级上限 写的是 25，文档最新值是 20
+2026-12-07T21:38:44.499+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C3 / video.segments[1].vo :: 竞价时长 写的是 30，文档最新值是 25
+2026-12-07T21:38:44.500+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C4 / community.body.p3 :: 每局净收益 写的是 2200，文档最新值是 +400~+650
+2026-12-07T21:38:44.502+08:00 [ISSUE] attempt=1 blocker STYLE_LEAK @community.body :: 正文出现内部标识符 UPGRADE_COST_MULTIPLIER，玩家看不懂
+2026-12-07T21:38:44.504+08:00 [LOOP] retry 1/2 (issues=5)
+2026-12-07T21:38:44.506+08:00 [BOT2] start attempt=2
+2026-12-07T21:38:44.508+08:00 [INFO] bot2 rewrite: applying 5 issue(s)
+2026-12-07T21:38:44.512+08:00 [BOT2] done attempt=2 elapsed_ms=3 claims=5
+2026-12-07T21:38:44.514+08:00 [BOT3] start attempt=2
+2026-12-07T21:38:44.527+08:00 [BOT3] done attempt=2 elapsed_ms=10 pass=True blockers=0 issues=0
+2026-12-07T21:38:44.528+08:00 [BOT4] start
+2026-12-07T21:38:44.544+08:00 [BOT4] done elapsed_ms=9 images=3 storyboard=5 out=04_output/production_pack.json
+2026-12-07T21:38:44.555+08:00 [RUN] finished approved=True attempts=2 total_ms=336

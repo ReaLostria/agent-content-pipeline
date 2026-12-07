@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Bid Blox 内容生产流水线的定时 / 变更触发配置器。
 .DESCRIPTION

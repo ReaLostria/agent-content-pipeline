@@ -112,3 +112,23 @@ io.open(path, "w", encoding="utf-8", newline="\n")     # 不写 utf-8-sig
 **症状 B**：`-RepoRoot ".\cases\bidblox"` 在脚本内部 `Join-Path` 后仍能工作，但换成绝对路径后再 `Get-ChildItem` 行为不同。
 
 **修法**：脚本入口处统一 `Resolve-Path` 成绝对路径，内部只用绝对路径。
+
+## 8. 脚本本身是 UTF-8 无 BOM，PowerShell 5.1 按 ANSI 解析 → 中文全乱、引号失配
+
+**症状**：本地 `pwsh 7` 解析 0 错误；推到 GitHub Actions（`shell: powershell` = 5.1）后 `Static parse check` 直接报 **56 条** parse error，且日志里的中文是这样的：
+
+```
+PARSE ERROR pipeline\run_content_pipeline.ps1: Unexpected token 'é•œå¤´æ‰«è¿‡ä»“åº“æ ¼å­å¢™"'
+```
+
+**原因**：`pwsh 7` 默认把无 BOM 的 `.ps1` 当 UTF-8；**Windows PowerShell 5.1 在中文系统上按 ANSI（CP950/CP936）读**。UTF-8 的多字节序列被拆成乱码字符，其中某些字节恰好是引号/括号，于是字符串提前闭合，后面全盘失配。
+
+**修法**：给 `.ps1` 加 UTF-8 BOM（三字节 `EF BB BF`）。这是少数**必须加** BOM 的场合——加完后 5.1 和 7 都能正确读。
+
+```python
+data = open(p, "rb").read()
+if not data.startswith(b"\xef\xbb\xbf"):
+    open(p, "wb").write(b"\xef\xbb\xbf" + data)
+```
+
+**预防**：凡是要在 5.1 上跑的脚本、且含非 ASCII 字符，一律带 BOM；CI 里的 parse 检查就是为了在合并前抓住这个（本地用 7 测是测不出来的）。
