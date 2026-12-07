@@ -493,6 +493,25 @@ def run_dsh(binary: str, prompt: str, model: str, trace: TraceWriter, timeout: i
             continue
         etype = str(ev.get("type") or ev.get("event") or ev.get("kind") or "").lower()
 
+        # 精确适配实测 dsh --profile headless --json 事件结构
+        if etype == "session":
+            trace.write("plan", f"DeepSeek Harness 会话已建立 ({ev.get('sessionId', '')[:20]})", source="provider-event")
+            continue
+        if etype == "status":
+            phase = ev.get("phase", "")
+            reason = ev.get("reason") or {}
+            if isinstance(reason, dict) and reason.get("kind") == "error":
+                err = reason.get("error") or {}
+                trace.write("error", f"dsh 报错 [{err.get('code', 'ERROR')}]：{err.get('message', '')}", source="provider-event")
+            elif phase:
+                trace.write("plan", f"dsh 状态：{phase} (turn={ev.get('turn', 1)})", source="provider-event")
+            continue
+        if etype == "final":
+            ftxt = ev.get("text") or ""
+            if ftxt:
+                answer_chunks.append(str(ftxt))
+            continue
+
         # 兼容常见 reasoning / thinking / message / tool 事件结构
         reasoning = ev.get("reasoning") or ev.get("reasoning_content") or ev.get("thinking") or ev.get("thought")
         if reasoning:

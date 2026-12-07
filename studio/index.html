@@ -6,8 +6,8 @@
 <title>Multi-Agent Studio v3 · 多 Agent 可视化协作台</title>
 <style>
   :root{
-    --bg:#090d14; --panel:#111724; --panel2:#172033; --panel3:#0d1320; --line:#233048;
-    --text:#eaf0fb; --dim:#8396b5; --muted:#5c6f8e;
+    --bg:#080c14; --panel:#101725; --panel2:#162033; --panel3:#0c121e; --line:#22304a;
+    --text:#ecf2fc; --dim:#8ba0c0; --muted:#5d7294;
     --accent:#38d39f; --warn:#ffb020; --bad:#ff5f6d;
     --blue:#4aa8ff; --purple:#b980ff; --pink:#ff7ab6; --cyan:#26d0ce;
     --mono:"Cascadia Mono","JetBrains Mono","Consolas",ui-monospace,monospace;
@@ -17,35 +17,42 @@
     font:13px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
   ::-webkit-scrollbar{width:7px;height:7px}
   ::-webkit-scrollbar-track{background:transparent}
-  ::-webkit-scrollbar-thumb{background:#233048;border-radius:99px}
-  ::-webkit-scrollbar-thumb:hover{background:#344769}
+  ::-webkit-scrollbar-thumb{background:#23314c;border-radius:99px}
+  ::-webkit-scrollbar-thumb:hover{background:#344a72}
 
   /* Header */
   header{
-    display:flex;align-items:center;gap:14px;padding:10px 18px;height:56px;
+    display:flex;align-items:center;gap:12px;padding:10px 16px;height:56px;
     border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg,#141d2e,#0b1019);
+    background:linear-gradient(180deg,#141e31,#0a0f18);
   }
-  .brand{display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
   .logo{
-    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
-    background:linear-gradient(135deg,#38d39f,#4aa8ff);color:#051412;font-weight:900;font-size:13px;
+    width:31px;height:31px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#38d39f,#4aa8ff);color:#041411;font-weight:900;font-size:13px;
+    box-shadow:0 4px 14px rgba(56,211,159,.28);
   }
   h1{margin:0;font-size:14.5px;letter-spacing:.02em}
   .sub{color:var(--dim);font-size:11px}
 
-  .nav{display:flex;gap:4px;background:var(--panel3);padding:3px;border-radius:9px;border:1px solid var(--line);margin-left:8px}
+  .nav{display:flex;gap:4px;background:var(--panel3);padding:3px;border-radius:9px;border:1px solid var(--line);flex-shrink:0}
   .nav button{
     border:0;background:transparent;color:var(--dim);padding:5px 12px;border-radius:6px;
-    cursor:pointer;font-size:12px;font-weight:600;width:auto;margin:0;
+    cursor:pointer;font-size:12px;font-weight:600;
   }
   .nav button.on{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.35)}
 
+  .btn-help{
+    border:1px solid rgba(74,168,255,.45);background:rgba(74,168,255,.12);color:#9cd0ff;
+    padding:5px 11px;border-radius:999px;cursor:pointer;font-size:11.5px;font-weight:700;flex-shrink:0;
+  }
+  .btn-help:hover{background:rgba(74,168,255,.22);color:#fff}
+
   .badges{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
   .badge{
-    display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);
-    background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;
-    cursor:pointer;transition:border-color .15s,color .15s;user-select:none;
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);
+    background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3.5px 9px;
+    cursor:pointer;transition:.15s;user-select:none;
   }
   .badge:hover{border-color:var(--blue);color:var(--text)}
   .dot{width:7px;height:7px;border-radius:50%;background:#4a5870;flex:0 0 7px}
@@ -53,21 +60,60 @@
   .dot.handoff{background:var(--warn);box-shadow:0 0 6px rgba(255,176,32,.55)}
   .dot.bad{background:var(--bad)}
 
+  /* 3-Step Onboarding Strip */
+  #guideBar{
+    display:flex;align-items:center;gap:12px;padding:7px 16px;
+    background:linear-gradient(90deg,rgba(56,211,159,.08),rgba(74,168,255,.08),rgba(185,128,255,.08));
+    border-bottom:1px solid var(--line);font-size:12px;color:#cfe0f7;
+  }
+  #guideBar.hide{display:none}
+  .gstep{display:flex;align-items:center;gap:6px}
+  .gnum{
+    width:18px;height:18px;border-radius:50%;background:var(--blue);color:#041220;
+    font-weight:800;font-size:11px;display:grid;place-items:center;flex:0 0 18px;
+  }
+  .garrow{color:var(--muted);font-weight:700}
+  .gclose{
+    margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+    border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;
+  }
+  .gclose:hover{color:var(--text);border-color:var(--blue)}
+
   /* Toast */
   #toast{
-    position:fixed;top:64px;right:18px;z-index:99;max-width:440px;
-    background:#162235;border:1px solid var(--blue);border-radius:10px;padding:10px 14px;
+    position:fixed;top:64px;right:18px;z-index:120;max-width:460px;
+    background:#152236;border:1px solid var(--blue);border-radius:10px;padding:10px 14px;
     font-size:12px;color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.55);
-    display:none;line-height:1.5;
+    display:none;line-height:1.55;
   }
 
-  /* Layouts */
-  .view{display:none;height:calc(100vh - 56px)}
-  .view.on{display:grid}
-  #view-work{grid-template-columns:390px 1fr 440px}
-  #view-metrics{grid-template-columns:1fr;overflow:auto;padding:18px 24px}
+  /* Modal Tutorial */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(4,7,12,.72);backdrop-filter:blur(4px);
+    z-index:110;display:none;place-items:center;padding:20px;
+  }
+  .modal-bg.open{display:grid}
+  .modal{
+    width:min(760px,95vw);max-height:86vh;overflow:auto;
+    background:var(--panel);border:1px solid #304569;border-radius:14px;padding:20px 24px;
+    box-shadow:0 24px 60px rgba(0,0,0,.65);
+  }
+  .modal h2{margin:0 0 6px;font-size:17px}
+  .modal h3{margin:16px 0 6px;font-size:13.5px;color:#9cd0ff}
+  .modal p,.modal li{font-size:12.5px;color:#cbd9ee;line-height:1.65}
+  .modal code{background:var(--panel3);border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11.5px;color:#6ef0c2}
+  .mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .mode-box{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px}
+  .mode-box b{display:block;font-size:12.5px;margin-bottom:4px}
 
-  .col{overflow:auto;padding:14px}
+  /* Main Views */
+  .view{display:none;height:calc(100vh - 91px)}
+  body.guide-hidden .view{height:calc(100vh - 56px)}
+  .view.on{display:grid}
+  #view-work{grid-template-columns:395px 1fr 445px}
+  #view-metrics{grid-template-columns:1fr;overflow:auto;padding:18px 26px}
+
+  .col{overflow:auto;padding:13px}
   .col.mid{border-left:1px solid var(--line);border-right:1px solid var(--line)}
   .col.right{display:flex;flex-direction:column;padding:0;overflow:hidden}
 
@@ -76,26 +122,28 @@
     padding:12px 13px;margin-bottom:12px;
   }
   .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:8px}
-  .card h2{margin:0;font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+  .card h2{margin:0;font-size:11.5px;color:var(--dim);font-weight:700;letter-spacing:.05em}
 
   /* Presets */
-  .presets{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
   .preset{
-    font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);
-    background:var(--panel3);color:var(--dim);cursor:pointer;transition:.15s;
+    font-size:11.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel3);color:#c3d4ee;cursor:pointer;transition:.15s;text-align:left;
   }
-  .preset:hover{border-color:var(--blue);color:var(--text);background:var(--panel2)}
+  .preset:hover{border-color:var(--blue);background:var(--panel2);color:#fff}
+  .preset small{display:block;font-size:10px;color:var(--muted);margin-top:1px}
+  .preset.rec{border-color:rgba(56,211,159,.45);background:rgba(56,211,159,.07)}
 
   /* Staff Cards */
   .staff{
     display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;
-    background:var(--panel2);margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s;
+    background:var(--panel2);margin-bottom:8px;cursor:pointer;transition:.15s;
   }
-  .staff:hover{border-color:#354a6b}
-  .staff.on{border-color:var(--blue);background:#162338;box-shadow:inset 0 0 0 1px rgba(74,168,255,.18)}
+  .staff:hover{border-color:#3a5278}
+  .staff.on{border-color:var(--blue);background:#152339;box-shadow:inset 0 0 0 1px rgba(74,168,255,.2)}
   .avatar{
     width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
-    font-size:13px;font-weight:800;color:#051412;flex:0 0 32px;margin-top:2px;
+    font-size:12px;font-weight:900;color:#051412;flex:0 0 32px;margin-top:2px;font-family:var(--mono);
   }
   .a1{background:#5ad1a8}.a2{background:#66b2ff}.a3{background:#c59dff}.a4{background:#ffcf6b}
   .sinfo{flex:1;min-width:0}
@@ -104,9 +152,10 @@
   .lock{font-size:10px;color:var(--warn);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:4px;padding:0 5px}
   .srole{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.4}
   .pickers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+  .picker-lbl{font-size:10px;color:var(--muted);margin-bottom:2px}
   .staff select{
     width:100%;background:var(--panel3);color:var(--text);
-    border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11.5px;
+    border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11px;
     font-family:var(--mono);outline:none;
   }
   .staff select:focus{border-color:var(--blue)}
@@ -122,31 +171,32 @@
   input[type=text]:focus,select.ctrl:focus,textarea:focus{border-color:var(--blue)}
   .row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px;color:var(--dim)}
   .btn-primary{
-    width:100%;margin-top:11px;padding:9px 12px;border:0;border-radius:8px;cursor:pointer;
-    background:linear-gradient(90deg,#38d39f,#2fc5b0);color:#041510;font-weight:800;font-size:13px;
-    transition:filter .15s;
+    width:100%;margin-top:11px;padding:10px 12px;border:0;border-radius:9px;cursor:pointer;
+    background:linear-gradient(90deg,#38d39f,#2cc4b5);color:#041510;font-weight:800;font-size:13.5px;
+    transition:.15s;box-shadow:0 4px 16px rgba(56,211,159,.2);
   }
   .btn-primary:hover{filter:brightness(1.07)}
-  .btn-primary:disabled{background:#253249;color:#6c7d99;cursor:not-allowed;filter:none}
+  .btn-primary:disabled{background:#253249;color:#6c7d99;cursor:not-allowed;filter:none;box-shadow:none}
   .btn-sm{
-    padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);
+    padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);
     color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600;
   }
   .btn-sm:hover{border-color:var(--blue)}
   .btn-sm.accent{background:var(--accent);color:#041510;border-color:transparent}
-  .hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .hint{font-size:11.5px;color:#8aa1c5;margin-top:9px;line-height:1.5;background:var(--panel3);padding:8px 10px;border-radius:7px;border:1px solid #1b273d}
 
-  /* Timeline */
+  /* Visual Pipeline Timeline */
+  .phase-wrap{position:relative}
+  .phase-conn{text-align:center;font-size:11px;color:var(--muted);line-height:1;margin:-3px 0 5px;font-family:var(--mono)}
   .phase{
     display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);
-    border-radius:10px;background:var(--panel3);margin-bottom:8px;cursor:pointer;
-    transition:border-color .15s,background .15s;
+    border-radius:10px;background:var(--panel3);margin-bottom:7px;cursor:pointer;transition:.15s;
   }
-  .phase:hover{border-color:#354a6b}
-  .phase.on{border-color:var(--blue);background:#121e31}
+  .phase:hover{border-color:#3a5278}
+  .phase.on{border-color:var(--blue);background:#121f33}
   .pdot{
-    width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);
-    flex:0 0 20px;display:grid;place-items:center;font-size:10px;color:var(--dim);margin-top:2px;font-weight:800;
+    width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);
+    flex:0 0 22px;display:grid;place-items:center;font-size:10.5px;color:var(--dim);margin-top:1px;font-weight:800;
   }
   .phase[data-status=running] .pdot{border-color:var(--blue);color:var(--blue);animation:pulse 1.2s infinite}
   .phase[data-status=waiting_handoff] .pdot{border-color:var(--warn);color:var(--warn);animation:pulse 1.2s infinite}
@@ -159,7 +209,7 @@
   .ptop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .ptitle{font-size:13px;font-weight:700}
   .pill{
-    font-size:10px;padding:1px 6px;border-radius:999px;font-family:var(--mono);
+    font-size:10.5px;padding:1px 7px;border-radius:999px;font-family:var(--mono);
     border:1px solid var(--line);color:var(--dim);background:var(--panel2);
   }
   .pill.retry{border-color:rgba(255,176,32,.45);color:var(--warn);background:rgba(255,176,32,.12)}
@@ -169,36 +219,37 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   /* Interactive Handoff Card */
-  #handoffCard{
-    display:none;border:1px solid var(--warn);background:linear-gradient(180deg,#231c10,#15141a);
-  }
+  #handoffCard{display:none;border:1px solid var(--warn);background:linear-gradient(180deg,#251d10,#15141a)}
   #handoffCard.show{display:block}
   #handoffPrompt{max-height:140px;margin:8px 0;font-size:11px;display:none}
   #handoffInput{min-height:110px;resize:vertical;margin-top:8px}
   .h-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
 
-  /* Tabs & Viewer */
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+  /* Tabs & Artifact Viewer */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
   .tab{
-    padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;
-    color:var(--dim);cursor:pointer;background:var(--panel3);user-select:none;
+    padding:4.5px 10px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;
+    color:var(--dim);cursor:pointer;background:var(--panel3);user-select:none;transition:.12s;
   }
-  .tab.on{background:var(--panel2);color:var(--text);border-color:var(--blue)}
+  .tab:hover{border-color:#3a5278;color:var(--text)}
+  .tab.on{background:var(--panel2);color:var(--text);border-color:var(--blue);font-weight:600}
+  .tab.diff-tab{border-color:rgba(56,211,159,.4);color:#7ff0c6}
+  .art-desc{font-size:11.5px;color:var(--dim);margin-bottom:8px;padding:6px 9px;background:var(--panel3);border-radius:6px;border-left:3px solid var(--blue)}
   pre{
     margin:0;background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;
-    font-family:var(--mono);font-size:11.5px;line-height:1.6;max-height:360px;overflow:auto;
+    font-family:var(--mono);font-size:11.5px;line-height:1.6;max-height:330px;overflow:auto;
     color:#c8d8ef;white-space:pre-wrap;word-break:break-word;
   }
 
   /* Diff Viewer */
-  .diff-box{background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;max-height:360px;overflow:auto}
+  .diff-box{background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;max-height:330px;overflow:auto}
   .diff-row{
-    display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;padding:6px 8px;
+    display:grid;grid-template-columns:72px 1fr 1fr;gap:8px;padding:7px 8px;
     border-bottom:1px dashed #1c2638;font-family:var(--mono);font-size:11.5px;align-items:center;
   }
   .diff-row.head{color:var(--dim);font-weight:700;border-bottom:1px solid var(--line)}
-  .diff-old{color:#ff8a95;background:rgba(255,95,109,.1);padding:2px 6px;border-radius:4px}
-  .diff-new{color:#5ef0bc;background:rgba(56,211,159,.1);padding:2px 6px;border-radius:4px}
+  .diff-old{color:#ff8a95;background:rgba(255,95,109,.12);padding:3px 7px;border-radius:5px}
+  .diff-new{color:#5ef0bc;background:rgba(56,211,159,.12);padding:3px 7px;border-radius:5px}
   .diff-same{color:var(--dim)}
 
   /* Right Pane */
@@ -224,34 +275,34 @@
   .ln.studio{color:#6e83a8;font-style:italic}
 
   .step{
-    border-left:3px solid var(--line);padding:7px 10px;margin-bottom:8px;
+    border-left:3px solid var(--line);padding:8px 10px;margin-bottom:8px;
     background:var(--panel);border-radius:0 8px 8px 0;
   }
-  .step[data-k=thinking]{border-color:var(--purple);background:rgba(185,128,255,.08)}
+  .step[data-k=thinking]{border-color:var(--purple);background:rgba(185,128,255,.09)}
   .step[data-k=tool]{border-color:var(--cyan);background:rgba(38,208,206,.07)}
   .step[data-k=plan]{border-color:var(--blue)}
   .step[data-k=read]{border-color:#7d8fb3}
-  .step[data-k=risk]{border-color:var(--warn);background:rgba(255,176,32,.07)}
-  .step[data-k=error]{border-color:var(--bad);background:rgba(255,95,109,.1)}
+  .step[data-k=risk]{border-color:var(--warn);background:rgba(255,176,32,.08)}
+  .step[data-k=error]{border-color:var(--bad);background:rgba(255,95,109,.12)}
   .step[data-k=write],.step[data-k=output]{border-color:var(--accent)}
-  .step[data-k=handoff]{border-color:var(--warn);background:rgba(255,176,32,.08)}
-  .step-meta{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:10px;color:var(--dim)}
-  .step-kind{font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-  .step-src{margin-left:auto;padding:0 5px;border-radius:4px;border:1px solid var(--line);font-size:9.5px}
+  .step[data-k=handoff]{border-color:var(--warn);background:rgba(255,176,32,.09)}
+  .step-meta{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:10.5px;color:var(--dim)}
+  .step-kind{font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .step-src{margin-left:auto;padding:0 6px;border-radius:4px;border:1px solid var(--line);font-size:9.5px}
   .step-src.provider-thinking{color:var(--purple);border-color:rgba(185,128,255,.45)}
   .step-src.provider-event{color:var(--blue);border-color:rgba(74,168,255,.45)}
-  .step-body{color:#d7e3f5;white-space:pre-wrap;word-break:break-word}
+  .step-body{color:#dce7f7;white-space:pre-wrap;word-break:break-word}
 
-  /* History list */
+  /* History */
   .hitem{
     padding:7px 8px;border:1px solid transparent;border-bottom:1px dashed #1c2638;cursor:pointer;
-    border-radius:6px;transition:.12s;
+    border-radius:7px;transition:.12s;
   }
   .hitem:hover{background:var(--panel2);border-color:var(--line)}
-  .hitem.on{background:#162338;border-color:var(--blue)}
+  .hitem.on{background:#152339;border-color:var(--blue)}
   .htop{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--text)}
   .hsub{font-size:10.5px;color:var(--dim);margin-top:2px;font-family:var(--mono)}
-  .empty{color:var(--muted);font-size:12px;padding:18px 8px;text-align:center}
+  .empty{color:var(--muted);font-size:12px;padding:20px 10px;text-align:center;line-height:1.7}
 
   /* Metrics View */
   .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
@@ -261,7 +312,7 @@
   .kpi .kval.warn{color:var(--warn)}
   .kpi .klbl{font-size:11px;color:var(--dim)}
   .mgrid{display:grid;grid-template-columns:1fr 1.5fr;gap:14px}
-  .bar-row{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:12px}
+  .bar-row{display:grid;grid-template-columns:160px 1fr 54px;gap:10px;align-items:center;margin-bottom:9px;font-family:var(--mono);font-size:12px}
   .bar-track{height:10px;background:var(--panel3);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
   .bar-fill{height:100%;background:linear-gradient(90deg,var(--bad),var(--warn));border-radius:99px}
   table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
@@ -275,59 +326,106 @@
     <div class="logo">MA</div>
     <div>
       <h1>Multi-Agent 协作台 v3</h1>
-      <div class="sub">自选 5 家 AI 员工与模型 · 真实输出与思考流可视化 · 合规核验永远本地锁定</div>
+      <div class="sub">自选 5 家 AI 员工与模型 · 真实输出与思考轨迹可视化 · 确定性合规核验</div>
     </div>
   </div>
   <div class="nav">
-    <button class="on" data-view="work">协作台</button>
-    <button data-view="metrics">数据复盘</button>
+    <button class="on" data-view="work">协作工作台</button>
+    <button data-view="metrics">数据复盘看板</button>
   </div>
+  <button class="btn-help" id="btnHelp">? 新手使用教程</button>
   <div class="badges" id="badges"></div>
 </header>
 
+<!-- 新手 3 步引导条 -->
+<div id="guideBar">
+  <div class="gstep"><span class="gnum">1</span><span>左侧选「知识库案例」与每个岗位的 <b>AI 员工 + 模型</b>（新手先点「1 秒闭环体验」）</span></div>
+  <span class="garrow">→</span>
+  <div class="gstep"><span class="gnum">2</span><span>点绿色 <b>「启动多 Agent 协作」</b>，看中间 4 步自动接力与审校打回重做</span></div>
+  <span class="garrow">→</span>
+  <div class="gstep"><span class="gnum">3</span><span>点中间任意岗位看右侧 <b>输出 / 思考记录</b>，点 <b>「✨ 改稿对比」</b> 看数字纠错</span></div>
+  <button class="gclose" id="btnHideGuide">收起指引</button>
+</div>
+
 <div id="toast"></div>
 
-<!-- ==================== 协作台主视图 ==================== -->
+<!-- 内置新手使用教程弹窗 -->
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2>Multi-Agent 协作台 · 30 秒上手教程</h2>
+      <button class="btn-sm" id="btnCloseHelp">关闭</button>
+    </div>
+    <p>这个页面用来<strong>可视化编排并监控 4 个 AI 岗位接力生产内容</strong>：先从项目文档抽真值，再写图文/短视频稿，再由确定性代码逐条核验数字与合规红线（不通过就打回重写），最后产出视觉提示词与分镜。</p>
+
+    <h3>一、三种运行模式怎么选？</h3>
+    <div class="mode-grid">
+      <div class="mode-box">
+        <b style="color:var(--accent)">① 1 秒闭环体验（推荐先试）</b>
+        <p style="margin:0;font-size:11.5px">点左侧预设「<b>1 秒闭环体验</b>」，不花任何模型额度。测试替身首稿故意写错数字，让你立刻看到「被 Bot3 审校打回 → 二稿自动修正 → 通过产出」全过程。</p>
+      </div>
+      <div class="mode-box">
+        <b style="color:var(--blue)">② 全自动 CLI 协作</b>
+        <p style="margin:0;font-size:11.5px">顶部亮绿灯的 Agent（<code>Codex</code> / <code>DeepSeek</code> / <code>Gemini</code>）可全自动跑通，并实时抓取真实思考/事件流。首次使用前请先在终端完成对应 CLI 登录或配 Key。</p>
+      </div>
+      <div class="mode-box">
+        <b style="color:var(--warn)">③ 桌面端网页交接（Handoff）</b>
+        <p style="margin:0;font-size:11.5px">选 <code>Antigravity</code> 或 <code>WorkBuddy</code> 时，运行到该阶段会在中间弹出黄色交接卡片：点「一键复制提示词」发给桌面端，把回复粘回输入框点提交，流水线自动续跑。</p>
+      </div>
+    </div>
+
+    <h3>二、界面三栏分别看什么？</h3>
+    <ul>
+      <li><b>左栏（团队编排 + 启动 + 历史）</b>：给 4 个岗位分别指定 AI 员工和模型（第 3 步「合规核验员」故意锁定为代码，防止模型自己审自己放水）；底部「历史轮次」保存在磁盘里，重启也不丢，点任意一条可完整回放。</li>
+      <li><b>中栏（流水线时间线 + 产物 / 对比）</b>：看 4 步实时状态与打回次数（琥珀色 <code>attempt 2</code>）；下方切 <code>✨ 改稿对比 (Diff)</code> 可以一眼看清首稿错在哪、二稿改成了什么。</li>
+      <li><b>右栏（输出记录 vs 思考轨迹）</b>：点左侧或中间任意岗位，右侧自动切换到该员工的记录。<code>思考 / 决策轨迹</code> 会如实标注来源（<code>provider-thinking</code> / <code>provider-event</code> / <code>derived</code> / <code>manual-handoff</code>），绝不编造思维链。</li>
+    </ul>
+
+    <h3>三、给面试官/HR 演示的标准 1 分钟动线</h3>
+    <p>1) 先指顶部 5 家 Agent 探测徽章（点一下还能现场自检连通性） → 2) 选「1 秒闭环体验」点启动，演示首稿 5~7 处错误被代码审校瞬间拦截并打回重写 → 3) 点开「✨ 改稿对比」和右侧「思考/决策轨迹」 → 4) 切到顶部「数据复盘看板」展示一次通过率与 Blocker 分布。</p>
+  </div>
+</div>
+
+<!-- ==================== 协作工作台视图 ==================== -->
 <main class="view on" id="view-work">
   <!-- 左列：AI 员工编排 + 任务启动 + 历史 -->
   <div class="col left">
     <div class="card">
       <div class="card-head">
-        <h2>AI 员工与模型编排</h2>
-        <span class="pill">4 阶段</span>
+        <h2>① 选择 AI 员工与模型（一键预设或自由混编）</h2>
       </div>
       <div class="presets">
-        <span class="preset" data-preset="replay">测试闭环（零额度）</span>
-        <span class="preset" data-preset="dsh_codex">DeepSeek + Codex</span>
-        <span class="preset" data-preset="codex_gemini">Codex + Gemini</span>
-        <span class="preset" data-preset="gui_handoff">桌面端 Handoff</span>
+        <button class="preset rec" data-preset="replay"><b>⚡ 1 秒闭环体验</b><small>零额度 · 看打回重做全过程</small></button>
+        <button class="preset" data-preset="dsh_codex"><b>🤖 DeepSeek + Codex</b><small>全自动双 CLI 跨模型接力</small></button>
+        <button class="preset" data-preset="codex_gemini"><b>✨ Codex + Gemini</b><small>写稿与视觉分镜双强混编</small></button>
+        <button class="preset" data-preset="gui_handoff"><b>📋 桌面端 Handoff</b><small>Antigravity / WorkBuddy 协同</small></button>
       </div>
-      <div id="staff"><div class="empty">探测本机 Agent 中…</div></div>
+      <div id="staff"><div class="empty">正在探测本机 5 家 Agent…</div></div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h2>本轮任务</h2>
-        <button class="btn-sm" id="btnRefreshProbe" title="重新探测本机 5 家 Agent">刷新探测</button>
+        <h2>② 选知识库并启动协作</h2>
+        <button class="btn-sm" id="btnRefreshProbe" title="重新探测本机 5 家 Agent 与案例">刷新环境</button>
       </div>
-      <label class="fld">知识库案例目录</label>
+      <label class="fld">知识库案例（docs/*.md 来源目录）</label>
       <select class="ctrl" id="caseSelect"></select>
-      <label class="fld">运行 ID（留空自动生成）</label>
-      <input id="runId" type="text" placeholder="例如 real_codex_01">
+      <label class="fld">本次运行名称（Run ID，留空自动按时间命名）</label>
+      <input id="runId" type="text" placeholder="例如 demo_show_01">
       <div class="row">
         <input id="inject" type="checkbox" checked>
-        <span>本地模拟/测试替身首稿注入错误（验证打回闭环）</span>
+        <span>演示模式首稿故意埋错（便于验证审校打回重做）</span>
       </div>
-      <button class="btn-primary" id="go">启动多 Agent 协作</button>
-      <div class="hint" id="hint">点击顶部任意 Agent 徽章可一键测试 CLI 连通性。</div>
+      <button class="btn-primary" id="go">▶ 启动多 Agent 协作</button>
+      <div class="hint" id="hint">小提示：点击顶部任意 Agent 状态徽章可一键测试连通性。</div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h2>历史轮次（磁盘持久化）</h2>
+        <h2>历史运行记录（点选即可完整回放）</h2>
         <button class="btn-sm" id="btnRefreshRuns">刷新</button>
       </div>
-      <div id="history"><div class="empty">加载中…</div></div>
+      <div id="history"><div class="empty">加载历史记录中…</div></div>
     </div>
   </div>
 
@@ -335,7 +433,7 @@
   <div class="col mid">
     <div class="card">
       <div class="card-head">
-        <h2>实时协作时间线</h2>
+        <h2>多 Agent 实时接力流水线（点击节点查看右侧记录）</h2>
         <span class="pill" id="runStatusBadge">待命</span>
       </div>
       <div id="timeline"></div>
@@ -344,32 +442,33 @@
     <!-- 桌面端 Agent 交互式 Handoff 卡片 -->
     <div class="card" id="handoffCard">
       <div class="card-head">
-        <h2 style="color:var(--warn)">等待桌面端 Agent 人工交接（Handoff）</h2>
+        <h2 style="color:var(--warn)">⏳ 等待桌面端 Agent 交接回复（Handoff）</h2>
         <span class="pill handoff" id="handoffMeta">—</span>
       </div>
-      <div style="font-size:12px;color:#e6d5b8">
-        1) 点击下方按钮复制完整提示词，粘贴到目标桌面端窗口（Antigravity / WorkBuddy / Gemini）；
-        2) 把它生成的回复直接粘贴到下方输入框，点击提交，流水线将自动校验 JSON 并续跑下一阶段。
+      <div style="font-size:12px;color:#ead9bc;line-height:1.6">
+        <b>操作只需两步：</b>① 点下方绿色按钮复制完整任务提示词，粘贴发给桌面端（Antigravity / WorkBuddy / Gemini）；
+        ② 把它生成的完整回复粘到下面输入框，点提交即可自动抽 JSON 并继续下一阶段。
       </div>
       <div class="h-actions">
-        <button class="btn-sm accent" id="btnCopyPrompt">一键复制完整提示词</button>
-        <button class="btn-sm" id="btnTogglePrompt">展开/收起提示词</button>
+        <button class="btn-sm accent" id="btnCopyPrompt">1. 一键复制完整提示词</button>
+        <button class="btn-sm" id="btnTogglePrompt">预览提示词原文</button>
       </div>
       <pre id="handoffPrompt"></pre>
-      <textarea id="handoffInput" placeholder="把 Agent 回复（纯 JSON 或含 ```json 代码块）粘贴到这里…"></textarea>
+      <textarea id="handoffInput" placeholder="2. 把 Agent 回复（纯 JSON 或带 ```json 代码块均可）粘贴到这里…"></textarea>
       <div class="h-actions">
-        <button class="btn-sm accent" id="btnSubmitHandoff">提交回复并继续流水线</button>
+        <button class="btn-sm accent" id="btnSubmitHandoff">3. 提交回复并继续流水线</button>
         <span id="handoffErr" style="font-size:11.5px;color:var(--bad)"></span>
       </div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h2>阶段产物与改稿对比</h2>
+        <h2>③ 各阶段落盘产物 & 改稿前后对比</h2>
         <span class="pill" id="artRunLabel">未选择运行</span>
       </div>
       <div class="tabs" id="tabs"></div>
-      <div id="viewerWrap"><pre id="viewer">启动一轮协作或点选左侧历史轮次，即可查看 brief / 首稿 / 审校 / 二稿 / 发布包及 v1→v2 对比。</pre></div>
+      <div class="art-desc" id="artDesc">选择上方页签查看各阶段产物或改稿前后数字对比。</div>
+      <div id="viewerWrap"><pre id="viewer">点击左侧「▶ 启动多 Agent 协作」或任意历史轮次即可在此查看完整产物。</pre></div>
     </div>
   </div>
 
@@ -381,37 +480,37 @@
       <span class="src" id="paneSrc">—</span>
     </div>
     <div class="tabs rtabs" id="paneTabs">
-      <div class="tab on" data-mode="output">输出记录</div>
-      <div class="tab" data-mode="trace">思考 / 决策轨迹</div>
-      <div class="tab" data-mode="all">全局终端流</div>
+      <div class="tab on" data-mode="output" id="tabOutput">输出记录</div>
+      <div class="tab" data-mode="trace" id="tabTrace">思考 / 决策轨迹</div>
+      <div class="tab" data-mode="all" id="tabAll">全局日志</div>
     </div>
-    <div id="pane"><div class="empty">点击左侧任意 AI 员工或中间阶段节点查看详细记录</div></div>
+    <div id="pane"><div class="empty">点击左侧任意 AI 员工或中间节点，即可查看该员工的输出与思考记录</div></div>
   </div>
 </main>
 
-<!-- ==================== 数据复盘视图 ==================== -->
+<!-- ==================== 数据复盘看板视图 ==================== -->
 <section class="view" id="view-metrics">
   <div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div>
         <h2 style="margin:0;font-size:16px">流水线质量与平台反馈复盘看板</h2>
-        <div class="sub">所有指标直接汇总自磁盘 <code>run_manifest.json</code>、<code>03_review_v1.json</code> 与 <code>metrics/platform_feedback.csv</code>（非模型自评）</div>
+        <div class="sub">所有指标直接汇总自磁盘 <code>run_manifest.json</code>、<code>03_review_v1.json</code> 与 <code>metrics/platform_feedback.csv</code>（机械判定，非模型自评）</div>
       </div>
       <button class="btn-sm" id="btnReloadMetrics">刷新复盘数据</button>
     </div>
     <div class="kpis" id="kpiCards"></div>
     <div class="mgrid">
       <div class="card">
-        <div class="card-head"><h2>首稿 Blocker 拦截分布</h2></div>
+        <div class="card-head"><h2>首稿审校拦截原因分布（Blocker）</h2></div>
         <div id="blockerBars"></div>
       </div>
       <div class="card">
-        <div class="card-head"><h2>最近运行质量明细</h2></div>
+        <div class="card-head"><h2>历史运行质量明细</h2></div>
         <div style="overflow:auto;max-height:360px" id="metricsTable"></div>
       </div>
     </div>
     <div class="card" style="margin-top:14px">
-      <div class="card-head"><h2>内容平台反馈回流（小红书 / 视频号 / 抖音 / 快手）</h2></div>
+      <div class="card-head"><h2>内容发布平台反馈回流（小红书 / 视频号 / 抖音 / 快手）</h2></div>
       <div id="feedbackTable"></div>
     </div>
   </div>
@@ -422,14 +521,14 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
 const ARTIFACTS = [
-  ["01_brief.json", "brief"],
-  ["02_draft_v1.json", "draft v1"],
-  ["03_review_v1.json", "review v1"],
-  ["02_draft_v2.json", "draft v2"],
-  ["03_review_v2.json", "review v2"],
-  ["04_output/production_pack.json", "pack"],
-  ["__diff__", "v1→v2 对比"],
-  ["run_manifest.json", "manifest"],
+  ["__diff__", "✨ 改稿对比 (Diff)", "直观对比第 1 稿被审校拦截的错误数字与第 2 稿修正后的最新真值，以及 Bot3 拦截明细。"],
+  ["01_brief.json", "① 调研事实 (brief)", "Bot1 扫描项目文档抽取出的真值库，每条都带「文件:行号:原文引用」与新旧版本冲突记录。"],
+  ["02_draft_v1.json", "② 第 1 稿 (v1)", "Bot2 撰稿员产出的首版图文文案 + 60 秒口播脚本 + 事实断言清单（claims）。"],
+  ["03_review_v1.json", "③ 第 1 次审校", "Bot3 确定性代码把首稿逐条对回原文的核验结论（pass=false 时列出所有 blocker 与修复位置）。"],
+  ["02_draft_v2.json", "④ 修改第 2 稿 (v2)", "Bot2 收到审校打回意见后逐条修正的重构稿件。"],
+  ["03_review_v2.json", "⑤ 第 2 次审校", "Bot3 对第 2 稿的复核结果（blockers=0 且 pass=true 后才放行到制作阶段）。"],
+  ["04_output/production_pack.json", "⑥ 最终发布包 (pack)", "Bot4 产出的可直接用于生产的发布包：标题、配图提示词、5 段短视频分镜与素材清单。"],
+  ["run_manifest.json", "运行清单", "本次运行的模式（local-simulate / external-agent）、耗时、重试次数与产物索引。"],
 ];
 
 const STAGE_ART = {
@@ -440,10 +539,9 @@ const STAGE_ART = {
 };
 
 let providers = [], providerMap = {}, discovered = {}, employees = [], cases = [];
-let selectedStage = "bot2", paneMode = "output", activeArtTab = "01_brief.json";
+let selectedStage = "bot2", paneMode = "output", activeArtTab = "__diff__";
 let currentRun = null, es = null, artifacts = {}, stageLines = {}, allLines = [], traceCache = {};
-let activeHandoff = null;
-let toastTimer = null;
+let activeHandoff = null, toastTimer = null, lastPhases = {};
 
 function toast(msg, ms = 4200){
   const el = $("toast");
@@ -453,7 +551,7 @@ function toast(msg, ms = 4200){
   toastTimer = setTimeout(() => { el.style.display = "none"; }, ms);
 }
 
-/* ---------- 顶部视图切换 ---------- */
+/* ---------- 顶部导航 / 新手引导 / 教程弹窗 ---------- */
 document.querySelectorAll(".nav button").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll(".nav button").forEach(b => b.classList.remove("on"));
@@ -464,6 +562,14 @@ document.querySelectorAll(".nav button").forEach(btn => {
     if (v === "metrics") loadMetrics();
   };
 });
+
+$("btnHideGuide").onclick = () => {
+  $("guideBar").classList.add("hide");
+  document.body.classList.add("guide-hidden");
+};
+$("btnHelp").onclick = () => $("helpModal").classList.add("open");
+$("btnCloseHelp").onclick = () => $("helpModal").classList.remove("open");
+$("helpModal").onclick = ev => { if (ev.target === $("helpModal")) $("helpModal").classList.remove("open"); };
 
 /* ---------- 初始化探测 ---------- */
 async function boot(){
@@ -479,7 +585,6 @@ async function boot(){
   discovered = data.discovered || {};
   cases = data.cases || [];
 
-  // 首次载入初始化员工配置，刷新探测时保留当前选择
   if (!employees.length) {
     employees = (data.employees || []).map(e => ({
       ...e,
@@ -491,7 +596,7 @@ async function boot(){
   renderBadges(data.cdp || []);
   renderCases();
   renderStaff();
-  renderTimeline({});
+  renderTimeline(lastPhases);
   selectStage(selectedStage);
 }
 
@@ -506,10 +611,7 @@ function renderBadges(cdp){
     return `<span class="badge" data-ping="${id}" title="${esc(d.note || '')}\n路径：${esc(d.path || '无')}\n点击自检连通性">
       <span class="dot ${cls}"></span>${esc(p.short)} · ${state}</span>`;
   });
-  if (cdp.length) {
-    html.push(`<span class="badge"><span class="dot ok"></span>CDP ${cdp.map(c=>c.port).join(",")}</span>`);
-  }
-  html.push('<span class="badge"><span class="dot ok"></span>127.0.0.1</span>');
+  if (cdp.length) html.push(`<span class="badge"><span class="dot ok"></span>CDP ${cdp.map(c=>c.port).join(",")}</span>`);
   $("badges").innerHTML = html.join("");
   document.querySelectorAll(".badge[data-ping]").forEach(el => {
     el.onclick = () => pingAgent(el.dataset.ping);
@@ -517,15 +619,14 @@ function renderBadges(cdp){
 }
 
 async function pingAgent(agentId){
-  toast(`正在探测 <b>${esc(agentId)}</b> 连通性…`, 2500);
+  toast(`正在检测 <b>${esc(agentId)}</b> 连通性…`, 2400);
   try {
     const r = await (await fetch("/api/ping", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ agent: agentId }),
     })).json();
-    const icon = r.ok ? "✅" : "⚠️";
-    toast(`${icon} <b>${esc(agentId)}</b>：${esc(r.message)}<br><span style="color:var(--dim);font-family:var(--mono);font-size:11px">${esc(r.path || '')}</span>`, 5500);
+    toast(`${r.ok ? "✅" : "⚠️"} <b>${esc(agentId)}</b>：${esc(r.message)}<br><span style="color:var(--dim);font-family:var(--mono);font-size:11px">${esc(r.path || '')}</span>`, 5500);
   } catch (e) {
     toast(`❌ 探测失败：${esc(e.message)}`, 4000);
   }
@@ -565,7 +666,7 @@ function renderStaff(){
     ).join("");
 
     return `<div class="staff${e.stage === selectedStage ? " on" : ""}" data-stage="${e.stage}">
-      <div class="avatar a${i + 1}">${esc(e.cn.slice(0, 1))}</div>
+      <div class="avatar a${i + 1}">0${i + 1}</div>
       <div class="sinfo">
         <div class="sname">
           ${esc(e.cn)} · ${esc(e.name)}
@@ -574,18 +675,21 @@ function renderStaff(){
         </div>
         <div class="srole">${esc(e.why)}</div>
         <div class="pickers">
-          <select class="sel-agent" data-stage="${e.stage}" ${locked ? "disabled" : ""} title="选择 AI 员工">${agentOpts}</select>
-          <select class="sel-model" data-stage="${e.stage}" ${locked ? "disabled" : ""} title="选择该员工模型">${modelOpts}</select>
+          <div>
+            <div class="picker-lbl">AI 员工（厂商）</div>
+            <select class="sel-agent" data-stage="${e.stage}" ${locked ? "disabled" : ""}>${agentOpts}</select>
+          </div>
+          <div>
+            <div class="picker-lbl">具体模型</div>
+            <select class="sel-model" data-stage="${e.stage}" ${locked ? "disabled" : ""}>${modelOpts}</select>
+          </div>
         </div>
       </div>
     </div>`;
   }).join("");
 
   document.querySelectorAll(".staff").forEach(el => {
-    el.onclick = ev => {
-      if (ev.target.tagName === "SELECT") return;
-      selectStage(el.dataset.stage);
-    };
+    el.onclick = ev => { if (ev.target.tagName === "SELECT") return; selectStage(el.dataset.stage); };
   });
   document.querySelectorAll(".sel-agent").forEach(sel => {
     sel.onchange = () => {
@@ -617,11 +721,11 @@ function updateHint(){
   if (!w) return;
   const d = discovered[w.agent] || {};
   if (w.agent === "replay") {
-    $("hint").textContent = "测试替身模式：0 费用秒跑，首稿注入 4 个错数 + 1 处变量泄漏，二稿自动修正，用于演示完整闭环。";
+    $("hint").innerHTML = "<b>当前为 1 秒闭环体验：</b>不调用外部付费 API，首稿故意埋错触发审校打回，二稿自动改对，最适合先上手体验或现场演示。";
   } else if (d.auto) {
-    $("hint").textContent = `当前写手使用全自动 CLI（${w.agent} · ${w.model}），将实时流式捕获输出与思考/事件轨迹。`;
+    $("hint").innerHTML = `<b>全自动 CLI 模式（${esc(w.agent)} · ${esc(w.model)}）：</b>启动后会自动调用本机命令行并实时捕获思考/事件轨迹。（若报未登录，请在终端先完成一次登录/填 Key）`;
   } else if (d.mode === "handoff") {
-    $("hint").textContent = `当前写手为桌面端交接（${w.agent}）：运行到该阶段时中间区域将弹出提示词复制与回传卡片。`;
+    $("hint").innerHTML = `<b>桌面端网页交接模式（${esc(w.agent)}）：</b>运行到撰稿/制作时，中间会自动弹出黄色交接卡片，按卡片 1-2-3 步复制粘贴即可。`;
   } else {
     $("hint").textContent = d.note || "";
   }
@@ -629,91 +733,80 @@ function updateHint(){
 
 /* ---------- 一键预设 ---------- */
 const PRESETS = {
-  replay: {
-    bot1: ["local", "deterministic"],
-    bot2: ["replay", "replay-v1-fault-v2-fix"],
-    bot4: ["local", "deterministic"],
-  },
-  dsh_codex: {
-    bot1: ["local", "deterministic"],
-    bot2: ["dsh", "deepseek-reasoner"],
-    bot4: ["codex", "default"],
-  },
-  codex_gemini: {
-    bot1: ["local", "deterministic"],
-    bot2: ["codex", "default"],
-    bot4: ["gemini", "gemini-2.5-pro"],
-  },
-  gui_handoff: {
-    bot1: ["local", "deterministic"],
-    bot2: ["antigravity", "claude-sonnet-4.6"],
-    bot4: ["workbuddy", "default"],
-  },
+  replay: { bot1: ["local", "deterministic"], bot2: ["replay", "replay-v1-fault-v2-fix"], bot4: ["local", "deterministic"] },
+  dsh_codex: { bot1: ["local", "deterministic"], bot2: ["dsh", "deepseek-reasoner"], bot4: ["codex", "default"] },
+  codex_gemini: { bot1: ["local", "deterministic"], bot2: ["codex", "default"], bot4: ["gemini", "gemini-2.5-pro"] },
+  gui_handoff: { bot1: ["local", "deterministic"], bot2: ["antigravity", "claude-sonnet-4.6"], bot4: ["workbuddy", "default"] },
 };
 document.querySelectorAll(".preset").forEach(el => {
   el.onclick = () => {
     const p = PRESETS[el.dataset.preset];
     if (!p) return;
     employees.forEach(e => {
-      if (!e.lock && p[e.stage]) {
-        e.agent = p[e.stage][0];
-        e.model = p[e.stage][1];
-      }
+      if (!e.lock && p[e.stage]) { e.agent = p[e.stage][0]; e.model = p[e.stage][1]; }
     });
     renderStaff();
     renderTimeline(lastPhases);
     selectStage(selectedStage);
-    toast(`已切换编排预设：<b>${esc(el.textContent)}</b>`, 2400);
+    toast(`已切换团队预设：<b>${esc(el.querySelector("b").textContent)}</b>，现在点左侧绿色按钮即可启动！`, 3000);
   };
 });
 
-/* ---------- 时间线 ---------- */
-let lastPhases = {};
+/* ---------- 可视化接力流水线 ---------- */
+const CONN_LABELS = [
+  "↓ 产出 01_brief.json 事实库交给撰稿员",
+  "↓ 产出稿件交给确定性代码逐条核验",
+  "↓ 审校 pass=true 放行（不通过则 ↺ 打回第 2 步重写）",
+];
 function renderTimeline(phases){
   lastPhases = phases || {};
-  const rows = employees.map(e => {
+  const parts = [];
+  employees.forEach((e, idx) => {
     const ph = lastPhases[e.stage] || {};
     const st = ph.status || "idle";
     const att = ph.attempt || 0;
     const detail = ph.detail || e.why;
-    const mark = { running:"●", waiting_handoff:"⏳", done:"✓", pass:"✓", reject:"✕", retry:"↻" }[st] || "○";
+    const mark = { running:"●", waiting_handoff:"⏳", done:"✓", pass:"✓", reject:"✕", retry:"↻" }[st] || (idx + 1);
     const p = providerMap[e.agent] || { short: e.agent };
     const d = discovered[e.agent] || {};
-    const modePill = e.lock ? "" : (d.auto ? '<span class="pill auto">自动</span>' : (d.mode === "handoff" ? '<span class="pill handoff">Handoff</span>' : ''));
-    const attPill = att > 1 ? `<span class="pill retry">attempt ${att}</span>` : "";
+    const modePill = e.lock ? '<span class="pill">代码锁定</span>' : (d.auto ? '<span class="pill auto">全自动</span>' : (d.mode === "handoff" ? '<span class="pill handoff">网页交接</span>' : ''));
+    const attPill = att > 1 ? `<span class="pill retry">↺ 第 ${att} 稿</span>` : "";
 
-    return `<div class="phase${e.stage === selectedStage ? " on" : ""}" data-status="${st}" data-stage="${e.stage}">
+    parts.push(`<div class="phase${e.stage === selectedStage ? " on" : ""}" data-status="${st}" data-stage="${e.stage}">
       <div class="pdot">${mark}</div>
       <div class="pbody">
         <div class="ptop">
-          <span class="ptitle">${esc(e.cn)}</span>
+          <span class="ptitle">${idx + 1}. ${esc(e.cn)}</span>
           <span class="pill">${esc(p.short)} · ${esc(e.model)}</span>
           ${modePill}
           ${attPill}
         </div>
         <div class="pdetail">${esc(detail)}</div>
       </div>
-    </div>`;
+    </div>`);
+    if (idx < CONN_LABELS.length) {
+      parts.push(`<div class="phase-conn">${CONN_LABELS[idx]}</div>`);
+    }
   });
 
   if (lastPhases.loop && lastPhases.loop.detail) {
     const st = lastPhases.loop.status || "retry";
     const mark = { retry:"↻", running:"↻", pass:"✓", reject:"✕" }[st] || "↻";
-    rows.push(`<div class="phase" data-status="${st}">
+    parts.push(`<div class="phase" data-status="${st}" style="margin-top:6px">
       <div class="pdot">${mark}</div>
       <div class="pbody">
-        <div class="ptop"><span class="ptitle">审校打回闭环</span></div>
+        <div class="ptop"><span class="ptitle">最终闭环结论</span></div>
         <div class="pdetail">${esc(lastPhases.loop.detail)}</div>
       </div>
     </div>`);
   }
-  $("timeline").innerHTML = rows.join("");
+  $("timeline").innerHTML = parts.join("");
   document.querySelectorAll(".phase[data-stage]").forEach(el => {
     el.onclick = () => selectStage(el.dataset.stage);
   });
 }
 
-/* ---------- 选中阶段 & 右栏渲染 ---------- */
+/* ---------- 选中阶段 & 右栏双栏渲染 ---------- */
 function selectStage(stage){
   selectedStage = stage;
   document.querySelectorAll(".staff").forEach(el => el.classList.toggle("on", el.dataset.stage === stage));
@@ -722,14 +815,22 @@ function selectStage(stage){
   const p = providerMap[e.agent] || { short: e.agent };
   $("paneTitle").textContent = `${e.cn} · ${e.name}`;
   $("paneBinding").textContent = `${p.short}:${e.model}`;
-  updatePaneSrcBadge();
   renderPane();
+}
+
+function updateRightCounters(){
+  const outCnt = (stageLines[selectedStage] || []).length;
+  const trCnt = (traceCache[selectedStage] || []).length;
+  const allCnt = allLines.length;
+  $("tabOutput").textContent = `输出记录${outCnt ? ` (${outCnt})` : ""}`;
+  $("tabTrace").textContent = `思考 / 决策轨迹${trCnt ? ` (${trCnt})` : ""}`;
+  $("tabAll").textContent = `全局日志${allCnt ? ` (${allCnt})` : ""}`;
 }
 
 function updatePaneSrcBadge(){
   const badge = $("paneSrc");
   badge.classList.remove("real");
-  if (paneMode === "output") { badge.textContent = "阶段输出与日志"; return; }
+  if (paneMode === "output") { badge.textContent = "阶段摘要与输出"; return; }
   if (paneMode === "all") { badge.textContent = "全流程原始日志"; return; }
   const steps = traceCache[selectedStage] || [];
   if (steps.some(s => s.source === "provider-thinking")) {
@@ -739,11 +840,11 @@ function updatePaneSrcBadge(){
     badge.textContent = "CLI 事件轨迹 (provider-event)";
     badge.classList.add("real");
   } else if (steps.some(s => s.source === "manual-handoff")) {
-    badge.textContent = "人工交接记录 (manual-handoff)";
+    badge.textContent = "桌面交接记录 (manual-handoff)";
   } else if (steps.some(s => s.source === "derived")) {
     badge.textContent = "替身决策记录 (derived)";
   } else {
-    badge.textContent = "适配器轨迹 / 无思考流";
+    badge.textContent = "无模型思考流";
   }
 }
 
@@ -760,13 +861,14 @@ function renderLineHtml(lines){
 }
 
 function renderPane(){
+  updateRightCounters();
   updatePaneSrcBadge();
   const pane = $("pane");
 
   if (paneMode === "all") {
     pane.innerHTML = allLines.length
       ? renderLineHtml(allLines)
-      : '<div class="empty">当前运行暂无终端日志（历史轮次请查看右侧输出摘要、思考轨迹或中间产物）</div>';
+      : '<div class="empty">当前为历史回放或尚未运行。<br>点击左侧「▶ 启动多 Agent 协作」即可在此实时看全流程滚动日志。</div>';
     pane.scrollTop = pane.scrollHeight;
     return;
   }
@@ -774,13 +876,13 @@ function renderPane(){
   if (paneMode === "trace") {
     const steps = traceCache[selectedStage] || [];
     if (!steps.length) {
-      pane.innerHTML = '<div class="empty">该阶段暂无思考 / 决策轨迹（本地确定性阶段不生成模型思考流；外部 Agent 运行后将在此实时展示）</div>';
+      pane.innerHTML = '<div class="empty">该阶段暂无思考 / 决策记录。<br>（说明：本地确定性代码阶段不产生模型思考流；请点击「2. 撰稿员」或「4. 视觉制作」查看外部 Agent / 测试替身的真实轨迹）</div>';
       return;
     }
     pane.innerHTML = steps.map(s => {
       const k = s.kind || "note";
       const src = s.source || "adapter";
-      const att = s.attempt ? `attempt ${s.attempt}` : "";
+      const att = s.attempt ? `第 ${s.attempt} 稿` : "";
       const ag = s.agent ? `${s.agent}${s.model ? ':' + s.model : ''}` : "";
       return `<div class="step" data-k="${esc(k)}">
         <div class="step-meta">
@@ -796,13 +898,12 @@ function renderPane(){
     return;
   }
 
-  // output mode
   const arts = STAGE_ART[selectedStage] || [];
   const artHtml = arts.map(k => {
     const d = artifacts[k];
     if (!d) return "";
     return `<div class="step" data-k="write">
-      <div class="step-meta"><span class="step-kind">${esc(k)}</span><span class="step-src">artifact</span></div>
+      <div class="step-meta"><span class="step-kind">${esc(k)}</span><span class="step-src">产物摘要</span></div>
       <div class="step-body">${esc(summarizeArtifact(k, d))}</div>
     </div>`;
   }).join("");
@@ -811,32 +912,32 @@ function renderPane(){
   const lineHtml = renderLineHtml(lines);
   pane.innerHTML = (artHtml || lineHtml)
     ? artHtml + (lineHtml ? `<div style="margin-top:8px">${lineHtml}</div>` : "")
-    : '<div class="empty">还没有运行，或该阶段尚未产出内容</div>';
+    : '<div class="empty">该阶段暂无输出。<br>请先点左侧「▶ 启动多 Agent 协作」或点选左下角一条历史轮次。</div>';
 }
 
 function summarizeArtifact(name, obj){
   if (!obj || typeof obj !== "object") return String(obj);
   if (name === "01_brief.json" && obj.stats) {
-    const conf = (obj.facts || []).filter(f => (f.conflicts || []).length > 0).map(f => f.key).join(", ");
-    return `抽取事实 ${obj.stats.facts} 条 · 冲突 ${obj.stats.conflicts} 处${conf ? '（' + conf + '）' : ''} · 缺失 ${obj.stats.missing} 条`;
+    const conf = (obj.facts || []).filter(f => (f.conflicts || []).length > 0).map(f => f.label || f.key).join("、");
+    return `共抽取 ${obj.stats.facts} 条核心事实 · 抓出 ${obj.stats.conflicts} 处文档版本冲突${conf ? '（' + conf + '）' : ''} · 缺失 ${obj.stats.missing} 条`;
   }
   if (name.startsWith("02_draft") && obj.community) {
-    return `标题「${obj.community.title || ''}」· 断言 ${(obj.claims || []).length} 条 · 视频分段 ${((obj.video || {}).segments || []).length} 镜`;
+    return `标题：「${obj.community.title || ''}」\n断言数：${(obj.claims || []).length} 条 · 短视频分镜：${((obj.video || {}).segments || []).length} 段`;
   }
   if (name.startsWith("03_review") && obj.stats) {
-    const codes = (obj.issues || []).map(i => `${i.code}@${i.where}`).slice(0, 5).join(" ; ");
-    return `pass=${obj.pass} · matched=${obj.stats.matched}/${obj.stats.claims} · blockers=${obj.stats.blockers}${codes ? '\n' + codes : ''}`;
+    const codes = (obj.issues || []).map(i => `• [${i.code}] ${i.message}`).slice(0, 6).join("\n");
+    return `核验结论：${obj.pass ? "✅ 通过" : "❌ 打回重写"} · 命中 ${obj.stats.matched}/${obj.stats.claims} · 阻断项 ${obj.stats.blockers}${codes ? '\n' + codes : ''}`;
   }
   if (name.includes("production_pack")) {
-    return `标题「${(obj.publish || {}).title || ''}」· 配图提示词 ${(obj.image_prompts || []).length} 组 · 分镜 ${(obj.storyboard || []).length} 镜`;
+    return `发布标题：「${(obj.publish || {}).title || ''}」\n配图 Prompt：${(obj.image_prompts || []).length} 组 · 短视频分镜：${(obj.storyboard || []).length} 镜 · 素材清单：${(obj.asset_checklist || []).length} 项`;
   }
   return Object.keys(obj).slice(0, 6).join(", ");
 }
 
-/* ---------- 产物 & v1→v2 Diff ---------- */
+/* ---------- 产物 & v1→v2 对比 ---------- */
 function renderTabs(){
   $("tabs").innerHTML = ARTIFACTS.map(([k, l]) =>
-    `<div class="tab${k === activeArtTab ? " on" : ""}" data-key="${k}">${l}</div>`
+    `<div class="tab${k === activeArtTab ? " on" : ""}${k === "__diff__" ? " diff-tab" : ""}" data-key="${k}">${l}</div>`
   ).join("");
   document.querySelectorAll("#tabs .tab").forEach(el => {
     el.onclick = () => {
@@ -848,33 +949,34 @@ function renderTabs(){
 }
 
 function showArtifact(key){
+  const meta = ARTIFACTS.find(x => x[0] === key);
+  $("artDesc").textContent = meta ? meta[2] : "";
   const wrap = $("viewerWrap");
+
   if (key === "__diff__") {
     const v1 = artifacts["02_draft_v1.json"];
     const v2 = artifacts["02_draft_v2.json"];
     const r1 = artifacts["03_review_v1.json"];
     if (!v1 || !v2) {
-      wrap.innerHTML = '<pre>本轮没有同时存在 draft v1 与 draft v2（说明首稿即通过，或尚未运行）。</pre>';
+      wrap.innerHTML = '<pre>本轮首稿已一次通过（没有第 2 稿），或尚未运行。你可以选一条有打回重做的轮次（如 bidblox_demo_01）查看对比，或点「1 秒闭环体验」新跑一轮。</pre>';
       return;
     }
     const c1 = v1.claims || [], c2 = v2.claims || [];
     const byId = Object.fromEntries(c2.map(c => [c.claim_id, c]));
-    let rows = `<div class="diff-row head"><div>断言 ID</div><div>第 1 稿（被审校打回）</div><div>第 2 稿（修正后通过）</div></div>`;
+    let rows = `<div class="diff-row head"><div>断言 ID</div><div>❌ 第 1 稿（被审校打回）</div><div>✅ 第 2 稿（修正后通过）</div></div>`;
     c1.forEach(a => {
       const b = byId[a.claim_id] || {};
-      const s1 = JSON.stringify(a.asserted_value);
-      const s2 = JSON.stringify(b.asserted_value);
-      const changed = s1 !== s2;
+      const changed = JSON.stringify(a.asserted_value) !== JSON.stringify(b.asserted_value);
       rows += `<div class="diff-row">
         <div><b>${esc(a.claim_id)}</b><div style="font-size:10px;color:var(--dim)">${esc(a.fact_id || '')}</div></div>
-        <div class="${changed ? 'diff-old' : 'diff-same'}">${esc(a.asserted_text || s1)}</div>
-        <div class="${changed ? 'diff-new' : 'diff-same'}">${esc(b.asserted_text || s2)}</div>
+        <div class="${changed ? 'diff-old' : 'diff-same'}">${esc(a.asserted_text || JSON.stringify(a.asserted_value))}</div>
+        <div class="${changed ? 'diff-new' : 'diff-same'}">${esc(b.asserted_text || JSON.stringify(b.asserted_value))}</div>
       </div>`;
     });
     const issues = (r1 && r1.issues) ? r1.issues : [];
     const issHtml = issues.length
       ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)">
-          <b style="color:var(--warn)">Bot3 首稿拦截明细（${issues.length} 条）：</b>
+          <b style="color:var(--warn)">Bot3 首稿拦截明细（共 ${issues.length} 条）：</b>
           ${issues.map(i => `<div style="margin-top:4px;color:#ffb4bc">• [${esc(i.code)}] ${esc(i.where)} — ${esc(i.message)}</div>`).join("")}
         </div>`
       : "";
@@ -891,19 +993,14 @@ async function loadRunDetails(runId){
   $("artRunLabel").textContent = runId;
   try {
     artifacts = await (await fetch("/api/artifacts?run=" + encodeURIComponent(runId))).json();
-  } catch (e) {
-    artifacts = {};
-  }
+  } catch (e) { artifacts = {}; }
   await Promise.all(["bot1", "bot2", "bot3", "bot4"].map(async st => {
     try {
       const t = await (await fetch(`/api/trace?run=${encodeURIComponent(runId)}&stage=${st}`)).json();
       traceCache[st] = t.steps || [];
-    } catch (e) {
-      traceCache[st] = [];
-    }
+    } catch (e) { traceCache[st] = []; }
   }));
 
-  // 如果存在 _studio_plan.json，同步时间线上的绑定展示
   const plan = artifacts["_studio_plan.json"];
   if (plan && plan.stages) {
     employees.forEach(e => {
@@ -915,7 +1012,6 @@ async function loadRunDetails(runId){
     renderStaff();
   }
 
-  // 根据产物重建时间线摘要（用于回放历史运行）
   if (!es) {
     const b = artifacts["01_brief.json"];
     const d1 = artifacts["02_draft_v1.json"], d2 = artifacts["02_draft_v2.json"];
@@ -923,16 +1019,20 @@ async function loadRunDetails(runId){
     const pk = artifacts["04_output/production_pack.json"];
     const m = artifacts["run_manifest.json"];
     const ph = {};
-    if (b) ph.bot1 = { status: "done", attempt: 1, detail: `facts=${(b.stats||{}).facts} conflicts=${(b.stats||{}).conflicts}` };
-    if (d2 || d1) ph.bot2 = { status: "done", attempt: d2 ? 2 : 1, detail: `共 ${d2 ? 2 : 1} 稿 · claims=${((d2||d1).claims||[]).length}` };
+    if (b) ph.bot1 = { status: "done", attempt: 1, detail: `抽取 ${(b.stats||{}).facts} 条事实 · 发现 ${(b.stats||{}).conflicts} 处版本冲突` };
+    if (d2 || d1) ph.bot2 = { status: "done", attempt: d2 ? 2 : 1, detail: `共写 ${d2 ? 2 : 1} 稿 · 断言 ${((d2||d1).claims||[]).length} 条` };
     const rLast = r2 || r1;
-    if (rLast) ph.bot3 = { status: rLast.pass ? "pass" : "reject", attempt: r2 ? 2 : 1, detail: `pass=${rLast.pass} blockers=${(rLast.stats||{}).blockers}` };
-    if (pk) ph.bot4 = { status: "done", attempt: 1, detail: `images=${(pk.image_prompts||[]).length} storyboard=${(pk.storyboard||[]).length}` };
-    if (m) ph.loop = { status: m.approved ? "pass" : "reject", detail: `approved=${m.approved} attempts=${m.attempts} elapsed=${m.elapsed_ms}ms (${m.mode})` };
+    if (rLast) ph.bot3 = { status: rLast.pass ? "pass" : "reject", attempt: r2 ? 2 : 1, detail: `pass=${rLast.pass} · 阻断项 ${(rLast.stats||{}).blockers}` };
+    if (pk) ph.bot4 = { status: "done", attempt: 1, detail: `配图 ${(pk.image_prompts||[]).length} 组 · 分镜 ${(pk.storyboard||[]).length} 镜` };
+    if (m) ph.loop = { status: m.approved ? "pass" : "reject", detail: `approved=${m.approved} · 尝试 ${m.attempts} 轮 · 耗时 ${m.elapsed_ms}ms (${m.mode})` };
     renderTimeline(ph);
-    $("runStatusBadge").textContent = m ? (m.approved ? "历史 · 已通过" : "历史 · 未通过") : "历史";
+    $("runStatusBadge").textContent = m ? (m.approved ? "回放 · 已通过" : "回放 · 未通过") : "历史回放";
   }
 
+  // 如果本轮有 v1+v2 自动停在 Diff，否则停在 brief
+  if (!artifacts["02_draft_v2.json"] && activeArtTab === "__diff__") {
+    activeArtTab = "01_brief.json";
+  }
   renderTabs();
   showArtifact(activeArtTab);
   renderPane();
@@ -942,26 +1042,23 @@ async function loadRunDetails(runId){
 function showHandoff(ho){
   activeHandoff = ho;
   const card = $("handoffCard");
-  if (!ho || ho.status !== "waiting") {
-    card.classList.remove("show");
-    return;
-  }
+  if (!ho || ho.status !== "waiting") { card.classList.remove("show"); return; }
   card.classList.add("show");
-  $("handoffMeta").textContent = `${ho.stage} · ${ho.agent}:${ho.model} · attempt ${ho.attempt || 1}`;
+  $("handoffMeta").textContent = `${ho.stage} · ${ho.agent}:${ho.model} · 第 ${ho.attempt || 1} 稿`;
   $("handoffPrompt").textContent = ho.prompt || "";
   $("handoffErr").textContent = "";
   $("handoffInput").value = "";
-  toast(`⏳ 阶段 <b>${esc(ho.stage)}</b> 正在等待 <b>${esc(ho.agent)}</b> 交接回复`, 5000);
+  toast(`⏳ 阶段 <b>${esc(ho.stage)}</b> 正在等待 <b>${esc(ho.agent)}</b> 回复，请按中间黄色卡片 1-2-3 步操作`, 5500);
 }
 
 $("btnCopyPrompt").onclick = async () => {
   if (!activeHandoff || !activeHandoff.prompt) return;
   try {
     await navigator.clipboard.writeText(activeHandoff.prompt);
-    toast("✅ 完整提示词已复制到剪贴板，请直接粘贴进目标 Agent 窗口", 3200);
+    toast("✅ 提示词已复制！请去桌面端 Agent 粘贴发送，然后把回复粘回下方输入框。", 3800);
   } catch (e) {
     $("handoffPrompt").style.display = "block";
-    toast("无法自动访问剪贴板，已展开提示词请手动复制", 3500);
+    toast("浏览器禁止自动复制，已为你展开全文请手动复制", 3500);
   }
 };
 $("btnTogglePrompt").onclick = () => {
@@ -972,20 +1069,17 @@ $("btnSubmitHandoff").onclick = async () => {
   if (!activeHandoff || !currentRun) return;
   const content = $("handoffInput").value.trim();
   if (!content) { $("handoffErr").textContent = "请先粘贴 Agent 回复内容"; return; }
-  $("handoffErr").textContent = "提交校验中…";
+  $("handoffErr").textContent = "校验 JSON 并续跑中…";
   const resp = await fetch("/api/handoff", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ runId: currentRun, stage: activeHandoff.stage, content }),
   });
   const out = await resp.json();
-  if (!resp.ok) {
-    $("handoffErr").textContent = out.error || "提交失败";
-    return;
-  }
+  if (!resp.ok) { $("handoffErr").textContent = out.error || "提交失败"; return; }
   $("handoffErr").textContent = "";
   showHandoff(null);
-  toast(`✅ 已提交 ${esc(activeHandoff.stage)} 回复，流水线继续执行`, 3000);
+  toast(`✅ 已提交 ${esc(activeHandoff.stage)} 回复，流水线自动继续！`, 3000);
 };
 
 /* ---------- 启动协作 ---------- */
@@ -994,7 +1088,7 @@ async function startRun(){
   stageLines = {}; allLines = []; traceCache = {}; artifacts = {};
   showHandoff(null);
   $("go").disabled = true;
-  $("go").textContent = "多 Agent 协作运行中…";
+  $("go").textContent = "⏳ 多 Agent 协作运行中…";
   $("runStatusBadge").textContent = "运行中";
   renderTimeline({});
   renderPane();
@@ -1024,12 +1118,7 @@ async function startRun(){
     resetRunBtn();
     return;
   }
-
-  if (!resp.ok) {
-    toast("❌ 启动失败：" + esc(out.error || resp.status));
-    resetRunBtn();
-    return;
-  }
+  if (!resp.ok) { toast("❌ 启动失败：" + esc(out.error || resp.status)); resetRunBtn(); return; }
 
   currentRun = out.run_id;
   $("artRunLabel").textContent = currentRun;
@@ -1042,19 +1131,26 @@ async function startRun(){
       allLines.push(e.text);
       (stageLines[st] = stageLines[st] || []).push(e.text);
       if (paneMode === "all" || (paneMode === "output" && st === selectedStage)) renderPane();
+      else updateRightCounters();
     } else if (e.type === "phase") {
       renderTimeline(e.phases);
     } else if (e.type === "trace") {
       traceCache[e.stage] = e.steps || [];
       if (paneMode === "trace" && e.stage === selectedStage) renderPane();
+      else updateRightCounters();
     } else if (e.type === "handoff") {
       showHandoff(e.handoff);
     } else if (e.type === "done") {
-      const msg = `[studio] 结束：state=${e.state} exit=${e.exit_code}` + (e.duration_ms ? ` · ${e.duration_ms}ms` : "");
-      allLines.push(msg);
-      $("runStatusBadge").textContent = e.state === "done" ? `完成 · ${e.duration_ms || 0}ms` : `失败 (exit=${e.exit_code})`;
+      allLines.push(`[studio] 结束：state=${e.state} exit=${e.exit_code}` + (e.duration_ms ? ` · ${e.duration_ms}ms` : ""));
+      $("runStatusBadge").textContent = e.state === "done" ? `✅ 完成 · ${e.duration_ms || 0}ms` : `❌ 失败 (exit=${e.exit_code})`;
       es.close(); es = null;
       resetRunBtn();
+      if (e.state === "done") {
+        activeArtTab = "__diff__";
+        toast(`✅ 本轮协作完成（耗时 ${e.duration_ms || 0} ms）！点中间「✨ 改稿对比」或右侧「思考/决策轨迹」查看详情。`, 4500);
+      } else {
+        toast(`⚠️ 本轮运行未通过或发生错误（exit=${e.exit_code}），请切到右侧「全局日志」查看具体原因。`, 5500);
+      }
       loadRunDetails(currentRun);
       refreshHistory();
     }
@@ -1068,7 +1164,7 @@ async function startRun(){
 
 function resetRunBtn(){
   $("go").disabled = false;
-  $("go").textContent = "启动多 Agent 协作";
+  $("go").textContent = "▶ 启动多 Agent 协作";
 }
 
 /* ---------- 历史轮次 ---------- */
@@ -1076,19 +1172,12 @@ async function refreshHistory(){
   try {
     const d = await (await fetch("/api/runs")).json();
     const list = d.runs || [];
-    if (!list.length) {
-      $("history").innerHTML = '<div class="empty">暂无历史记录</div>';
-      return;
-    }
+    if (!list.length) { $("history").innerHTML = '<div class="empty">暂无历史记录</div>'; return; }
     $("history").innerHTML = list.map(r => {
       const icon = r.state === "done" ? "✓" : r.state === "failed" ? "✕" : "●";
       const color = r.state === "done" ? "var(--accent)" : r.state === "failed" ? "var(--bad)" : "var(--blue)";
       const writer = (r.stages && r.stages.bot2) ? `${r.stages.bot2.agent}:${r.stages.bot2.model}` : (r.mode || "local");
-      const meta = [
-        writer,
-        r.attempts ? `${r.attempts}轮` : "",
-        r.elapsed_ms ? `${r.elapsed_ms}ms` : "",
-      ].filter(Boolean).join(" · ");
+      const meta = [writer, r.attempts ? `${r.attempts}轮` : "", r.elapsed_ms ? `${r.elapsed_ms}ms` : ""].filter(Boolean).join(" · ");
       return `<div class="hitem${r.run_id === currentRun ? " on" : ""}" data-run="${esc(r.run_id)}">
         <div class="htop"><span style="color:${color};font-weight:800">${icon}</span><span>${esc(r.run_id)}</span></div>
         <div class="hsub">${esc(meta)}</div>
@@ -1155,7 +1244,7 @@ async function loadMetrics(){
 
 /* ---------- 事件绑定 ---------- */
 $("go").onclick = startRun;
-$("btnRefreshProbe").onclick = () => boot().then(() => toast("已重新探测本机 5 家 Agent", 2200));
+$("btnRefreshProbe").onclick = () => boot().then(() => toast("已重新探测本机 5 家 Agent 与知识库案例", 2400));
 $("btnRefreshRuns").onclick = refreshHistory;
 $("btnReloadMetrics").onclick = loadMetrics;
 
@@ -1171,11 +1260,10 @@ document.querySelectorAll("#paneTabs .tab").forEach(t => {
 renderTabs();
 boot().then(async () => {
   await refreshHistory();
-  // 默认载入最新一条历史运行方便开箱浏览
-  const first = document.querySelector(".hitem");
-  if (first && first.dataset.run) {
-    first.classList.add("on");
-    loadRunDetails(first.dataset.run);
+  const preferred = document.querySelector('.hitem[data-run="bidblox_demo_01"]') || document.querySelector(".hitem");
+  if (preferred && preferred.dataset.run) {
+    preferred.classList.add("on");
+    loadRunDetails(preferred.dataset.run);
   }
 });
 </script>

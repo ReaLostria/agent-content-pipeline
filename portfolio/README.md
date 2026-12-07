@@ -1,7 +1,30 @@
-# 多 Agent 内容流水线 · 一页说明
+# 多 Agent 内容流水线 · 一页作品集说明
+
+> **语言：** **中文** | [English](README.en.md)
 
 > 四个角色（调研 / 写稿 / 审校 / 产出）协作写出一条内容，
 > 但**审校不是另一个模型，是一段代码**——它只做一件事：把稿子里每个数字，按 `文件:行号` 对回原文。
+
+---
+
+## 0. 可视化截图与演示录屏附录
+
+### 多 Agent 协作台 v3（自选 5 家 Agent 与模型 + 改稿 Diff + 思考轨迹）
+![Studio v3 工作台](screenshots/studio_workbench.png)
+
+### 内置质量与平台复盘看板
+![Studio v3 复盘看板](screenshots/studio_metrics.png)
+
+### 内置 30 秒新手引导弹窗
+![Studio v3 新手引导](screenshots/studio_guide.png)
+
+| 展示项 | 链接 / 文件 | 说明 |
+|---|---|---|
+| **演示录屏** | `[在此填入你的 60 秒演示录屏链接]` | 展示 5 家 Agent 编排 → 审校打回重做 → 改稿对比 → 复盘看板 |
+| **系统架构图** | [`architecture.svg`](architecture.svg) | 四阶段数据流与打回闭环 |
+| **打回复盘案例** | [`rejection-case.md`](rejection-case.md) | 逐条还原 `1.6` vs `1.45` 冲突拦截与修正过程 |
+| **原始运行日志** | [`transcripts/demo_run.log.txt`](transcripts/demo_run.log.txt) | 未删改真实终端输出 |
+| **协作台使用教程** | [`../studio/README.md`](../studio/README.md) | 零依赖本地启动与新手分步操作指南 |
 
 ---
 

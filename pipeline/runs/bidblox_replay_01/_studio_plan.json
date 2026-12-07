@@ -1,0 +1,24 @@
+{
+    "schema":  "acp.studio/plan@3",
+    "run_id":  "bidblox_replay_01",
+    "repo_root":  "..\\cases\\bidblox",
+    "inject_faults":  true,
+    "stages":  {
+                   "bot1":  {
+                                "agent":  "local",
+                                "model":  "deterministic"
+                            },
+                   "bot2":  {
+                                "agent":  "replay",
+                                "model":  "replay-v1-fault-v2-fix"
+                            },
+                   "bot3":  {
+                                "agent":  "local",
+                                "model":  "deterministic"
+                            },
+                   "bot4":  {
+                                "agent":  "local",
+                                "model":  "deterministic"
+                            }
+               }
+}

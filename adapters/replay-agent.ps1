@@ -36,6 +36,74 @@ function Get-FactByKey {
     return $null
 }
 
+$fWait = Get-FactByKey -Brief $brief -Key 'waiting_period_days'
+if ($null -ne $fWait) {
+    $fCrit = Get-FactByKey -Brief $brief -Key 'critical_payout_pct'
+    $fMod  = Get-FactByKey -Brief $brief -Key 'moderate_payout_pct'
+    $fMild = Get-FactByKey -Brief $brief -Key 'mild_payout_pct'
+    $fRen  = Get-FactByKey -Brief $brief -Key 'guaranteed_renewal_years'
+    $fDed  = Get-FactByKey -Brief $brief -Key 'deductible_yuan'
+    $fPrem = Get-FactByKey -Brief $brief -Key 'annual_premium_range'
+    $fCov  = Get-FactByKey -Brief $brief -Key 'disease_coverage'
+
+    $vWait = $fWait.value; $vMod = $fMod.value; $vDed = $fDed.value; $vPrem = $fPrem.value
+    $premText = $vPrem.min.ToString() + '~' + $vPrem.max.ToString() + ' 元'
+    $covText = $fCov.value.critical.ToString() + ' 种重疾 + ' + $fCov.value.moderate.ToString() + ' 种中症 + ' + $fCov.value.mild.ToString() + ' 种轻症'
+    $badPromo = ''; $leak = ''
+    $disclosure = '提醒：投保前务必确认等待期规定，并如实完成健康告知、仔细阅读免责条款（以正式保险条款为准）。'
+
+    if ($attempt -le 1) {
+        $vWait = 90; $vMod = 50; $vDed = 5000; $vPrem = 3800; $premText = '3,800 元'
+        $badPromo = '买这份保障绝对赔付、100%报销！'
+        $leak = ' 内部字段 WAITING_PERIOD_DAYS 也写进来了。'
+        $disclosure = ''
+    }
+
+    $claims = @(
+        [ordered]@{ claim_id = 'C1'; fact_id = $fWait.id; asserted_value = $vWait; asserted_text = ('等待期 ' + $vWait + ' 天'); location = 'community.body.p1' }
+        [ordered]@{ claim_id = 'C2'; fact_id = $fMod.id;  asserted_value = $vMod;  asserted_text = ('中症赔付 ' + $vMod + '%'); location = 'community.body.p2' }
+        [ordered]@{ claim_id = 'C3'; fact_id = $fDed.id;  asserted_value = $vDed;  asserted_text = ('一般住院免赔额 ' + $vDed + ' 元'); location = 'community.body.p2' }
+        [ordered]@{ claim_id = 'C4'; fact_id = $fPrem.id; asserted_value = $vPrem; asserted_text = ('年缴保费 ' + $premText); location = 'community.body.p3' }
+        [ordered]@{ claim_id = 'C5'; fact_id = $fCov.id;  asserted_value = $fCov.value; asserted_text = $covText; location = 'community.body.p2' }
+    )
+    $body = ("30 岁给家庭配保险，先盯紧 2026 最新条款：等待期 " + $vWait + " 天，重症赔 " + $fCrit.value + "%。" + $badPromo + "`r`n`r`n" +
+             "病种覆盖 " + $covText + "，中症赔 " + $vMod + "%、轻症 " + $fMild.value + "%；搭配保证续保 " + $fRen.value + " 年的百万医疗，一般住院年免赔额 " + $vDed + " 元。`r`n`r`n" +
+             "30 岁男性 50 万保额年缴参考约 " + $premText + "。" + $disclosure + $leak)
+    $segments = @(
+        [ordered]@{ t_start = 0;  t_end = 8;  vo = '30 岁配重疾险和百万医疗，这 3 个数字没看懂千万别下单！'; caption = '配保险必看 3 个数字'; beat = 'hook' }
+        [ordered]@{ t_start = 8;  t_end = 22; vo = ('先看等待期 ' + $vWait + ' 天，中症赔付 ' + $vMod + '%、轻症 ' + $fMild.value + '%。'); caption = ('等待期' + $vWait + '天 · 中症' + $vMod + '%'); beat = 'setup' }
+        [ordered]@{ t_start = 22; t_end = 38; vo = ('再看百万医疗：保证续保 ' + $fRen.value + ' 年，一般住院免赔额 ' + $vDed + ' 元。'); caption = ('续保' + $fRen.value + '年 · 免赔' + $vDed + '元'); beat = 'play' }
+        [ordered]@{ t_start = 38; t_end = 50; vo = ('30 岁男性 50 万保额年缴约 ' + $premText + '，体检有异常先走智能核保。'); caption = ('年缴参考' + $premText); beat = 'proof' }
+        [ordered]@{ t_start = 50; t_end = 60; vo = '投保前如实完成健康告知、看清免责条款，明白买才能放心赔。'; caption = '如实健康告知 · 明白买放心赔'; beat = 'cta' }
+    )
+    $draft = [ordered]@{
+        schema = 'content.draft/1'; attempt = $attempt; brief_ref = '01_brief.json'; claims = $claims
+        community = [ordered]@{ title = '30岁买重疾+医疗避坑：盯紧这4个数字'; body = $body; hashtags = @('#保险科普', '#重疾险避坑', '#百万医疗险', '#家庭保障'); cover_hint = '2026重疾+医疗核心参数对比卡' }
+        video = [ordered]@{ aspect = '9:16'; duration_s = 60; segments = $segments }
+        style = [ordered]@{ voice = '专业亲和的保险规划师大白话口吻'; forbidden_hits = @() }
+    }
+    $json = $draft | ConvertTo-Json -Depth 20
+    [System.IO.File]::WriteAllText($OutFile, $json, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host ('[replay-agent] attempt=' + $attempt + ' wrote ' + $OutFile)
+    $traceDir = Join-Path (Split-Path -Parent $OutFile) 'trace'
+    if (-not (Test-Path -LiteralPath $traceDir)) { New-Item -ItemType Directory -Force -Path $traceDir | Out-Null }
+    $tracePath = Join-Path $traceDir ($stage + '.jsonl')
+    if ($attempt -le 1 -and (Test-Path -LiteralPath $tracePath)) { Remove-Item -LiteralPath $tracePath -Force }
+    $stamp = (Get-Date).ToString('HH:mm:ss.fff')
+    $issueCount = 0; if ($null -ne $payload.issues) { $issueCount = @($payload.issues).Count }
+    $steps = @([ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'read'; text = ('[attempt ' + $attempt + '] 读入保险知识库 brief（' + $jsonInLen + ' 字节）') })
+    if ($attempt -le 1) {
+        $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'plan'; text = '第 1 稿：模拟误用 2025 旧版条款数字（90天/50%/5000元/3800元）+ 绝对化违禁词 + 变量泄漏' }
+        $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'risk'; text = '预期触发 Bot3 保险合规闸门：FACT_MISMATCH + TONE_RISK + STYLE_LEAK' }
+    } else {
+        $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'read'; text = ('收到 Bot3 合规打回意见，共 ' + $issueCount + ' 条') }
+        $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'plan'; text = ('按 2026 最新条款逐条修正（180天/60%/10000元/' + $premText + '），删去违禁词与内部字段并补齐合规提示') }
+    }
+    $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'write'; text = ('写出 ' + (Split-Path -Leaf $OutFile) + '（' + $json.Length + ' 字符）') }
+    foreach ($st in $steps) { [System.IO.File]::AppendAllText($tracePath, ($st | ConvertTo-Json -Compress -Depth 4) + "`n", (New-Object System.Text.UTF8Encoding($false))) }
+    exit 0
+}
+
 $fMult = Get-FactByKey -Brief $brief -Key 'upgrade_multiplier'
 $fCap  = Get-FactByKey -Brief $brief -Key 'upgrade_level_cap'
 $fBid  = Get-FactByKey -Brief $brief -Key 'bidding_duration_s'

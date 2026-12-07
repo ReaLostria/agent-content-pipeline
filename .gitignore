@@ -10,6 +10,10 @@ tmp/
 __pycache__/
 *.pyc
 
+# 本地私密案例（仅保留本地，不发布到公开仓库）
+cases/*_private/
+cases/local_*/
+
 # CI 运行时产物（示例案例的产物是提交进仓库的）
 pipeline/runs/ci/
 pipeline/runs/ci_*/

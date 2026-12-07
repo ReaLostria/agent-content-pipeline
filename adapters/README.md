@@ -1,6 +1,10 @@
 # 把任何本地 Agent 接进流水线（不需要 API Key）
 
+> **语言：** **中文** | [English](README.en.md)
+
 流水线的四个 stage 通过一个极简进程契约外部化，所以**你机器上已经装好的 Agent 都能接**：
+
+> Studio v3 新增了 [`stage-router.ps1`](stage-router.ps1) + [`agent_runner.py`](agent_runner.py)，支持在同一轮运行里为 `bot1` / `bot2` / `bot4` 分别绑定不同 Agent 与模型（支持 `codex` / `dsh` / `gemini` 全自动 JSONL 思考流，以及 `antigravity` / `workbuddy` 网页内交互式 Handoff）。
 
 ```
 <命令> [预置参数...] <stage> <输入.json> <输出.json>

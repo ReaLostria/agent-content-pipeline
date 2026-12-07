@@ -1,0 +1,21 @@
+{
+  "schema": "content.run/1",
+  "run_id": "bidblox_replay_01",
+  "mode": "external-agent",
+  "started_at": "2026-12-08T00:25:16+08:00",
+  "finished_at": "2026-12-08T00:25:18+08:00",
+  "elapsed_ms": 1766,
+  "attempts": 2,
+  "approved": true,
+  "inject_faults": true,
+  "artifacts": [
+    "01_brief.json",
+    "02_draft_v1.json",
+    "02_draft_v2.json",
+    "03_review_v1.json",
+    "03_review_v2.json",
+    "_studio_plan.json",
+    "04_output/production_pack.json",
+    "trace/bot2.jsonl"
+  ]
+}
