@@ -685,6 +685,25 @@ function New-Production {
 
 # ---------------------------------------------------------------- 外部 Agent 钩子
 
+
+function Split-CommandLine {
+    # 按空格切分，但尊重双引号：-Command "powershell -File C:\a b\x.ps1" 不会被切碎。
+    param([string]$Text)
+    $out = @()
+    $cur = ""
+    $inQuote = $false
+    foreach ($ch in $Text.ToCharArray()) {
+        if ($ch -eq [char]'"') { $inQuote = -not $inQuote; continue }
+        if ($ch -eq [char]' ' -and -not $inQuote) {
+            if ($cur -ne "") { $out += $cur; $cur = "" }
+            continue
+        }
+        $cur += $ch
+    }
+    if ($cur -ne "") { $out += $cur }
+    return ,$out
+}
+
 function Invoke-Stage {
     param([string]$Stage, $Payload)
 
@@ -692,7 +711,7 @@ function Invoke-Stage {
     $useExternal = (-not [string]::IsNullOrWhiteSpace($ExternalAgent)) -and ($stageList -contains $Stage.ToLower())
 
     if ($useExternal) {
-        $parts = $ExternalAgent.Split(" ")
+        $parts = Split-CommandLine $ExternalAgent
         $exe = $parts[0]
         $pre = @()
         if ($parts.Count -gt 1) { $pre = $parts[1..($parts.Count - 1)] }

@@ -110,3 +110,35 @@ powershell -ExecutionPolicy Bypass -File .\run_content_pipeline.ps1 `
 | 只有 GUI 版 Workbuddy / Antigravity | `handoff.ps1` |
 | 只想给别人演示、不想烧额度 | `replay-agent.ps1` |
 | 要给招聘方看"真的接过模型" | 前两种，并把 `run_manifest.json` 里的 `mode=external-agent` 与耗时一起贴出来 |
+
+---
+
+## 两个必踩的坑
+
+**1. 子进程默认执行策略会拦脚本。**
+
+`-ExternalAgent "powershell -File ..\adapters\cli-agent.ps1 ..."` 在 `RemoteSigned` 机器上会报
+`is not digitally signed`。**每一层 `powershell` 都要带 Bypass**：
+
+```powershell
+-ExternalAgent "powershell -NoProfile -ExecutionPolicy Bypass -File ..\adapters\cli-agent.ps1 -Agent dsh"
+```
+
+**2. 带空格的命令要包一层。**
+
+`-Agent custom -Command "..."` 里的命令最终会经过「脚本参数 → 子进程命令行」两次重新拼接，
+路径里有空格（`D:\AI\Workspace\Testing Area\...`）时会被拆碎，
+表现为 `Cannot convert value "Area\...\x.ps1" to type "System.Int32"`。
+
+最稳的做法：**把你的命令写进一个不含空格的 `.cmd` 包装**，只传路径。
+
+```bat
+@echo off
+python "D:\my agents\writer.py" %*
+```
+
+```powershell
+-ExternalAgent "powershell -NoProfile -ExecutionPolicy Bypass -File ..\adapters\cli-agent.ps1 -Agent custom -Command ..\adapters\my-writer.cmd"
+```
+
+（`cli-agent.ps1` 内部的 `-Agent dsh` / `-Agent gemini` 不涉及这条，只有 `custom` 需要。）
