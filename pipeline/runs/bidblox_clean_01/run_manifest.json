@@ -1,0 +1,17 @@
+{
+  "schema": "content.run/1",
+  "run_id": "bidblox_clean_01",
+  "mode": "local-simulate",
+  "started_at": "2026-12-07T22:11:13+08:00",
+  "finished_at": "2026-12-07T22:11:13+08:00",
+  "elapsed_ms": 272,
+  "attempts": 1,
+  "approved": true,
+  "inject_faults": false,
+  "artifacts": [
+    "01_brief.json",
+    "02_draft_v1.json",
+    "03_review_v1.json",
+    "04_output/production_pack.json"
+  ]
+}

@@ -1,6 +1,9 @@
 # 多 Agent 内容生产流水线
 
-[![CI](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml)
+[![CI](https://github.com/ReaLostria/agent-content-metrics/
+  platform_feedback.csv     平台反馈回流（人工逐行追加）
+  reports/                  日报 / 周报（Markdown）
+pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml)
 
 > 四个分工不同的 Agent 用 JSON 文件接力，把**项目文档**变成**可直接发布的内容包**。
 > 审校 Agent 对每一条事实断言做机器核验，不通过就带着 `文件:行号` 打回重写；重试耗尽即停止，**不产出**。
@@ -227,7 +230,48 @@ python server.py --port 8770      # 浏览器打开 http://127.0.0.1:8770/
 重启才会被探测到（`/api/probe` 会显示，UI 上是右上角的 CDP 徽章）。
 详见 [`studio/README.md`](studio/README.md)。
 
-## 10. 已知边界（写清楚，免得误读）
+## 10. 复盘：跑完之后看什么
+
+流水线只负责"写 + 核"，**跑得好不好得看数据**。`pipeline/report.ps1` 把每次运行留下的
+`run_manifest.json` 汇总成可发出去的日报 / 周报：
+
+```powershell
+cd pipeline
+.\report.ps1 -Period daily                 # 今天
+.\report.ps1 -Period weekly                # 最近 7 天
+.\report.ps1 -LookBackDays 30 -OutFile ..\metrics\reports\m11.md
+```
+
+产物在 `metrics/reports/`，长这样（真实输出，两条样本）：
+
+| 指标 | 值 |
+|---|---|
+| 一次通过率（首稿即可发） | 50% |
+| 最终通过率（打回后改对） | 100% |
+| 被退回改稿的轮数 | 1 |
+| 平均尝试次数 | 1.5 |
+| 平均耗时 | 309 ms |
+
+再加一张 blocker 分布表（`FACT_MISMATCH ×4`、`STYLE_LEAK ×1`）和逐轮明细。
+**这些数字全部来自 manifest 和审校 JSON，不是模型自评** —— 这也是为什么 bot3 必须留在代码里。
+
+### 平台反馈回填
+
+内容发出去之后的表现，靠 `metrics/platform_feedback.csv` 回流：
+
+```
+date,run_id,platform,title,impressions,clicks,ctr,avg_watch_seconds,completion_rate,likes,comments,shares,saves,note
+2026-12-08,bidblox_demo_01,小红书,标题…,12500,940,0.0752,18.4,0.41,120,8,5,63,
+```
+
+`report.ps1` 会自动按平台聚合（曝光 / 点击 / CTR / 均观看 / 完播 / 赞 / 藏）并附在报告末尾。
+**为什么用 CSV 而不是接平台 API**：小红书、抖音、快手都没有公开的稳定读接口；
+用 CSV 回流是"能被任何人复现"的做法，也不会因为某个平台改接口就断掉。
+
+> 这一环是**人工或外部脚本**写入的，流水线不假装自己能自动拿到平台数据。
+> 报告里会明确标注"人工回填"，避免把推测当结论。
+
+## 11. 已知边界（写清楚，免得误读）
 
 - **默认 `local-simulate` 模式不调用任何 LLM。** 目的是让整条链路的**判定逻辑**可复现、零成本、可在 CI 里断言；
   真实模型的接入点是 `-ExternalAgent`，约定是纯文件进出的进程级接口。
@@ -235,6 +279,6 @@ python server.py --port 8770      # 浏览器打开 http://127.0.0.1:8770/
 - **事实探针是按示例项目写的。** 换项目要改 `$script:Probes`（这是有意的：探针必须由人确认"这条事实怎么认"）。
 - **不生成真实图片/视频**，只产出图片提示词与分镜（生成那一步在 `pipeline/content_sync.workflow.yml` 里挂外部服务）。
 
-## 11. 许可
+## 12. 许可
 
 MIT，见 [LICENSE](LICENSE)。

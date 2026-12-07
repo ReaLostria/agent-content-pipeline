@@ -1,0 +1,131 @@
+{
+  "schema": "content.production/1",
+  "run_id": "bidblox_clean_01",
+  "approved_draft": "02_draft_v1.json",
+  "review_ref": "03_review_v1.json",
+  "publish": {
+    "platform": "community + short video",
+    "title": "我拿问号赌了一整个仓库",
+    "description": "一局盲拍的真实账：格子、竞价、清点。数字来自项目文档校准值。",
+    "hashtags": [
+      "#Roblox",
+      "#BidBlox",
+      "#拍卖"
+    ],
+    "cover_frame": {
+      "at_s": 22,
+      "why": "格子翻开的瞬间，视觉信息最密"
+    }
+  },
+  "image_prompts": [
+    {
+      "shot_id": "IMG-1",
+      "purpose": "封面：满屏问号的仓库格子",
+      "prompt_en": "top-down three-quarter view of a dim warehouse floor divided into a 12 by 5 grid of dark slots, most slots covered by square cards showing a single glowing question mark, two slots revealed showing a gold crown and a crystal orb, quality-colored rims in white blue purple and gold, deep navy background, soft rim light from upper left, stylized low-poly Roblox aesthetic, clean centered composition, no text",
+      "prompt_zh": "俯视 3/4 视角的仓库格子墙，绝大多数格子是发光问号，右上两格已翻开显示金冠与水晶球，品质色边框，深蓝背景，左上柔光",
+      "negative": "text, watermark, logo, photorealistic skin, extra limbs, cluttered ui",
+      "aspect": "1:1",
+      "ref_hint": "对应机制：竞价阶段只显示品质边框与问号"
+    },
+    {
+      "shot_id": "IMG-2",
+      "purpose": "竞价页：环形倒计时 + 抬价",
+      "prompt_en": "close-up of a stylized auction screen in a dark blue game ui, a segmented circular countdown ring on the left, large gold price number in the center, a row of five small character portrait cards at the bottom, tiny bid feed text lines on the right, flat vector game ui style, crisp edges, no text",
+      "prompt_zh": "深蓝游戏 UI 的竞价页特写：左侧分段环形倒计时，中央金色大价格，底部五个 NPC 小头像卡，右侧三行竞价流水",
+      "negative": "text, watermark, photorealistic, blurry, motion blur",
+      "aspect": "9:16",
+      "ref_hint": "对应机制：环形倒计时 + Next valid bid + NPC 性格标签"
+    },
+    {
+      "shot_id": "IMG-3",
+      "purpose": "清点页：问号翻成真实物品的瞬间",
+      "prompt_en": "a square slot card mid-flip, half still showing a glowing question mark and half revealing a worn leather boot icon, warm light burst along the flip edge, dark navy slot background, quality-colored border, stylized low-poly game icon set, shallow depth of field, no text",
+      "prompt_zh": "格子卡翻转瞬间：一半还是问号，一半露出旧皮靴图标，翻转边缘有暖光溢出，深蓝底、品质边框",
+      "negative": "text, watermark, logo, extra objects, photorealistic",
+      "aspect": "9:16",
+      "ref_hint": "对应机制：清点页首次点击只揭示、再点才看详情"
+    }
+  ],
+  "storyboard": [
+    {
+      "t_start": 0,
+      "t_end": 5,
+      "visual": "黑屏起手，金币数字从 0 跳到 5,000，画面轻微推近",
+      "caption": "5,000 金币起手",
+      "on_screen_text": "5,000 起手",
+      "transition": "hard cut"
+    },
+    {
+      "t_start": 5,
+      "t_end": 18,
+      "visual": "镜头扫过仓库格子墙，问号在暗环境里一颗颗亮起",
+      "caption": "盲拍：只看边框",
+      "on_screen_text": "只看边框",
+      "transition": "whip pan"
+    },
+    {
+      "t_start": 18,
+      "t_end": 38,
+      "visual": "切到竞价页：环开始走，价格数字向上跳两格，红色 Highest 换人",
+      "caption": "竞价 25 秒",
+      "on_screen_text": "25 秒",
+      "transition": "hard cut"
+    },
+    {
+      "t_start": 38,
+      "t_end": 50,
+      "visual": "一个格子从边缘开始翻转，问号被旧皮靴覆盖，暖光溢出",
+      "caption": "清点 45 秒",
+      "on_screen_text": "+400~+650",
+      "transition": "hard cut"
+    },
+    {
+      "t_start": 50,
+      "t_end": 60,
+      "visual": "画面切成账户余额特写，数字停在结算后，字幕压一行提示",
+      "caption": "先玩 Tier 1",
+      "on_screen_text": " / 局",
+      "transition": "fade"
+    }
+  ],
+  "asset_checklist": [
+    "游戏内截图：仓库格子（问号态，12x5）",
+    "游戏内截图：竞价页环形倒计时 + Next valid bid",
+    "游戏内截图：清点页格子翻开瞬间",
+    "图标素材：项目已渲染 60 件 × 3 方位 = 180 张（可直接裁切做贴片）"
+  ],
+  "facts_used": [
+    {
+      "claim_id": "C1",
+      "fact_id": "F3",
+      "value": 1.45
+    },
+    {
+      "claim_id": "C2",
+      "fact_id": "F4",
+      "value": 20
+    },
+    {
+      "claim_id": "C3",
+      "fact_id": "F5",
+      "value": 25
+    },
+    {
+      "claim_id": "C4",
+      "fact_id": "F7",
+      "value": {
+        "min": 400,
+        "max": 650
+      }
+    },
+    {
+      "claim_id": "C5",
+      "fact_id": "F8",
+      "value": {
+        "items": 60,
+        "angles": 3,
+        "shots": 180
+      }
+    }
+  ]
+}

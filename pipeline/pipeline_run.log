@@ -1,24 +1,14 @@
 ﻿
-2026-12-07T22:01:24.449+08:00 [RUN] run_id=web_demo_sse mode=external-agent top_docs=4 max_retries=2 inject_faults=True
-2026-12-07T22:01:24.456+08:00 [RUN] repo=..\cases\bidblox
-2026-12-07T22:01:24.465+08:00 [INFO] docs indexed: 5 files
-2026-12-07T22:01:24.468+08:00 [BOT1] start
-2026-12-07T22:01:24.490+08:00 [INFO] bot1 sources: BidBlox-最终交接文档.md, BidBlox-UI审查交接-2026-10-26.md, BidBlox-ChatGPT審查交接-2026-10-26.md, BidBlox-CODEX-交接文档.md
-2026-12-07T22:01:24.604+08:00 [BOT1] done elapsed_ms=114 facts=8 conflicts=1 missing=0
-2026-12-07T22:01:24.606+08:00 [BOT2] start attempt=1
-2026-12-07T22:01:25.041+08:00 [BOT2] done attempt=1 elapsed_ms=432 claims=5
-2026-12-07T22:01:25.043+08:00 [BOT3] start attempt=1
-2026-12-07T22:01:25.093+08:00 [BOT3] done attempt=1 elapsed_ms=42 pass=False blockers=5 issues=5
-2026-12-07T22:01:25.097+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C1 / community.body.p2 :: 升级倍率 写的是 1.6，文档最新值是 1.45
-2026-12-07T22:01:25.099+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C2 / community.body.p2 :: 升级等级上限 写的是 25，文档最新值是 20
-2026-12-07T22:01:25.100+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C3 / video.segments[1].vo :: 竞价时长 写的是 30，文档最新值是 25
-2026-12-07T22:01:25.101+08:00 [ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C4 / community.body.p3 :: 每局净收益 写的是 2200，文档最新值是 +400~+650
-2026-12-07T22:01:25.103+08:00 [ISSUE] attempt=1 blocker STYLE_LEAK @community.body :: 正文出现内部标识符 UPGRADE_COST_MULTIPLIER，玩家看不懂
-2026-12-07T22:01:25.104+08:00 [LOOP] retry 1/2 (issues=5)
-2026-12-07T22:01:25.106+08:00 [BOT2] start attempt=2
-2026-12-07T22:01:25.507+08:00 [BOT2] done attempt=2 elapsed_ms=400 claims=5
-2026-12-07T22:01:25.509+08:00 [BOT3] start attempt=2
-2026-12-07T22:01:25.523+08:00 [BOT3] done attempt=2 elapsed_ms=10 pass=True blockers=0 issues=0
-2026-12-07T22:01:25.524+08:00 [BOT4] start
-2026-12-07T22:01:25.543+08:00 [BOT4] done elapsed_ms=13 images=3 storyboard=5 out=04_output/production_pack.json
-2026-12-07T22:01:25.553+08:00 [RUN] finished approved=True attempts=2 total_ms=1139
+2026-12-07T22:11:13.325+08:00 [RUN] run_id=bidblox_clean_01 mode=local-simulate top_docs=4 max_retries=2 inject_faults=False
+2026-12-07T22:11:13.332+08:00 [RUN] repo=..\cases\bidblox
+2026-12-07T22:11:13.340+08:00 [INFO] docs indexed: 5 files
+2026-12-07T22:11:13.342+08:00 [BOT1] start
+2026-12-07T22:11:13.359+08:00 [INFO] bot1 sources: BidBlox-最终交接文档.md, BidBlox-UI审查交接-2026-10-26.md, BidBlox-ChatGPT審查交接-2026-10-26.md, BidBlox-CODEX-交接文档.md
+2026-12-07T22:11:13.474+08:00 [BOT1] done elapsed_ms=107 facts=8 conflicts=1 missing=0
+2026-12-07T22:11:13.476+08:00 [BOT2] start attempt=1
+2026-12-07T22:11:13.503+08:00 [BOT2] done attempt=1 elapsed_ms=22 claims=5
+2026-12-07T22:11:13.504+08:00 [BOT3] start attempt=1
+2026-12-07T22:11:13.542+08:00 [BOT3] done attempt=1 elapsed_ms=32 pass=True blockers=0 issues=0
+2026-12-07T22:11:13.543+08:00 [BOT4] start
+2026-12-07T22:11:13.557+08:00 [BOT4] done elapsed_ms=8 images=3 storyboard=5 out=04_output/production_pack.json
+2026-12-07T22:11:13.566+08:00 [RUN] finished approved=True attempts=1 total_ms=272
