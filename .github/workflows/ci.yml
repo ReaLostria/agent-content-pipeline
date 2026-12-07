@@ -1,0 +1,77 @@
+name: pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  run-demo:
+    name: run demo case (PowerShell 5.1)
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show PowerShell version
+        shell: powershell
+        run: $PSVersionTable.PSVersion.ToString()
+
+      - name: Static parse check
+        shell: powershell
+        run: |
+          $files = @(
+            'pipeline\run_content_pipeline.ps1',
+            'pipeline\register_schedule.ps1'
+          )
+          $bad = 0
+          foreach ($f in $files) {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$null, [ref]$errs)
+            if ($errs -and $errs.Count -gt 0) {
+              $bad += $errs.Count
+              $errs | ForEach-Object { Write-Host ("PARSE ERROR " + $f + ": " + $_.Message) }
+            } else {
+              Write-Host ("parse ok: " + $f)
+            }
+          }
+          if ($bad -gt 0) { throw "parse errors: $bad" }
+
+      - name: Run pipeline on the example case
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File pipeline\run_content_pipeline.ps1 `
+            -RunId ci -RepoRoot cases\bidblox -InjectFaults
+          if ($LASTEXITCODE -ne 0) { throw "pipeline exited with $LASTEXITCODE" }
+
+      - name: Assert artifacts
+        shell: powershell
+        run: |
+          $dir = 'pipeline\runs\ci'
+          $m  = Get-Content (Join-Path $dir 'run_manifest.json') -Raw | ConvertFrom-Json
+          $r1 = Get-Content (Join-Path $dir '03_review_v1.json') -Raw | ConvertFrom-Json
+          $r2 = Get-Content (Join-Path $dir '03_review_v2.json') -Raw | ConvertFrom-Json
+          $b  = Get-Content (Join-Path $dir '01_brief.json') -Raw | ConvertFrom-Json
+          $pk = Get-Content (Join-Path $dir '04_output\production_pack.json') -Raw | ConvertFrom-Json
+
+          Write-Host ("facts=" + $b.stats.facts + " conflicts=" + $b.stats.conflicts)
+          Write-Host ("v1 blockers=" + $r1.stats.blockers + " pass=" + $r1.pass)
+          Write-Host ("v2 blockers=" + $r2.stats.blockers + " pass=" + $r2.pass)
+          Write-Host ("attempts=" + $m.attempts + " approved=" + $m.approved)
+
+          if ($b.stats.facts -ne 8)            { throw "expected 8 facts, got $($b.stats.facts)" }
+          if ($b.stats.conflicts -ne 1)        { throw "expected 1 conflict, got $($b.stats.conflicts)" }
+          if ($r1.stats.blockers -ne 5)        { throw "expected 5 blockers on v1, got $($r1.stats.blockers)" }
+          if ($r1.pass)                         { throw "v1 must not pass" }
+          if (-not $r2.pass)                    { throw "v2 must pass" }
+          if ($m.attempts -ne 2)               { throw "expected 2 attempts, got $($m.attempts)" }
+          if (-not $m.approved)                 { throw "run must be approved" }
+          if (-not $pk.image_prompts -or $pk.image_prompts.Count -lt 1) { throw "production pack missing image_prompts" }
+          Write-Host "ALL ASSERTIONS PASSED"
+
+      - name: Upload run artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-run-ci
+          path: pipeline/runs/ci
+          if-no-files-found: error
