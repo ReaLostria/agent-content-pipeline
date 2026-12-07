@@ -9,10 +9,6 @@
     用途：
       * 在没有 API key / 不想烧额度的机器上验证"打回闭环"真的能跑通；
       * 作为适配器契约的回归测试（CI 也能跑）。
-
-.NOTES
-    只支持 bot2。bot1/bot4 请用本地实现或真实 Agent——
-    这个替身的意义就是模拟"写手被审校打回后改稿"，写手是 bot2。
 #>
 [CmdletBinding()]
 param(
@@ -30,7 +26,7 @@ if ($stage -ne 'bot2') {
 
 $payload = Get-Content -LiteralPath $InFile -Raw -Encoding UTF8 | ConvertFrom-Json
 $brief = $payload.brief
-if (-not $json_in_len) { $json_in_len = (Get-Item $InFile).Length }
+$jsonInLen = (Get-Item -LiteralPath $InFile).Length
 $attempt = 1
 if ($null -ne $payload.attempt) { $attempt = [int]$payload.attempt }
 
@@ -41,42 +37,40 @@ function Get-FactByKey {
 }
 
 $fMult = Get-FactByKey -Brief $brief -Key 'upgrade_multiplier'
-$fCap = Get-FactByKey -Brief $brief -Key 'upgrade_level_cap'
-$fBid = Get-FactByKey -Brief $brief -Key 'bidding_duration_s'
+$fCap  = Get-FactByKey -Brief $brief -Key 'upgrade_level_cap'
+$fBid  = Get-FactByKey -Brief $brief -Key 'bidding_duration_s'
 $fHaul = Get-FactByKey -Brief $brief -Key 'haul_duration_s'
-$fNet = Get-FactByKey -Brief $brief -Key 'net_per_run'
+$fNet  = Get-FactByKey -Brief $brief -Key 'net_per_run'
 $fIcon = Get-FactByKey -Brief $brief -Key 'icon_batch'
 
 foreach ($f in @($fMult, $fCap, $fBid, $fHaul, $fNet, $fIcon)) {
     if ($null -eq $f) { throw 'brief 缺少必要事实，replay-agent 无法构造稿件' }
 }
 
-# 真实值
 $vMult = $fMult.value
-$vCap = $fCap.value
-$vBid = $fBid.value
-$vNet = $fNet.value
+$vCap  = $fCap.value
+$vBid  = $fBid.value
+$vNet  = $fNet.value
 
-# attempt=1 时的错误值（与 run_content_pipeline.ps1 的故障注入口径一致）
 if ($attempt -le 1) {
     $vMult = 1.6
-    $vCap = 25
-    $vBid = 30
-    $vNet = 2200
+    $vCap  = 25
+    $vBid  = 30
+    $vNet  = 2200
     $netText = '+2,200'
     $leak = '顺带说一句，这个倍率是 UPGRADE_COST_MULTIPLIER 控制的，改动要看清楚。'
 } else {
-    $netText = '+1,050'
+    $netText = '+' + $fNet.value.min + '~+' + $fNet.value.max
     $leak = ''
 }
 
-$iconText = ($fIcon.value -join '×')
+$iconText = ($fIcon.value.items.ToString() + ' 件 × ' + $fIcon.value.angles.ToString() + ' 方位 = ' + $fIcon.value.shots.ToString() + ' 张')
 
 $claims = @(
     [ordered]@{ claim_id = 'C1'; fact_id = $fMult.id; asserted_value = $vMult; asserted_text = ('升级倍率 ' + $vMult); location = 'community.body.p2' }
-    [ordered]@{ claim_id = 'C2'; fact_id = $fCap.id; asserted_value = $vCap; asserted_text = ('上限 ' + $vCap + ' 级'); location = 'community.body.p2' }
-    [ordered]@{ claim_id = 'C3'; fact_id = $fBid.id; asserted_value = $vBid; asserted_text = ('竞价 ' + $vBid + ' 秒'); location = 'video.segments[1].vo' }
-    [ordered]@{ claim_id = 'C4'; fact_id = $fNet.id; asserted_value = $vNet; asserted_text = ('每局 ' + $netText); location = 'community.body.p3' }
+    [ordered]@{ claim_id = 'C2'; fact_id = $fCap.id;  asserted_value = $vCap;  asserted_text = ('上限 ' + $vCap + ' 级'); location = 'community.body.p2' }
+    [ordered]@{ claim_id = 'C3'; fact_id = $fBid.id;  asserted_value = $vBid;  asserted_text = ('竞价 ' + $vBid + ' 秒'); location = 'video.segments[1].vo' }
+    [ordered]@{ claim_id = 'C4'; fact_id = $fNet.id;  asserted_value = $vNet;  asserted_text = ('每局 ' + $netText); location = 'community.body.p3' }
     [ordered]@{ claim_id = 'C5'; fact_id = $fIcon.id; asserted_value = $fIcon.value; asserted_text = $iconText; location = 'community.body.p3' }
 )
 
@@ -91,7 +85,7 @@ $p3 = '我这一局清点完，算了算账：每局 ' + $netText + ' 金币上�
 $body = $p1 + "`r`n`r`n" + $p2 + "`r`n`r`n" + $p3
 
 $segments = @(
-    [ordered]@{ t_start = 0;  t_end = 5;  vo = '我用五千克金币，赌了一整个仓库。'; caption = '5,000 金币起手'; beat = 'hook' }
+    [ordered]@{ t_start = 0;  t_end = 5;  vo = '我用五千金币，赌了一整个仓库。'; caption = '5,000 金币起手'; beat = 'hook' }
     [ordered]@{ t_start = 5;  t_end = 18; vo = '进去只能看见格子边框和问号，里面是什么，拍下来才知道。'; caption = '盲拍：只看边框'; beat = 'setup' }
     [ordered]@{ t_start = 18; t_end = 38; vo = ('竞价 ' + $vBid + ' 秒，一群人抬价，我到最后一秒才敢按下去。'); caption = ('竞价 ' + $vBid + ' 秒'); beat = 'play' }
     [ordered]@{ t_start = 38; t_end = 50; vo = ('清点 ' + $fHaul.value + ' 秒，翻出来的东西比我想的少，每局 ' + $netText + ' 上下。'); caption = ('清点 ' + $fHaul.value + ' 秒'); beat = 'proof' }
@@ -116,23 +110,26 @@ $draft = [ordered]@{
 $json = $draft | ConvertTo-Json -Depth 20
 [System.IO.File]::WriteAllText($OutFile, $json, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host ('[replay-agent] attempt=' + $attempt + ' wrote ' + $OutFile)
-# ---- trace：这一段是"替身的决策记录"，不是模型的思维链，页面会如实标注 ----
-$traceDir = Join-Path (Split-Path -Parent $OutFile) "trace"
-if (-not (Test-Path $traceDir)) { New-Item -ItemType Directory -Force -Path $traceDir | Out-Null }
-$tracePath = Join-Path $traceDir ($Stage + ".jsonl")
-if (Test-Path $tracePath) { Remove-Item $tracePath -Force }
-$stamp = (Get-Date).ToString("HH:mm:ss.fff")
+
+# ---- trace：替身决策记录（非模型思维链），按 attempt 累加保留 ----
+$traceDir = Join-Path (Split-Path -Parent $OutFile) 'trace'
+if (-not (Test-Path -LiteralPath $traceDir)) { New-Item -ItemType Directory -Force -Path $traceDir | Out-Null }
+$tracePath = Join-Path $traceDir ($stage + '.jsonl')
+if ($attempt -le 1 -and (Test-Path -LiteralPath $tracePath)) { Remove-Item -LiteralPath $tracePath -Force }
+$stamp = (Get-Date).ToString('HH:mm:ss.fff')
+$issueCount = 0
+if ($null -ne $payload.issues) { $issueCount = @($payload.issues).Count }
+
 $steps = @()
-$steps += [ordered]@{ t = $stamp; kind = "read"; text = ("读入 " + (Split-Path -Leaf $InFile) + "（" + $json_in_len + " 字符）") }
+$steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'read'; text = ('[attempt ' + $attempt + '] 读入 ' + (Split-Path -Leaf $InFile) + '（' + $jsonInLen + ' 字节）') }
 if ($attempt -le 1) {
-    $steps += [ordered]@{ t = $stamp; kind = "plan"; text = "第一次写：故意用 1.6 / 25 / 30 / 2200 这组旧值，并在正文里写出内部标识符" }
-    $steps += [ordered]@{ t = $stamp; kind = "risk"; text = "这 4 个数字与事实库冲突，核验会把它们逐条标成 FACT_MISMATCH" }
+    $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'plan'; text = '第 1 稿：故意写入旧版/错误数字（1.6 / 25 / 30 / 2200）并在正文泄漏内部变量 UPGRADE_COST_MULTIPLIER' }
+    $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'risk'; text = '预期触发 Bot3 确定性审校：4 条 FACT_MISMATCH + 1 条 STYLE_LEAK，打回重写' }
 } else {
-    $steps += [ordered]@{ t = $stamp; kind = "read"; text = ("读入 feedback_" + $Stage + "，共 " + @($payload.feedback).Count + " 条 blocker") }
-    $steps += [ordered]@{ t = $stamp; kind = "plan"; text = "按 feedback 逐条替换：改用 brief 里的真值，并把内部标识符改成人话（升级成本倍率）" }
+    $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'read'; text = ('收到 Bot3 审校打回意见 issues，共 ' + $issueCount + ' 条 blocker') }
+    $steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'plan'; text = ('按打回位置逐条修正：升级倍率→' + $vMult + '、上限→' + $vCap + '、竞价→' + $vBid + 's、净收益→' + $netText + '，并移除内部标识符') }
 }
-$steps += [ordered]@{ t = $stamp; kind = "write"; text = ("写出 " + (Split-Path -Leaf $OutFile) + "（" + $json.Length + " 字符）") }
+$steps += [ordered]@{ t = $stamp; attempt = $attempt; source = 'derived'; kind = 'write'; text = ('写出 ' + (Split-Path -Leaf $OutFile) + '（' + $json.Length + ' 字符）') }
 foreach ($st in $steps) {
     [System.IO.File]::AppendAllText($tracePath, ($st | ConvertTo-Json -Compress -Depth 4) + "`n", (New-Object System.Text.UTF8Encoding($false)))
 }
-

@@ -7,6 +7,8 @@
 # 本地临时
 .tmp/
 tmp/
+__pycache__/
+*.pyc
 
 # CI 运行时产物（示例案例的产物是提交进仓库的）
 pipeline/runs/ci/

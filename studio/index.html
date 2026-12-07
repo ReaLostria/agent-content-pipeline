@@ -3,168 +3,424 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent 协作台</title>
+<title>Multi-Agent Studio v3 · 多 Agent 可视化协作台</title>
 <style>
   :root{
-    --bg:#0b0e14; --panel:#121722; --panel2:#1a2130; --line:#232d40;
-    --text:#e7eefb; --dim:#8496b0; --accent:#38d39f; --warn:#ffb020;
-    --bad:#ff5f6d; --blue:#4aa8ff; --purple:#b980ff; --pink:#ff7ab6;
-    --mono:"Cascadia Mono","Consolas",ui-monospace,monospace;
+    --bg:#090d14; --panel:#111724; --panel2:#172033; --panel3:#0d1320; --line:#233048;
+    --text:#eaf0fb; --dim:#8396b5; --muted:#5c6f8e;
+    --accent:#38d39f; --warn:#ffb020; --bad:#ff5f6d;
+    --blue:#4aa8ff; --purple:#b980ff; --pink:#ff7ab6; --cyan:#26d0ce;
+    --mono:"Cascadia Mono","JetBrains Mono","Consolas",ui-monospace,monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);
-    font:13.5px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-  header{display:flex;align-items:center;gap:14px;padding:12px 18px;
-    border-bottom:1px solid var(--line);background:linear-gradient(180deg,#141b27,#0c1119)}
-  h1{margin:0;font-size:15px;letter-spacing:.02em}
-  .sub{color:var(--dim);font-size:11.5px}
-  .badges{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
-  .badge{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim);
-    background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
-  .dot{width:6px;height:6px;border-radius:50%;background:#4b5567}
-  .dot.ok{background:var(--accent);box-shadow:0 0 7px rgba(56,211,159,.8)}
-  .dot.warn{background:var(--warn)}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+    font:13px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  ::-webkit-scrollbar{width:7px;height:7px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#233048;border-radius:99px}
+  ::-webkit-scrollbar-thumb:hover{background:#344769}
 
-  main{display:grid;grid-template-columns:370px 1fr 430px;height:calc(100vh - 55px)}
+  /* Header */
+  header{
+    display:flex;align-items:center;gap:14px;padding:10px 18px;height:56px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#141d2e,#0b1019);
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#38d39f,#4aa8ff);color:#051412;font-weight:900;font-size:13px;
+  }
+  h1{margin:0;font-size:14.5px;letter-spacing:.02em}
+  .sub{color:var(--dim);font-size:11px}
+
+  .nav{display:flex;gap:4px;background:var(--panel3);padding:3px;border-radius:9px;border:1px solid var(--line);margin-left:8px}
+  .nav button{
+    border:0;background:transparent;color:var(--dim);padding:5px 12px;border-radius:6px;
+    cursor:pointer;font-size:12px;font-weight:600;width:auto;margin:0;
+  }
+  .nav button.on{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+  .badges{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);
+    background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;
+    cursor:pointer;transition:border-color .15s,color .15s;user-select:none;
+  }
+  .badge:hover{border-color:var(--blue);color:var(--text)}
+  .dot{width:7px;height:7px;border-radius:50%;background:#4a5870;flex:0 0 7px}
+  .dot.ok{background:var(--accent);box-shadow:0 0 8px rgba(56,211,159,.75)}
+  .dot.handoff{background:var(--warn);box-shadow:0 0 6px rgba(255,176,32,.55)}
+  .dot.bad{background:var(--bad)}
+
+  /* Toast */
+  #toast{
+    position:fixed;top:64px;right:18px;z-index:99;max-width:440px;
+    background:#162235;border:1px solid var(--blue);border-radius:10px;padding:10px 14px;
+    font-size:12px;color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.55);
+    display:none;line-height:1.5;
+  }
+
+  /* Layouts */
+  .view{display:none;height:calc(100vh - 56px)}
+  .view.on{display:grid}
+  #view-work{grid-template-columns:390px 1fr 440px}
+  #view-metrics{grid-template-columns:1fr;overflow:auto;padding:18px 24px}
+
   .col{overflow:auto;padding:14px}
   .col.mid{border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  .col.right{display:flex;flex-direction:column;padding:0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
-  .card h2{margin:0 0 8px;font-size:11px;color:var(--dim);font-weight:600;
-    letter-spacing:.1em;text-transform:uppercase}
+  .col.right{display:flex;flex-direction:column;padding:0;overflow:hidden}
 
-  /* staff rows */
-  .staff{display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px;
-    background:var(--panel2);margin-bottom:8px;cursor:pointer;transition:border-color .15s}
-  .staff:hover{border-color:#31415c}
-  .staff.on{border-color:var(--blue);background:#172234}
-  .avatar{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
-    font-size:13px;font-weight:700;color:#07120e;flex:0 0 30px;margin-top:2px}
-  .a1{background:#5ad1a8}.a2{background:#7fb8ff}.a3{background:#c9a2ff}.a4{background:#ffcf6b}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    padding:12px 13px;margin-bottom:12px;
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:8px}
+  .card h2{margin:0;font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+
+  /* Presets */
+  .presets{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+  .preset{
+    font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);
+    background:var(--panel3);color:var(--dim);cursor:pointer;transition:.15s;
+  }
+  .preset:hover{border-color:var(--blue);color:var(--text);background:var(--panel2)}
+
+  /* Staff Cards */
+  .staff{
+    display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel2);margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s;
+  }
+  .staff:hover{border-color:#354a6b}
+  .staff.on{border-color:var(--blue);background:#162338;box-shadow:inset 0 0 0 1px rgba(74,168,255,.18)}
+  .avatar{
+    width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+    font-size:13px;font-weight:800;color:#051412;flex:0 0 32px;margin-top:2px;
+  }
+  .a1{background:#5ad1a8}.a2{background:#66b2ff}.a3{background:#c59dff}.a4{background:#ffcf6b}
   .sinfo{flex:1;min-width:0}
-  .sname{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px}
-  .stag{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px}
-  .srole{font-size:11px;color:var(--dim);margin-top:1px}
-  .staff select{width:100%;margin-top:6px;background:#0e1420;color:var(--text);
-    border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11.5px;font-family:var(--mono)}
+  .sname{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .stag{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:var(--mono)}
+  .lock{font-size:10px;color:var(--warn);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:4px;padding:0 5px}
+  .srole{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.4}
+  .pickers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+  .staff select{
+    width:100%;background:var(--panel3);color:var(--text);
+    border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11.5px;
+    font-family:var(--mono);outline:none;
+  }
+  .staff select:focus{border-color:var(--blue)}
   .staff select:disabled{opacity:.55;cursor:not-allowed}
-  .lock{font-size:10px;color:var(--warn);white-space:nowrap}
 
-  label{display:block;font-size:11.5px;color:var(--dim);margin:9px 0 3px}
-  input[type=text]{width:100%;background:var(--panel2);color:var(--text);
-    border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12.5px;outline:none}
-  input[type=text]:focus{border-color:var(--blue)}
-  .row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12.5px;color:var(--dim)}
-  button{width:100%;margin-top:12px;padding:9px;border:0;border-radius:8px;cursor:pointer;
-    background:var(--accent);color:#04150f;font-weight:700;font-size:13.5px}
-  button:disabled{background:#28344a;color:#6b7a93;cursor:not-allowed}
-  .hint{font-size:11px;color:#65769a;margin-top:8px;line-height:1.5}
+  /* Controls */
+  label.fld{display:block;font-size:11px;color:var(--dim);margin:8px 0 3px}
+  input[type=text],select.ctrl,textarea{
+    width:100%;background:var(--panel3);color:var(--text);
+    border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12px;outline:none;
+    font-family:var(--mono);
+  }
+  input[type=text]:focus,select.ctrl:focus,textarea:focus{border-color:var(--blue)}
+  .row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px;color:var(--dim)}
+  .btn-primary{
+    width:100%;margin-top:11px;padding:9px 12px;border:0;border-radius:8px;cursor:pointer;
+    background:linear-gradient(90deg,#38d39f,#2fc5b0);color:#041510;font-weight:800;font-size:13px;
+    transition:filter .15s;
+  }
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-primary:disabled{background:#253249;color:#6c7d99;cursor:not-allowed;filter:none}
+  .btn-sm{
+    padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600;
+  }
+  .btn-sm:hover{border-color:var(--blue)}
+  .btn-sm.accent{background:var(--accent);color:#041510;border-color:transparent}
+  .hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 
-  .phase{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);
-    border-radius:9px;background:var(--panel);margin-bottom:8px;cursor:pointer}
-  .phase.on{outline:1px solid #2f4a6d}
-  .pdot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);
-    flex:0 0 18px;display:grid;place-items:center;font-size:10px;color:var(--dim);margin-top:2px}
-  .phase[data-status=running] .pdot{border-color:var(--blue);color:var(--blue);animation:p 1.2s infinite}
+  /* Timeline */
+  .phase{
+    display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel3);margin-bottom:8px;cursor:pointer;
+    transition:border-color .15s,background .15s;
+  }
+  .phase:hover{border-color:#354a6b}
+  .phase.on{border-color:var(--blue);background:#121e31}
+  .pdot{
+    width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);
+    flex:0 0 20px;display:grid;place-items:center;font-size:10px;color:var(--dim);margin-top:2px;font-weight:800;
+  }
+  .phase[data-status=running] .pdot{border-color:var(--blue);color:var(--blue);animation:pulse 1.2s infinite}
+  .phase[data-status=waiting_handoff] .pdot{border-color:var(--warn);color:var(--warn);animation:pulse 1.2s infinite}
+  .phase[data-status=retry] .pdot{border-color:var(--warn);color:var(--warn)}
   .phase[data-status=done] .pdot{border-color:var(--accent);color:var(--accent)}
   .phase[data-status=pass] .pdot{border-color:var(--accent);background:var(--accent);color:#04150f}
   .phase[data-status=reject] .pdot{border-color:var(--bad);background:rgba(255,95,109,.16);color:var(--bad)}
-  @keyframes p{50%{box-shadow:0 0 0 5px rgba(74,168,255,.12)}}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(74,168,255,.15)}}
   .pbody{flex:1;min-width:0}
-  .ptitle{font-size:13px;font-weight:600}
-  .pdetail{font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:1px;
+  .ptop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ptitle{font-size:13px;font-weight:700}
+  .pill{
+    font-size:10px;padding:1px 6px;border-radius:999px;font-family:var(--mono);
+    border:1px solid var(--line);color:var(--dim);background:var(--panel2);
+  }
+  .pill.retry{border-color:rgba(255,176,32,.45);color:var(--warn);background:rgba(255,176,32,.12)}
+  .pill.auto{border-color:rgba(56,211,159,.4);color:var(--accent)}
+  .pill.handoff{border-color:rgba(255,176,32,.4);color:var(--warn)}
+  .pdetail{font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:3px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-  .tab{padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;
-    color:var(--dim);cursor:pointer;background:var(--panel)}
-  .tab.on{background:var(--panel2);color:var(--text);border-color:var(--blue)}
-  pre{margin:0;background:#080b11;border:1px solid var(--line);border-radius:8px;padding:10px;
-    font-family:var(--mono);font-size:11px;line-height:1.6;max-height:300px;overflow:auto;color:#c6d5ea}
+  /* Interactive Handoff Card */
+  #handoffCard{
+    display:none;border:1px solid var(--warn);background:linear-gradient(180deg,#231c10,#15141a);
+  }
+  #handoffCard.show{display:block}
+  #handoffPrompt{max-height:140px;margin:8px 0;font-size:11px;display:none}
+  #handoffInput{min-height:110px;resize:vertical;margin-top:8px}
+  .h-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
 
-  /* right pane */
-  .rhead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
-  .rhead b{font-size:12px}
-  #pane{flex:1;overflow:auto;padding:10px 12px;font-family:var(--mono);font-size:11.5px;line-height:1.65}
-  .ln{white-space:pre-wrap;word-break:break-word;color:#9fb0c8;padding:1px 0}
-  .ln.bot{color:#dce7f7}
+  /* Tabs & Viewer */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+  .tab{
+    padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;
+    color:var(--dim);cursor:pointer;background:var(--panel3);user-select:none;
+  }
+  .tab.on{background:var(--panel2);color:var(--text);border-color:var(--blue)}
+  pre{
+    margin:0;background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;
+    font-family:var(--mono);font-size:11.5px;line-height:1.6;max-height:360px;overflow:auto;
+    color:#c8d8ef;white-space:pre-wrap;word-break:break-word;
+  }
+
+  /* Diff Viewer */
+  .diff-box{background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;max-height:360px;overflow:auto}
+  .diff-row{
+    display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;padding:6px 8px;
+    border-bottom:1px dashed #1c2638;font-family:var(--mono);font-size:11.5px;align-items:center;
+  }
+  .diff-row.head{color:var(--dim);font-weight:700;border-bottom:1px solid var(--line)}
+  .diff-old{color:#ff8a95;background:rgba(255,95,109,.1);padding:2px 6px;border-radius:4px}
+  .diff-new{color:#5ef0bc;background:rgba(56,211,159,.1);padding:2px 6px;border-radius:4px}
+  .diff-same{color:var(--dim)}
+
+  /* Right Pane */
+  .rhead{
+    padding:11px 14px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:8px;background:var(--panel);
+  }
+  .rhead b{font-size:13px}
+  .src{
+    font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+    color:var(--dim);margin-left:auto;background:var(--panel2);
+  }
+  .src.real{border-color:rgba(185,128,255,.5);color:var(--purple);background:rgba(185,128,255,.12)}
+  .rtabs{padding:9px 14px 0;background:var(--panel);border-bottom:1px solid var(--line);margin-bottom:0}
+  .rtabs .tab{margin-bottom:9px}
+  #pane{flex:1;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.65;background:var(--bg)}
+
+  .ln{white-space:pre-wrap;word-break:break-word;color:#9eb0ca;padding:1px 0}
+  .ln.bot{color:#e1ebfb;font-weight:600}
   .ln.issue{color:var(--bad)}
   .ln.pass{color:var(--accent)}
-  .ln.studio{color:#65769a;font-style:italic}
-  .step{border-left:2px solid var(--line);padding:5px 0 5px 9px;margin-bottom:6px}
+  .ln.handoff{color:var(--warn)}
+  .ln.studio{color:#6e83a8;font-style:italic}
+
+  .step{
+    border-left:3px solid var(--line);padding:7px 10px;margin-bottom:8px;
+    background:var(--panel);border-radius:0 8px 8px 0;
+  }
+  .step[data-k=thinking]{border-color:var(--purple);background:rgba(185,128,255,.08)}
+  .step[data-k=tool]{border-color:var(--cyan);background:rgba(38,208,206,.07)}
   .step[data-k=plan]{border-color:var(--blue)}
-  .step[data-k=read]{border-color:var(--purple)}
-  .step[data-k=risk]{border-color:var(--bad)}
-  .step[data-k=write]{border-color:var(--accent)}
-  .step b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-  .step div{color:#cfdcee}
-  .src{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);
-    color:var(--dim);margin-left:auto}
-  .empty{color:#5b6a80;font-size:12px;padding:16px 0;text-align:center}
-  .hlist div{padding:4px 0;border-bottom:1px dashed #1c2432;cursor:pointer;
-    font-family:var(--mono);font-size:11.5px;color:var(--dim)}
-  .hlist div:hover{color:var(--text)}
+  .step[data-k=read]{border-color:#7d8fb3}
+  .step[data-k=risk]{border-color:var(--warn);background:rgba(255,176,32,.07)}
+  .step[data-k=error]{border-color:var(--bad);background:rgba(255,95,109,.1)}
+  .step[data-k=write],.step[data-k=output]{border-color:var(--accent)}
+  .step[data-k=handoff]{border-color:var(--warn);background:rgba(255,176,32,.08)}
+  .step-meta{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:10px;color:var(--dim)}
+  .step-kind{font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+  .step-src{margin-left:auto;padding:0 5px;border-radius:4px;border:1px solid var(--line);font-size:9.5px}
+  .step-src.provider-thinking{color:var(--purple);border-color:rgba(185,128,255,.45)}
+  .step-src.provider-event{color:var(--blue);border-color:rgba(74,168,255,.45)}
+  .step-body{color:#d7e3f5;white-space:pre-wrap;word-break:break-word}
+
+  /* History list */
+  .hitem{
+    padding:7px 8px;border:1px solid transparent;border-bottom:1px dashed #1c2638;cursor:pointer;
+    border-radius:6px;transition:.12s;
+  }
+  .hitem:hover{background:var(--panel2);border-color:var(--line)}
+  .hitem.on{background:#162338;border-color:var(--blue)}
+  .htop{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--text)}
+  .hsub{font-size:10.5px;color:var(--dim);margin-top:2px;font-family:var(--mono)}
+  .empty{color:var(--muted);font-size:12px;padding:18px 8px;text-align:center}
+
+  /* Metrics View */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px}
+  .kpi .kval{font-size:24px;font-weight:800;font-family:var(--mono);margin-top:4px;color:var(--text)}
+  .kpi .kval.good{color:var(--accent)}
+  .kpi .kval.warn{color:var(--warn)}
+  .kpi .klbl{font-size:11px;color:var(--dim)}
+  .mgrid{display:grid;grid-template-columns:1fr 1.5fr;gap:14px}
+  .bar-row{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:12px}
+  .bar-track{height:10px;background:var(--panel3);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--bad),var(--warn));border-radius:99px}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #1c2638}
+  th{color:var(--dim);font-size:11px;font-weight:700}
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>Agent 协作台</h1>
-    <div class="sub">每个阶段指定一个“员工” · 记录分输出与思考两栏 · 核验永远本地跑</div>
+  <div class="brand">
+    <div class="logo">MA</div>
+    <div>
+      <h1>Multi-Agent 协作台 v3</h1>
+      <div class="sub">自选 5 家 AI 员工与模型 · 真实输出与思考流可视化 · 合规核验永远本地锁定</div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="on" data-view="work">协作台</button>
+    <button data-view="metrics">数据复盘</button>
   </div>
   <div class="badges" id="badges"></div>
 </header>
 
-<main>
-  <!-- 左：员工 -->
+<div id="toast"></div>
+
+<!-- ==================== 协作台主视图 ==================== -->
+<main class="view on" id="view-work">
+  <!-- 左列：AI 员工编排 + 任务启动 + 历史 -->
   <div class="col left">
     <div class="card">
-      <h2>员工表</h2>
-      <div id="staff"><div class="empty">载入中…</div></div>
+      <div class="card-head">
+        <h2>AI 员工与模型编排</h2>
+        <span class="pill">4 阶段</span>
+      </div>
+      <div class="presets">
+        <span class="preset" data-preset="replay">测试闭环（零额度）</span>
+        <span class="preset" data-preset="dsh_codex">DeepSeek + Codex</span>
+        <span class="preset" data-preset="codex_gemini">Codex + Gemini</span>
+        <span class="preset" data-preset="gui_handoff">桌面端 Handoff</span>
+      </div>
+      <div id="staff"><div class="empty">探测本机 Agent 中…</div></div>
     </div>
+
     <div class="card">
-      <h2>本轮</h2>
-      <label>运行 ID</label>
-      <input id="runId" type="text" placeholder="留空自动生成">
-      <div class="row"><input id="inject" type="checkbox"> 让写手故意写错（注入故障）</div>
-      <button id="go">开始协作</button>
-      <div class="hint" id="hint">写手默认走测试替身：第一次故意写错，第二次按 feedback 改对。</div>
+      <div class="card-head">
+        <h2>本轮任务</h2>
+        <button class="btn-sm" id="btnRefreshProbe" title="重新探测本机 5 家 Agent">刷新探测</button>
+      </div>
+      <label class="fld">知识库案例目录</label>
+      <select class="ctrl" id="caseSelect"></select>
+      <label class="fld">运行 ID（留空自动生成）</label>
+      <input id="runId" type="text" placeholder="例如 real_codex_01">
+      <div class="row">
+        <input id="inject" type="checkbox" checked>
+        <span>本地模拟/测试替身首稿注入错误（验证打回闭环）</span>
+      </div>
+      <button class="btn-primary" id="go">启动多 Agent 协作</button>
+      <div class="hint" id="hint">点击顶部任意 Agent 徽章可一键测试 CLI 连通性。</div>
     </div>
+
     <div class="card">
-      <h2>历史</h2>
-      <div class="hlist" id="history"><div class="empty">暂无</div></div>
+      <div class="card-head">
+        <h2>历史轮次（磁盘持久化）</h2>
+        <button class="btn-sm" id="btnRefreshRuns">刷新</button>
+      </div>
+      <div id="history"><div class="empty">加载中…</div></div>
     </div>
   </div>
 
-  <!-- 中：时间线 + 产物 -->
+  <!-- 中列：阶段时间线 + 交互式 Handoff + 产物/Diff -->
   <div class="col mid">
     <div class="card">
-      <h2>阶段时间线</h2>
+      <div class="card-head">
+        <h2>实时协作时间线</h2>
+        <span class="pill" id="runStatusBadge">待命</span>
+      </div>
       <div id="timeline"></div>
     </div>
+
+    <!-- 桌面端 Agent 交互式 Handoff 卡片 -->
+    <div class="card" id="handoffCard">
+      <div class="card-head">
+        <h2 style="color:var(--warn)">等待桌面端 Agent 人工交接（Handoff）</h2>
+        <span class="pill handoff" id="handoffMeta">—</span>
+      </div>
+      <div style="font-size:12px;color:#e6d5b8">
+        1) 点击下方按钮复制完整提示词，粘贴到目标桌面端窗口（Antigravity / WorkBuddy / Gemini）；
+        2) 把它生成的回复直接粘贴到下方输入框，点击提交，流水线将自动校验 JSON 并续跑下一阶段。
+      </div>
+      <div class="h-actions">
+        <button class="btn-sm accent" id="btnCopyPrompt">一键复制完整提示词</button>
+        <button class="btn-sm" id="btnTogglePrompt">展开/收起提示词</button>
+      </div>
+      <pre id="handoffPrompt"></pre>
+      <textarea id="handoffInput" placeholder="把 Agent 回复（纯 JSON 或含 ```json 代码块）粘贴到这里…"></textarea>
+      <div class="h-actions">
+        <button class="btn-sm accent" id="btnSubmitHandoff">提交回复并继续流水线</button>
+        <span id="handoffErr" style="font-size:11.5px;color:var(--bad)"></span>
+      </div>
+    </div>
+
     <div class="card">
-      <h2>产物</h2>
+      <div class="card-head">
+        <h2>阶段产物与改稿对比</h2>
+        <span class="pill" id="artRunLabel">未选择运行</span>
+      </div>
       <div class="tabs" id="tabs"></div>
-      <pre id="viewer">跑一次之后这里显示 brief / 两稿 / 两次审校 / 发布包。</pre>
+      <div id="viewerWrap"><pre id="viewer">启动一轮协作或点选左侧历史轮次，即可查看 brief / 首稿 / 审校 / 二稿 / 发布包及 v1→v2 对比。</pre></div>
     </div>
   </div>
 
-  <!-- 右：选中员工的记录 -->
+  <!-- 右列：选中员工的输出与思考记录 -->
   <div class="col right">
     <div class="rhead">
       <b id="paneTitle">员工记录</b>
+      <span class="pill" id="paneBinding">—</span>
       <span class="src" id="paneSrc">—</span>
     </div>
-    <div class="tabs" id="paneTabs" style="padding:8px 12px 0">
-      <div class="tab on" data-mode="output">输出</div>
-      <div class="tab" data-mode="trace">思考 / 决策</div>
+    <div class="tabs rtabs" id="paneTabs">
+      <div class="tab on" data-mode="output">输出记录</div>
+      <div class="tab" data-mode="trace">思考 / 决策轨迹</div>
+      <div class="tab" data-mode="all">全局终端流</div>
     </div>
-    <div id="pane"><div class="empty">点左边的员工看记录</div></div>
+    <div id="pane"><div class="empty">点击左侧任意 AI 员工或中间阶段节点查看详细记录</div></div>
   </div>
 </main>
 
+<!-- ==================== 数据复盘视图 ==================== -->
+<section class="view" id="view-metrics">
+  <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <h2 style="margin:0;font-size:16px">流水线质量与平台反馈复盘看板</h2>
+        <div class="sub">所有指标直接汇总自磁盘 <code>run_manifest.json</code>、<code>03_review_v1.json</code> 与 <code>metrics/platform_feedback.csv</code>（非模型自评）</div>
+      </div>
+      <button class="btn-sm" id="btnReloadMetrics">刷新复盘数据</button>
+    </div>
+    <div class="kpis" id="kpiCards"></div>
+    <div class="mgrid">
+      <div class="card">
+        <div class="card-head"><h2>首稿 Blocker 拦截分布</h2></div>
+        <div id="blockerBars"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>最近运行质量明细</h2></div>
+        <div style="overflow:auto;max-height:360px" id="metricsTable"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-head"><h2>内容平台反馈回流（小红书 / 视频号 / 抖音 / 快手）</h2></div>
+      <div id="feedbackTable"></div>
+    </div>
+  </div>
+</section>
+
 <script>
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
 const ARTIFACTS = [
   ["01_brief.json", "brief"],
   ["02_draft_v1.json", "draft v1"],
@@ -172,277 +428,756 @@ const ARTIFACTS = [
   ["02_draft_v2.json", "draft v2"],
   ["03_review_v2.json", "review v2"],
   ["04_output/production_pack.json", "pack"],
+  ["__diff__", "v1→v2 对比"],
+  ["run_manifest.json", "manifest"],
 ];
+
 const STAGE_ART = {
   bot1: ["01_brief.json"],
   bot2: ["02_draft_v1.json", "02_draft_v2.json"],
   bot3: ["03_review_v1.json", "03_review_v2.json"],
   bot4: ["04_output/production_pack.json"],
 };
-const STAGE_PREFIX = { bot1: "[BOT1]", bot2: "[BOT2]", bot3: "[BOT3]", bot4: "[BOT4]" };
 
-let agents = [], selected = "bot2", paneMode = "output";
-let currentRun = null, es = null, artifacts = {}, stageLines = {}, traceCache = {};
+let providers = [], providerMap = {}, discovered = {}, employees = [], cases = [];
+let selectedStage = "bot2", paneMode = "output", activeArtTab = "01_brief.json";
+let currentRun = null, es = null, artifacts = {}, stageLines = {}, allLines = [], traceCache = {};
+let activeHandoff = null;
+let toastTimer = null;
 
-/* ---------- 徽章 ---------- */
-async function boot(){
-  let a;
-  try { a = await (await fetch("/api/agents")).json(); }
-  catch(e){ $("badges").innerHTML = '<span class="badge"><span class="dot warn"></span>服务异常</span>'; return; }
-  agents = a.employees || [];
-  const av = a.availability || {};
-  const items = [];
-  items.push(`<span class="badge"><span class="dot ${av.dsh?'ok':''}"></span>dsh ${av.dsh?"可用":"未安装"}</span>`);
-  items.push(`<span class="badge"><span class="dot ${av.gemini?'ok':''}"></span>gemini ${av.gemini?"可用":"未安装"}</span>`);
-  items.push(((a.cdp||[]).length)
-    ? a.cdp.map(c=>`<span class="badge"><span class="dot ok"></span>CDP ${c.port}</span>`).join("")
-    : '<span class="badge"><span class="dot warn"></span>无 CDP 端口</span>');
-  items.push('<span class="badge"><span class="dot ok"></span>本地服务</span>');
-  $("badges").innerHTML = items.join("");
-  renderStaff();
-  selectStaff(selected);
+function toast(msg, ms = 4200){
+  const el = $("toast");
+  el.innerHTML = msg;
+  el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, ms);
 }
 
-/* ---------- 员工表 ---------- */
-function renderStaff(){
-  $("staff").innerHTML = agents.map((e,i)=>{
-    const locked = !!e.lock;
-    const opts = (e.models||[]).map(m=>`<option value="${m}"${m===e.model?" selected":""}>${labelOf(m)}</option>`).join("");
-    return `<div class="staff${e.stage===selected?" on":""}" data-stage="${e.stage}">
-      <div class="avatar a${i+1}">${e.cn.slice(0,1)}</div>
-      <div class="sinfo">
-        <div class="sname">${e.cn} · ${e.name}
-          <span class="stag">${e.stage}</span>
-          ${locked?'<span class="lock">固定本地</span>':''}</div>
-        <div class="srole">${e.why}</div>
-        <select data-stage="${e.stage}" ${locked?"disabled":""}>${opts}</select>
-      </div></div>`;
-  }).join("");
-  [...$("staff").querySelectorAll(".staff")].forEach(el=>{
-    el.onclick = (ev)=>{ if (ev.target.tagName === "SELECT") return; selectStaff(el.dataset.stage); };
+/* ---------- 顶部视图切换 ---------- */
+document.querySelectorAll(".nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    const v = btn.dataset.view;
+    document.querySelectorAll(".view").forEach(x => x.classList.remove("on"));
+    $("view-" + v).classList.add("on");
+    if (v === "metrics") loadMetrics();
+  };
+});
+
+/* ---------- 初始化探测 ---------- */
+async function boot(){
+  let data;
+  try {
+    data = await (await fetch("/api/agents")).json();
+  } catch (e) {
+    $("badges").innerHTML = '<span class="badge"><span class="dot bad"></span>本地服务未连接</span>';
+    return;
+  }
+  providers = data.providers || [];
+  providerMap = Object.fromEntries(providers.map(p => [p.id, p]));
+  discovered = data.discovered || {};
+  cases = data.cases || [];
+
+  // 首次载入初始化员工配置，刷新探测时保留当前选择
+  if (!employees.length) {
+    employees = (data.employees || []).map(e => ({
+      ...e,
+      agent: e.default_agent,
+      model: e.default_model,
+    }));
+  }
+
+  renderBadges(data.cdp || []);
+  renderCases();
+  renderStaff();
+  renderTimeline({});
+  selectStage(selectedStage);
+}
+
+function renderBadges(cdp){
+  const list = ["codex", "dsh", "gemini", "antigravity", "workbuddy"];
+  const html = list.map(id => {
+    const p = providerMap[id] || { short: id };
+    const d = discovered[id] || {};
+    let cls = "", state = "未安装";
+    if (d.auto) { cls = "ok"; state = "全自动"; }
+    else if (d.installed) { cls = "handoff"; state = "桌面交接"; }
+    return `<span class="badge" data-ping="${id}" title="${esc(d.note || '')}\n路径：${esc(d.path || '无')}\n点击自检连通性">
+      <span class="dot ${cls}"></span>${esc(p.short)} · ${state}</span>`;
   });
-  [...$("staff").querySelectorAll("select")].forEach(sel=>{
-    sel.onchange = ()=>{
-      const e = agents.find(x=>x.stage===sel.dataset.stage);
-      if (e) e.model = sel.value;
-      if (sel.dataset.stage === "bot2") $("hint").textContent = hintFor(sel.value);
+  if (cdp.length) {
+    html.push(`<span class="badge"><span class="dot ok"></span>CDP ${cdp.map(c=>c.port).join(",")}</span>`);
+  }
+  html.push('<span class="badge"><span class="dot ok"></span>127.0.0.1</span>');
+  $("badges").innerHTML = html.join("");
+  document.querySelectorAll(".badge[data-ping]").forEach(el => {
+    el.onclick = () => pingAgent(el.dataset.ping);
+  });
+}
+
+async function pingAgent(agentId){
+  toast(`正在探测 <b>${esc(agentId)}</b> 连通性…`, 2500);
+  try {
+    const r = await (await fetch("/api/ping", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ agent: agentId }),
+    })).json();
+    const icon = r.ok ? "✅" : "⚠️";
+    toast(`${icon} <b>${esc(agentId)}</b>：${esc(r.message)}<br><span style="color:var(--dim);font-family:var(--mono);font-size:11px">${esc(r.path || '')}</span>`, 5500);
+  } catch (e) {
+    toast(`❌ 探测失败：${esc(e.message)}`, 4000);
+  }
+}
+
+function renderCases(){
+  const sel = $("caseSelect");
+  const prev = sel.value;
+  sel.innerHTML = cases.length
+    ? cases.map(c => `<option value="${esc(c.repo_root)}">${esc(c.id)}（${c.docs_count} 份文档）</option>`).join("")
+    : '<option value="..\\cases\\bidblox">bidblox</option>';
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+/* ---------- 员工表与二级模型联动 ---------- */
+function agentOptionLabel(id){
+  const p = providerMap[id] || { name: id };
+  const d = discovered[id] || {};
+  if (id === "local" || id === "replay") return p.name;
+  if (d.auto) return `⚡ ${p.name} (CLI)`;
+  if (d.installed) return `📋 ${p.name} (交接)`;
+  return `○ ${p.name} (未装)`;
+}
+
+function renderStaff(){
+  $("staff").innerHTML = employees.map((e, i) => {
+    const locked = !!e.lock;
+    const allowed = e.allowed_agents || ["local"];
+    const p = providerMap[e.agent] || { models: [{ id: "default", label: "default" }] };
+    const agentOpts = allowed.map(aid =>
+      `<option value="${aid}"${aid === e.agent ? " selected" : ""}>${esc(agentOptionLabel(aid))}</option>`
+    ).join("");
+    const models = p.models || [{ id: "default", label: "default" }];
+    if (!models.some(m => m.id === e.model)) e.model = models[0].id;
+    const modelOpts = models.map(m =>
+      `<option value="${esc(m.id)}"${m.id === e.model ? " selected" : ""}>${esc(m.label)}</option>`
+    ).join("");
+
+    return `<div class="staff${e.stage === selectedStage ? " on" : ""}" data-stage="${e.stage}">
+      <div class="avatar a${i + 1}">${esc(e.cn.slice(0, 1))}</div>
+      <div class="sinfo">
+        <div class="sname">
+          ${esc(e.cn)} · ${esc(e.name)}
+          <span class="stag">${e.stage}</span>
+          ${locked ? '<span class="lock">锁定代码</span>' : ''}
+        </div>
+        <div class="srole">${esc(e.why)}</div>
+        <div class="pickers">
+          <select class="sel-agent" data-stage="${e.stage}" ${locked ? "disabled" : ""} title="选择 AI 员工">${agentOpts}</select>
+          <select class="sel-model" data-stage="${e.stage}" ${locked ? "disabled" : ""} title="选择该员工模型">${modelOpts}</select>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll(".staff").forEach(el => {
+    el.onclick = ev => {
+      if (ev.target.tagName === "SELECT") return;
+      selectStage(el.dataset.stage);
     };
   });
-}
-function labelOf(m){
-  const map = {
-    "deterministic":"deterministic（代码）", "local":"local（模板）", "replay-agent":"replay 替身",
-    "handoff":"人工交接", "same-as-writer":"跟随写手",
-    "dsh:deepseek-chat":"dsh · deepseek-chat", "dsh:deepseek-reasoner":"dsh · deepseek-reasoner（推理）",
-    "gemini:gemini-2.5-flash":"gemini · 2.5-flash", "gemini:gemini-2.5-pro":"gemini · 2.5-pro",
-  };
-  return map[m] || m;
-}
-function hintFor(m){
-  if (m === "replay-agent") return "测试替身：第一次故意写错 4 个数字 + 泄漏 1 个内部标识符，第二次按 feedback 改对。用于验证打回闭环。";
-  if (m === "handoff") return "人工交接：服务端生成 prompt 文件，你把内容粘到 GUI Agent，再把 JSON 存回指定路径（默认等 600 秒）。";
-  if (m && m.startsWith("dsh:")) return "调用本机 dsh headless。先在终端验证一条：dsh headless \"Reply with exactly PONG\"。";
-  if (m && m.startsWith("gemini:")) return "调用本机 gemini CLI（-p 模式 + --model）。";
-  return "";
+  document.querySelectorAll(".sel-agent").forEach(sel => {
+    sel.onchange = () => {
+      const emp = employees.find(x => x.stage === sel.dataset.stage);
+      if (!emp) return;
+      emp.agent = sel.value;
+      const p = providerMap[emp.agent];
+      emp.model = (p && p.models && p.models[0]) ? p.models[0].id : "default";
+      renderStaff();
+      renderTimeline(lastPhases);
+      selectStage(emp.stage);
+      updateHint();
+    };
+  });
+  document.querySelectorAll(".sel-model").forEach(sel => {
+    sel.onchange = () => {
+      const emp = employees.find(x => x.stage === sel.dataset.stage);
+      if (!emp) return;
+      emp.model = sel.value;
+      renderTimeline(lastPhases);
+      selectStage(emp.stage);
+    };
+  });
+  updateHint();
 }
 
-/* ---------- 选中 ---------- */
-function selectStaff(stage){
-  selected = stage;
-  [...$("staff").querySelectorAll(".staff")].forEach(el=>el.classList.toggle("on", el.dataset.stage===stage));
-  const e = agents.find(x=>x.stage===stage) || {};
-  $("paneTitle").textContent = `${e.cn||stage} · ${e.name||""}`;
-  $("paneSrc").textContent = paneMode === "trace" ? traceSource(e) : "该阶段的日志与产物";
-  renderPane();
+function updateHint(){
+  const w = employees.find(x => x.stage === "bot2");
+  if (!w) return;
+  const d = discovered[w.agent] || {};
+  if (w.agent === "replay") {
+    $("hint").textContent = "测试替身模式：0 费用秒跑，首稿注入 4 个错数 + 1 处变量泄漏，二稿自动修正，用于演示完整闭环。";
+  } else if (d.auto) {
+    $("hint").textContent = `当前写手使用全自动 CLI（${w.agent} · ${w.model}），将实时流式捕获输出与思考/事件轨迹。`;
+  } else if (d.mode === "handoff") {
+    $("hint").textContent = `当前写手为桌面端交接（${w.agent}）：运行到该阶段时中间区域将弹出提示词复制与回传卡片。`;
+  } else {
+    $("hint").textContent = d.note || "";
+  }
 }
-function traceSource(e){
-  const m = e.model || "";
-  if (m === "replay-agent") return "替身决策记录（非模型思维链）";
-  if (m.startsWith("dsh:") || m.startsWith("gemini:")) return "适配器记录：prompt / 退出码 / 抽取结果";
-  return "本地步骤记录";
-}
+
+/* ---------- 一键预设 ---------- */
+const PRESETS = {
+  replay: {
+    bot1: ["local", "deterministic"],
+    bot2: ["replay", "replay-v1-fault-v2-fix"],
+    bot4: ["local", "deterministic"],
+  },
+  dsh_codex: {
+    bot1: ["local", "deterministic"],
+    bot2: ["dsh", "deepseek-reasoner"],
+    bot4: ["codex", "default"],
+  },
+  codex_gemini: {
+    bot1: ["local", "deterministic"],
+    bot2: ["codex", "default"],
+    bot4: ["gemini", "gemini-2.5-pro"],
+  },
+  gui_handoff: {
+    bot1: ["local", "deterministic"],
+    bot2: ["antigravity", "claude-sonnet-4.6"],
+    bot4: ["workbuddy", "default"],
+  },
+};
+document.querySelectorAll(".preset").forEach(el => {
+  el.onclick = () => {
+    const p = PRESETS[el.dataset.preset];
+    if (!p) return;
+    employees.forEach(e => {
+      if (!e.lock && p[e.stage]) {
+        e.agent = p[e.stage][0];
+        e.model = p[e.stage][1];
+      }
+    });
+    renderStaff();
+    renderTimeline(lastPhases);
+    selectStage(selectedStage);
+    toast(`已切换编排预设：<b>${esc(el.textContent)}</b>`, 2400);
+  };
+});
 
 /* ---------- 时间线 ---------- */
+let lastPhases = {};
 function renderTimeline(phases){
-  phases = phases || {};
-  const rows = agents.map(e=>{
-    const st = (phases[e.stage]||{}).status || "idle";
-    const detail = (phases[e.stage]||{}).detail || e.why;
-    const mark = {running:"●",done:"✓",pass:"✓",reject:"✕"}[st] || "○";
-    return `<div class="phase${e.stage===selected?" on":""}" data-status="${st}" data-stage="${e.stage}">
+  lastPhases = phases || {};
+  const rows = employees.map(e => {
+    const ph = lastPhases[e.stage] || {};
+    const st = ph.status || "idle";
+    const att = ph.attempt || 0;
+    const detail = ph.detail || e.why;
+    const mark = { running:"●", waiting_handoff:"⏳", done:"✓", pass:"✓", reject:"✕", retry:"↻" }[st] || "○";
+    const p = providerMap[e.agent] || { short: e.agent };
+    const d = discovered[e.agent] || {};
+    const modePill = e.lock ? "" : (d.auto ? '<span class="pill auto">自动</span>' : (d.mode === "handoff" ? '<span class="pill handoff">Handoff</span>' : ''));
+    const attPill = att > 1 ? `<span class="pill retry">attempt ${att}</span>` : "";
+
+    return `<div class="phase${e.stage === selectedStage ? " on" : ""}" data-status="${st}" data-stage="${e.stage}">
       <div class="pdot">${mark}</div>
-      <div class="pbody"><div class="ptitle">${e.cn} · ${e.name}</div>
-        <div class="pdetail">${esc(detail)}</div></div></div>`;
+      <div class="pbody">
+        <div class="ptop">
+          <span class="ptitle">${esc(e.cn)}</span>
+          <span class="pill">${esc(p.short)} · ${esc(e.model)}</span>
+          ${modePill}
+          ${attPill}
+        </div>
+        <div class="pdetail">${esc(detail)}</div>
+      </div>
+    </div>`;
   });
-  if (phases.loop && phases.loop.detail){
-    const st = phases.loop.status, mark = {running:"↻",pass:"✓",reject:"✕"}[st] || "↻";
-    rows.push(`<div class="phase" data-status="${st}"><div class="pdot">${mark}</div>
-      <div class="pbody"><div class="ptitle">打回闭环</div>
-      <div class="pdetail">${esc(phases.loop.detail)}</div></div></div>`);
+
+  if (lastPhases.loop && lastPhases.loop.detail) {
+    const st = lastPhases.loop.status || "retry";
+    const mark = { retry:"↻", running:"↻", pass:"✓", reject:"✕" }[st] || "↻";
+    rows.push(`<div class="phase" data-status="${st}">
+      <div class="pdot">${mark}</div>
+      <div class="pbody">
+        <div class="ptop"><span class="ptitle">审校打回闭环</span></div>
+        <div class="pdetail">${esc(lastPhases.loop.detail)}</div>
+      </div>
+    </div>`);
   }
   $("timeline").innerHTML = rows.join("");
-  [...$("timeline").querySelectorAll(".phase[data-stage]")].forEach(el=>{
-    el.onclick = ()=>selectStaff(el.dataset.stage);
+  document.querySelectorAll(".phase[data-stage]").forEach(el => {
+    el.onclick = () => selectStage(el.dataset.stage);
   });
 }
-const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-/* ---------- 右侧面板 ---------- */
+/* ---------- 选中阶段 & 右栏渲染 ---------- */
+function selectStage(stage){
+  selectedStage = stage;
+  document.querySelectorAll(".staff").forEach(el => el.classList.toggle("on", el.dataset.stage === stage));
+  document.querySelectorAll(".phase[data-stage]").forEach(el => el.classList.toggle("on", el.dataset.stage === stage));
+  const e = employees.find(x => x.stage === stage) || { cn: stage, name: "", agent: "local", model: "" };
+  const p = providerMap[e.agent] || { short: e.agent };
+  $("paneTitle").textContent = `${e.cn} · ${e.name}`;
+  $("paneBinding").textContent = `${p.short}:${e.model}`;
+  updatePaneSrcBadge();
+  renderPane();
+}
+
+function updatePaneSrcBadge(){
+  const badge = $("paneSrc");
+  badge.classList.remove("real");
+  if (paneMode === "output") { badge.textContent = "阶段输出与日志"; return; }
+  if (paneMode === "all") { badge.textContent = "全流程原始日志"; return; }
+  const steps = traceCache[selectedStage] || [];
+  if (steps.some(s => s.source === "provider-thinking")) {
+    badge.textContent = "真实思考流 (provider-thinking)";
+    badge.classList.add("real");
+  } else if (steps.some(s => s.source === "provider-event")) {
+    badge.textContent = "CLI 事件轨迹 (provider-event)";
+    badge.classList.add("real");
+  } else if (steps.some(s => s.source === "manual-handoff")) {
+    badge.textContent = "人工交接记录 (manual-handoff)";
+  } else if (steps.some(s => s.source === "derived")) {
+    badge.textContent = "替身决策记录 (derived)";
+  } else {
+    badge.textContent = "适配器轨迹 / 无思考流";
+  }
+}
+
+function renderLineHtml(lines){
+  return lines.map(t => {
+    let cls = "ln";
+    if (t.includes("[ISSUE]") || t.includes("[ERROR]")) cls += " issue";
+    else if (/pass=True|approved=True/.test(t)) cls += " pass";
+    else if (t.includes("[HANDOFF]")) cls += " handoff";
+    else if (t.startsWith("[studio]") || t.startsWith("[router]")) cls += " studio";
+    else if (/\[(BOT[1-4]|LOOP|RUN|agent:)/.test(t)) cls += " bot";
+    return `<div class="${cls}">${esc(t)}</div>`;
+  }).join("");
+}
+
 function renderPane(){
+  updatePaneSrcBadge();
   const pane = $("pane");
-  if (paneMode === "trace"){
-    const steps = traceCache[selected];
-    if (!steps){ pane.innerHTML = '<div class="empty">这一阶段没有记录（本地阶段不产出决策日志）</div>'; return; }
-    if (!steps.length){ pane.innerHTML = '<div class="empty">这一轮没有 trace 文件</div>'; return; }
-    pane.innerHTML = steps.map(s=>{
+
+  if (paneMode === "all") {
+    pane.innerHTML = allLines.length
+      ? renderLineHtml(allLines)
+      : '<div class="empty">当前运行暂无终端日志（历史轮次请查看右侧输出摘要、思考轨迹或中间产物）</div>';
+    pane.scrollTop = pane.scrollHeight;
+    return;
+  }
+
+  if (paneMode === "trace") {
+    const steps = traceCache[selectedStage] || [];
+    if (!steps.length) {
+      pane.innerHTML = '<div class="empty">该阶段暂无思考 / 决策轨迹（本地确定性阶段不生成模型思考流；外部 Agent 运行后将在此实时展示）</div>';
+      return;
+    }
+    pane.innerHTML = steps.map(s => {
       const k = s.kind || "note";
-      return `<div class="step" data-k="${k}"><b>${k}</b><div>${esc(s.text || s.raw || "")}</div></div>`;
+      const src = s.source || "adapter";
+      const att = s.attempt ? `attempt ${s.attempt}` : "";
+      const ag = s.agent ? `${s.agent}${s.model ? ':' + s.model : ''}` : "";
+      return `<div class="step" data-k="${esc(k)}">
+        <div class="step-meta">
+          <span class="step-kind">${esc(k)}</span>
+          ${att ? `<span>· ${esc(att)}</span>` : ""}
+          ${ag ? `<span>· ${esc(ag)}</span>` : ""}
+          ${s.t ? `<span>· ${esc(s.t)}</span>` : ""}
+          <span class="step-src ${esc(src)}">${esc(src)}</span>
+        </div>
+        <div class="step-body">${esc(s.text || s.raw || JSON.stringify(s))}</div>
+      </div>`;
     }).join("");
     return;
   }
-  const lines = stageLines[selected] || [];
-  const arts = STAGE_ART[selected] || [];
-  const artHtml = arts.map(k=>{
+
+  // output mode
+  const arts = STAGE_ART[selectedStage] || [];
+  const artHtml = arts.map(k => {
     const d = artifacts[k];
     if (!d) return "";
-    return `<div class="step" data-k="write"><b>${k}</b><div>${esc(summarize(d))}</div></div>`;
+    return `<div class="step" data-k="write">
+      <div class="step-meta"><span class="step-kind">${esc(k)}</span><span class="step-src">artifact</span></div>
+      <div class="step-body">${esc(summarizeArtifact(k, d))}</div>
+    </div>`;
   }).join("");
-  const lineHtml = lines.map(t=>{
-    let cls = "ln";
-    if (t.includes("[ISSUE]")) cls += " issue";
-    else if (/pass=True/.test(t)) cls += " pass";
-    else if (t.startsWith("[studio]")) cls += " studio";
-    else if (/^\[(BOT|LOOP|RUN)\]/.test(t)) cls += " bot";
-    return `<div class="${cls}">${esc(t)}</div>`;
-  }).join("");
+
+  const lines = stageLines[selectedStage] || [];
+  const lineHtml = renderLineHtml(lines);
   pane.innerHTML = (artHtml || lineHtml)
-    ? artHtml + (lineHtml ? '<div style="margin-top:10px">' + lineHtml + "</div>" : "")
-    : '<div class="empty">还没有运行，或该阶段没有输出</div>';
-}
-function summarize(obj){
-  if (Array.isArray(obj)) return `数组 · ${obj.length} 项`;
-  if (obj && typeof obj === "object"){
-    const st = obj.stats;
-    if (st) return Object.entries(st).map(([k,v])=>`${k}=${v}`).join(" · ");
-    const keys = Object.keys(obj).slice(0,6);
-    return keys.map(k=>`${k}=${JSON.stringify(obj[k]).slice(0,28)}`).join(" · ");
-  }
-  return String(obj).slice(0,120);
+    ? artHtml + (lineHtml ? `<div style="margin-top:8px">${lineHtml}</div>` : "")
+    : '<div class="empty">还没有运行，或该阶段尚未产出内容</div>';
 }
 
-/* ---------- 产物 ---------- */
+function summarizeArtifact(name, obj){
+  if (!obj || typeof obj !== "object") return String(obj);
+  if (name === "01_brief.json" && obj.stats) {
+    const conf = (obj.facts || []).filter(f => (f.conflicts || []).length > 0).map(f => f.key).join(", ");
+    return `抽取事实 ${obj.stats.facts} 条 · 冲突 ${obj.stats.conflicts} 处${conf ? '（' + conf + '）' : ''} · 缺失 ${obj.stats.missing} 条`;
+  }
+  if (name.startsWith("02_draft") && obj.community) {
+    return `标题「${obj.community.title || ''}」· 断言 ${(obj.claims || []).length} 条 · 视频分段 ${((obj.video || {}).segments || []).length} 镜`;
+  }
+  if (name.startsWith("03_review") && obj.stats) {
+    const codes = (obj.issues || []).map(i => `${i.code}@${i.where}`).slice(0, 5).join(" ; ");
+    return `pass=${obj.pass} · matched=${obj.stats.matched}/${obj.stats.claims} · blockers=${obj.stats.blockers}${codes ? '\n' + codes : ''}`;
+  }
+  if (name.includes("production_pack")) {
+    return `标题「${(obj.publish || {}).title || ''}」· 配图提示词 ${(obj.image_prompts || []).length} 组 · 分镜 ${(obj.storyboard || []).length} 镜`;
+  }
+  return Object.keys(obj).slice(0, 6).join(", ");
+}
+
+/* ---------- 产物 & v1→v2 Diff ---------- */
 function renderTabs(){
-  $("tabs").innerHTML = ARTIFACTS.map(([k,l],i)=>
-    `<div class="tab${i===0?" on":""}" data-key="${k}">${l}</div>`).join("");
-  [...$("tabs").children].forEach(el=>el.onclick=()=>{
-    [...$("tabs").children].forEach(x=>x.classList.remove("on"));
-    el.classList.add("on"); showArtifact(el.dataset.key);
+  $("tabs").innerHTML = ARTIFACTS.map(([k, l]) =>
+    `<div class="tab${k === activeArtTab ? " on" : ""}" data-key="${k}">${l}</div>`
+  ).join("");
+  document.querySelectorAll("#tabs .tab").forEach(el => {
+    el.onclick = () => {
+      activeArtTab = el.dataset.key;
+      renderTabs();
+      showArtifact(activeArtTab);
+    };
   });
 }
+
 function showArtifact(key){
+  const wrap = $("viewerWrap");
+  if (key === "__diff__") {
+    const v1 = artifacts["02_draft_v1.json"];
+    const v2 = artifacts["02_draft_v2.json"];
+    const r1 = artifacts["03_review_v1.json"];
+    if (!v1 || !v2) {
+      wrap.innerHTML = '<pre>本轮没有同时存在 draft v1 与 draft v2（说明首稿即通过，或尚未运行）。</pre>';
+      return;
+    }
+    const c1 = v1.claims || [], c2 = v2.claims || [];
+    const byId = Object.fromEntries(c2.map(c => [c.claim_id, c]));
+    let rows = `<div class="diff-row head"><div>断言 ID</div><div>第 1 稿（被审校打回）</div><div>第 2 稿（修正后通过）</div></div>`;
+    c1.forEach(a => {
+      const b = byId[a.claim_id] || {};
+      const s1 = JSON.stringify(a.asserted_value);
+      const s2 = JSON.stringify(b.asserted_value);
+      const changed = s1 !== s2;
+      rows += `<div class="diff-row">
+        <div><b>${esc(a.claim_id)}</b><div style="font-size:10px;color:var(--dim)">${esc(a.fact_id || '')}</div></div>
+        <div class="${changed ? 'diff-old' : 'diff-same'}">${esc(a.asserted_text || s1)}</div>
+        <div class="${changed ? 'diff-new' : 'diff-same'}">${esc(b.asserted_text || s2)}</div>
+      </div>`;
+    });
+    const issues = (r1 && r1.issues) ? r1.issues : [];
+    const issHtml = issues.length
+      ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)">
+          <b style="color:var(--warn)">Bot3 首稿拦截明细（${issues.length} 条）：</b>
+          ${issues.map(i => `<div style="margin-top:4px;color:#ffb4bc">• [${esc(i.code)}] ${esc(i.where)} — ${esc(i.message)}</div>`).join("")}
+        </div>`
+      : "";
+    wrap.innerHTML = `<div class="diff-box">${rows}${issHtml}</div>`;
+    return;
+  }
+
   const d = artifacts[key];
-  $("viewer").textContent = d ? JSON.stringify(d, null, 2) : "（这次运行没有产出这个文件）";
+  wrap.innerHTML = `<pre id="viewer">${esc(d ? JSON.stringify(d, null, 2) : "（本轮运行没有产出这个文件）")}</pre>`;
 }
-async function loadArtifacts(runId){
-  try { artifacts = await (await fetch("/api/artifacts?run="+encodeURIComponent(runId))).json(); }
-  catch(e){ artifacts = {}; }
-  renderTabs(); showArtifact(ARTIFACTS[0][0]);
-  renderPane();
-}
-async function loadTrace(stage){
-  if (!currentRun) return;
+
+async function loadRunDetails(runId){
+  currentRun = runId;
+  $("artRunLabel").textContent = runId;
   try {
-    const d = await (await fetch(`/api/trace?run=${encodeURIComponent(currentRun)}&stage=${stage}`)).json();
-    traceCache[stage] = d.steps || [];
-  } catch(e){ traceCache[stage] = []; }
+    artifacts = await (await fetch("/api/artifacts?run=" + encodeURIComponent(runId))).json();
+  } catch (e) {
+    artifacts = {};
+  }
+  await Promise.all(["bot1", "bot2", "bot3", "bot4"].map(async st => {
+    try {
+      const t = await (await fetch(`/api/trace?run=${encodeURIComponent(runId)}&stage=${st}`)).json();
+      traceCache[st] = t.steps || [];
+    } catch (e) {
+      traceCache[st] = [];
+    }
+  }));
+
+  // 如果存在 _studio_plan.json，同步时间线上的绑定展示
+  const plan = artifacts["_studio_plan.json"];
+  if (plan && plan.stages) {
+    employees.forEach(e => {
+      if (!e.lock && plan.stages[e.stage]) {
+        e.agent = plan.stages[e.stage].agent;
+        e.model = plan.stages[e.stage].model;
+      }
+    });
+    renderStaff();
+  }
+
+  // 根据产物重建时间线摘要（用于回放历史运行）
+  if (!es) {
+    const b = artifacts["01_brief.json"];
+    const d1 = artifacts["02_draft_v1.json"], d2 = artifacts["02_draft_v2.json"];
+    const r1 = artifacts["03_review_v1.json"], r2 = artifacts["03_review_v2.json"];
+    const pk = artifacts["04_output/production_pack.json"];
+    const m = artifacts["run_manifest.json"];
+    const ph = {};
+    if (b) ph.bot1 = { status: "done", attempt: 1, detail: `facts=${(b.stats||{}).facts} conflicts=${(b.stats||{}).conflicts}` };
+    if (d2 || d1) ph.bot2 = { status: "done", attempt: d2 ? 2 : 1, detail: `共 ${d2 ? 2 : 1} 稿 · claims=${((d2||d1).claims||[]).length}` };
+    const rLast = r2 || r1;
+    if (rLast) ph.bot3 = { status: rLast.pass ? "pass" : "reject", attempt: r2 ? 2 : 1, detail: `pass=${rLast.pass} blockers=${(rLast.stats||{}).blockers}` };
+    if (pk) ph.bot4 = { status: "done", attempt: 1, detail: `images=${(pk.image_prompts||[]).length} storyboard=${(pk.storyboard||[]).length}` };
+    if (m) ph.loop = { status: m.approved ? "pass" : "reject", detail: `approved=${m.approved} attempts=${m.attempts} elapsed=${m.elapsed_ms}ms (${m.mode})` };
+    renderTimeline(ph);
+    $("runStatusBadge").textContent = m ? (m.approved ? "历史 · 已通过" : "历史 · 未通过") : "历史";
+  }
+
+  renderTabs();
+  showArtifact(activeArtTab);
+  renderPane();
 }
 
-/* ---------- 运行 ---------- */
+/* ---------- 交互式 Handoff ---------- */
+function showHandoff(ho){
+  activeHandoff = ho;
+  const card = $("handoffCard");
+  if (!ho || ho.status !== "waiting") {
+    card.classList.remove("show");
+    return;
+  }
+  card.classList.add("show");
+  $("handoffMeta").textContent = `${ho.stage} · ${ho.agent}:${ho.model} · attempt ${ho.attempt || 1}`;
+  $("handoffPrompt").textContent = ho.prompt || "";
+  $("handoffErr").textContent = "";
+  $("handoffInput").value = "";
+  toast(`⏳ 阶段 <b>${esc(ho.stage)}</b> 正在等待 <b>${esc(ho.agent)}</b> 交接回复`, 5000);
+}
+
+$("btnCopyPrompt").onclick = async () => {
+  if (!activeHandoff || !activeHandoff.prompt) return;
+  try {
+    await navigator.clipboard.writeText(activeHandoff.prompt);
+    toast("✅ 完整提示词已复制到剪贴板，请直接粘贴进目标 Agent 窗口", 3200);
+  } catch (e) {
+    $("handoffPrompt").style.display = "block";
+    toast("无法自动访问剪贴板，已展开提示词请手动复制", 3500);
+  }
+};
+$("btnTogglePrompt").onclick = () => {
+  const el = $("handoffPrompt");
+  el.style.display = el.style.display === "block" ? "none" : "block";
+};
+$("btnSubmitHandoff").onclick = async () => {
+  if (!activeHandoff || !currentRun) return;
+  const content = $("handoffInput").value.trim();
+  if (!content) { $("handoffErr").textContent = "请先粘贴 Agent 回复内容"; return; }
+  $("handoffErr").textContent = "提交校验中…";
+  const resp = await fetch("/api/handoff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ runId: currentRun, stage: activeHandoff.stage, content }),
+  });
+  const out = await resp.json();
+  if (!resp.ok) {
+    $("handoffErr").textContent = out.error || "提交失败";
+    return;
+  }
+  $("handoffErr").textContent = "";
+  showHandoff(null);
+  toast(`✅ 已提交 ${esc(activeHandoff.stage)} 回复，流水线继续执行`, 3000);
+};
+
+/* ---------- 启动协作 ---------- */
 async function startRun(){
-  if (es){ es.close(); es = null; }
-  stageLines = {}; traceCache = {};
-  $("go").disabled = true; $("go").textContent = "运行中…";
+  if (es) { es.close(); es = null; }
+  stageLines = {}; allLines = []; traceCache = {}; artifacts = {};
+  showHandoff(null);
+  $("go").disabled = true;
+  $("go").textContent = "多 Agent 协作运行中…";
+  $("runStatusBadge").textContent = "运行中";
+  renderTimeline({});
   renderPane();
 
-  const employees = {};
-  agents.filter(e=>!e.lock).forEach(e=>{ employees[e.stage] = { agent: e.model, model: e.model }; });
+  const stages = {};
+  employees.forEach(e => {
+    stages[e.stage] = { agent: e.lock ? "local" : e.agent, model: e.lock ? "deterministic" : e.model };
+  });
+
   const body = {
-    provider: agents.find(e=>e.stage==="bot2")?.model || "replay",
-    employees,
-    repoRoot: "..\\cases\\bidblox",
+    stages,
+    repoRoot: $("caseSelect").value || "..\\cases\\bidblox",
     injectFaults: $("inject").checked,
-    runId: $("runId").value.trim() || null,
+    runId: $("runId").value.trim() || "",
   };
-  const resp = await fetch("/api/run", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
-  const out = await resp.json();
-  if (!resp.ok){ pushLine("[studio] 启动失败：" + (out.error||resp.status)); reset(); return; }
+
+  let resp, out;
+  try {
+    resp = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    out = await resp.json();
+  } catch (e) {
+    toast("❌ 无法连接本地服务端：" + esc(e.message));
+    resetRunBtn();
+    return;
+  }
+
+  if (!resp.ok) {
+    toast("❌ 启动失败：" + esc(out.error || resp.status));
+    resetRunBtn();
+    return;
+  }
+
   currentRun = out.run_id;
+  $("artRunLabel").textContent = currentRun;
 
   es = new EventSource("/api/stream?run=" + encodeURIComponent(currentRun));
-  es.onmessage = (ev)=>{
+  es.onmessage = ev => {
     const e = JSON.parse(ev.data);
-    if (e.type === "line"){ routeLine(e.text); }
-    else if (e.type === "phase"){ renderTimeline(e.phases); }
-    else if (e.type === "done"){
-      pushLine(`[studio] 结束：${e.state} exit=${e.exit_code}` + (e.duration_ms?` · ${e.duration_ms} ms`:""));
-      es.close(); es = null; reset();
-      loadArtifacts(currentRun).then(async ()=>{
-        await Promise.all(["bot2","bot4"].map(s=>loadTrace(s)));
-        renderPane();
-      });
+    if (e.type === "line") {
+      const st = e.stage || "bot2";
+      allLines.push(e.text);
+      (stageLines[st] = stageLines[st] || []).push(e.text);
+      if (paneMode === "all" || (paneMode === "output" && st === selectedStage)) renderPane();
+    } else if (e.type === "phase") {
+      renderTimeline(e.phases);
+    } else if (e.type === "trace") {
+      traceCache[e.stage] = e.steps || [];
+      if (paneMode === "trace" && e.stage === selectedStage) renderPane();
+    } else if (e.type === "handoff") {
+      showHandoff(e.handoff);
+    } else if (e.type === "done") {
+      const msg = `[studio] 结束：state=${e.state} exit=${e.exit_code}` + (e.duration_ms ? ` · ${e.duration_ms}ms` : "");
+      allLines.push(msg);
+      $("runStatusBadge").textContent = e.state === "done" ? `完成 · ${e.duration_ms || 0}ms` : `失败 (exit=${e.exit_code})`;
+      es.close(); es = null;
+      resetRunBtn();
+      loadRunDetails(currentRun);
       refreshHistory();
     }
   };
-  es.onerror = ()=>{ pushLine("[studio] 流中断"); es.close(); es = null; reset(); };
-}
-function routeLine(text){
-  let stage = null;
-  for (const [s,p] of Object.entries(STAGE_PREFIX)) if (text.includes(p)) { stage = s; break; }
-  if (!stage){
-    if (/\[(cli-agent|replay-agent|handoff)\]/.test(text)) stage = "bot2";
-    else if (/\[(BOT4|INFO)\].*(image|storyboard)/i.test(text)) stage = "bot4";
-  }
-  if (!stage) stage = "bot2";
-  (stageLines[stage] = stageLines[stage] || []).push(text);
-  if (stage === selected) renderPane();
-}
-function pushLine(t){ routeLine(t); }
-function reset(){
-  $("go").disabled = false; $("go").textContent = "开始协作";
-  document.querySelectorAll(".phase[data-status=running]").forEach(el=>el.dataset.status = "done");
+  es.onerror = () => {
+    allLines.push("[studio] SSE 流连接中断");
+    if (es) { es.close(); es = null; }
+    resetRunBtn();
+  };
 }
 
+function resetRunBtn(){
+  $("go").disabled = false;
+  $("go").textContent = "启动多 Agent 协作";
+}
+
+/* ---------- 历史轮次 ---------- */
 async function refreshHistory(){
-  try{
+  try {
     const d = await (await fetch("/api/runs")).json();
-    const list = (d.runs||[]).slice().reverse();
-    $("history").innerHTML = list.length
-      ? list.map(r=>{
-          const i = r.state==="done"?"✓":r.state==="failed"?"✕":"●";
-          return `<div data-run="${r.run_id}">${i} ${r.run_id} · ${r.provider} · ${r.line_count} 行</div>`;
-        }).join("")
-      : '<div class="empty">暂无</div>';
-    [...$("history").children].forEach(el=>el.onclick=()=>{
-      const id = el.dataset.run; if (!id) return;
-      currentRun = id; stageLines = {}; traceCache = {}; loadArtifacts(id);
-      $("pane").innerHTML = '<div class="empty">已载入历史运行（日志需重跑才可见）</div>';
+    const list = d.runs || [];
+    if (!list.length) {
+      $("history").innerHTML = '<div class="empty">暂无历史记录</div>';
+      return;
+    }
+    $("history").innerHTML = list.map(r => {
+      const icon = r.state === "done" ? "✓" : r.state === "failed" ? "✕" : "●";
+      const color = r.state === "done" ? "var(--accent)" : r.state === "failed" ? "var(--bad)" : "var(--blue)";
+      const writer = (r.stages && r.stages.bot2) ? `${r.stages.bot2.agent}:${r.stages.bot2.model}` : (r.mode || "local");
+      const meta = [
+        writer,
+        r.attempts ? `${r.attempts}轮` : "",
+        r.elapsed_ms ? `${r.elapsed_ms}ms` : "",
+      ].filter(Boolean).join(" · ");
+      return `<div class="hitem${r.run_id === currentRun ? " on" : ""}" data-run="${esc(r.run_id)}">
+        <div class="htop"><span style="color:${color};font-weight:800">${icon}</span><span>${esc(r.run_id)}</span></div>
+        <div class="hsub">${esc(meta)}</div>
+      </div>`;
+    }).join("");
+
+    document.querySelectorAll(".hitem").forEach(el => {
+      el.onclick = () => {
+        if (es) return toast("当前有运行正在进行中，结束后再切回放", 2500);
+        stageLines = {}; allLines = [];
+        document.querySelectorAll(".hitem").forEach(x => x.classList.remove("on"));
+        el.classList.add("on");
+        loadRunDetails(el.dataset.run);
+      };
     });
-  } catch(e){}
+  } catch (e) {}
 }
 
-/* ---------- 事件 ---------- */
+/* ---------- 数据复盘看板 ---------- */
+async function loadMetrics(){
+  const m = await (await fetch("/api/metrics")).json();
+  $("kpiCards").innerHTML = [
+    ["总运行轮次", m.total_runs, ""],
+    ["首稿一次通过率", m.first_pass_rate + "%", m.first_pass_rate >= 60 ? "good" : "warn"],
+    ["最终通过率", m.final_pass_rate + "%", "good"],
+    ["打回重做轮数", m.retried_runs, m.retried_runs > 0 ? "warn" : ""],
+    ["平均尝试次数", m.avg_attempts, ""],
+    ["平均端到端耗时", m.avg_elapsed_ms + " ms", ""],
+  ].map(([lbl, val, cls]) => `<div class="kpi"><div class="klbl">${lbl}</div><div class="kval ${cls}">${esc(val)}</div></div>`).join("");
+
+  const entries = Object.entries(m.blocker_counts || {}).sort((a, b) => b[1] - a[1]);
+  const maxVal = entries.length ? entries[0][1] : 1;
+  $("blockerBars").innerHTML = entries.length
+    ? entries.map(([code, cnt]) => `<div class="bar-row">
+        <div>${esc(code)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(cnt / maxVal * 100)}%"></div></div>
+        <div style="text-align:right">${cnt} 次</div>
+      </div>`).join("")
+    : '<div class="empty">暂无 blocker 拦截记录</div>';
+
+  const rec = m.recent || [];
+  $("metricsTable").innerHTML = rec.length
+    ? `<table><thead><tr><th>Run ID</th><th>模式</th><th>结果</th><th>尝试</th><th>耗时</th><th>首稿拦截</th></tr></thead><tbody>` +
+      rec.map(r => `<tr>
+        <td>${esc(r.run_id)}</td>
+        <td>${esc(r.mode)}</td>
+        <td style="color:${r.approved ? 'var(--accent)' : 'var(--bad)'}">${r.approved ? '通过' : '拦截'}</td>
+        <td>${r.attempts}</td>
+        <td>${r.elapsed_ms} ms</td>
+        <td style="color:var(--warn)">${esc((r.blockers || []).join(', ') || '—')}</td>
+      </tr>`).join("") + `</tbody></table>`
+    : '<div class="empty">暂无运行记录</div>';
+
+  const fb = m.platform_feedback || [];
+  $("feedbackTable").innerHTML = fb.length
+    ? `<table><thead><tr><th>日期</th><th>Run ID</th><th>平台</th><th>曝光</th><th>CTR</th><th>完播率</th><th>点赞</th><th>收藏</th><th>备注</th></tr></thead><tbody>` +
+      fb.map(r => `<tr>
+        <td>${esc(r.date)}</td><td>${esc(r.run_id)}</td><td>${esc(r.platform)}</td>
+        <td>${esc(r.impressions)}</td><td>${esc(r.ctr)}</td><td>${esc(r.completion_rate)}</td>
+        <td>${esc(r.likes)}</td><td>${esc(r.saves)}</td><td>${esc(r.note)}</td>
+      </tr>`).join("") + `</tbody></table>`
+    : '<div class="empty">metrics/platform_feedback.csv 暂无回流数据行，追加后此处自动汇总展示。</div>';
+}
+
+/* ---------- 事件绑定 ---------- */
 $("go").onclick = startRun;
-[...$("paneTabs").children].forEach(t=>t.onclick=async ()=>{
-  [...$("paneTabs").children].forEach(x=>x.classList.remove("on"));
-  t.classList.add("on"); paneMode = t.dataset.mode;
-  const e = agents.find(x=>x.stage===selected) || {};
-  $("paneSrc").textContent = paneMode==="trace" ? traceSource(e) : "该阶段的日志与产物";
-  if (paneMode === "trace" && currentRun && !traceCache[selected]) await loadTrace(selected);
-  renderPane();
+$("btnRefreshProbe").onclick = () => boot().then(() => toast("已重新探测本机 5 家 Agent", 2200));
+$("btnRefreshRuns").onclick = refreshHistory;
+$("btnReloadMetrics").onclick = loadMetrics;
+
+document.querySelectorAll("#paneTabs .tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll("#paneTabs .tab").forEach(x => x.classList.remove("on"));
+    t.classList.add("on");
+    paneMode = t.dataset.mode;
+    renderPane();
+  };
 });
 
-renderTabs(); renderTimeline({});
-boot().then(refreshHistory);
+renderTabs();
+boot().then(async () => {
+  await refreshHistory();
+  // 默认载入最新一条历史运行方便开箱浏览
+  const first = document.querySelector(".hitem");
+  if (first && first.dataset.run) {
+    first.classList.add("on");
+    loadRunDetails(first.dataset.run);
+  }
+});
 </script>
 </body>
 </html>

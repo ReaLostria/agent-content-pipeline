@@ -1,54 +1,140 @@
 {
-  "schema": "acp.studio/agents@1",
-  "note": "员工 = 阶段。bot1 / bot3 固定本地：检索与核验必须可复现，不外包给模型。",
+  "schema": "acp.studio/agents@3",
+  "note": "多 Agent 协作台 v3 配置：每个岗位可独立自选 AI 员工（Agent 厂商）与该员工下的具体模型；bot3 核验固定为本地确定性代码。",
+  "providers": [
+    {
+      "id": "local",
+      "name": "本地确定性引擎",
+      "short": "Local",
+      "badge": "零模型 · 可复现",
+      "kind": "builtin",
+      "color": "#38d39f",
+      "models": [
+        { "id": "deterministic", "label": "deterministic（代码引擎）" }
+      ]
+    },
+    {
+      "id": "replay",
+      "name": "测试替身 Replay",
+      "short": "Replay",
+      "badge": "闭环演示 · 零额度",
+      "kind": "builtin-test",
+      "color": "#ffb020",
+      "models": [
+        { "id": "replay-v1-fault-v2-fix", "label": "v1 注入错误 → v2 自动纠错" }
+      ]
+    },
+    {
+      "id": "codex",
+      "name": "OpenAI Codex",
+      "short": "Codex",
+      "badge": "CLI 全自动 · 真实思考流",
+      "kind": "cli",
+      "color": "#4aa8ff",
+      "models": [
+        { "id": "default", "label": "默认配置 (~/.codex/config.toml)" },
+        { "id": "gpt-5.4", "label": "gpt-5.4" },
+        { "id": "gpt-5.3-codex", "label": "gpt-5.3-codex" },
+        { "id": "gpt-5.2-codex", "label": "gpt-5.2-codex" },
+        { "id": "o3", "label": "o3（深度推理）" }
+      ]
+    },
+    {
+      "id": "dsh",
+      "name": "DeepSeek Harness",
+      "short": "DeepSeek",
+      "badge": "CLI 全自动 · headless --json",
+      "kind": "cli",
+      "color": "#6e8efb",
+      "models": [
+        { "id": "default", "label": "headless 默认模型" },
+        { "id": "deepseek-reasoner", "label": "deepseek-reasoner（推理偏好）" },
+        { "id": "deepseek-chat", "label": "deepseek-chat（对话偏好）" }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "short": "Gemini",
+      "badge": "CLI 全自动 · stream-json",
+      "kind": "cli",
+      "color": "#b980ff",
+      "models": [
+        { "id": "default", "label": "CLI 默认模型" },
+        { "id": "gemini-2.5-pro", "label": "gemini-2.5-pro" },
+        { "id": "gemini-2.5-flash", "label": "gemini-2.5-flash" },
+        { "id": "gemini-3.1-pro-preview", "label": "gemini-3.1-pro-preview" }
+      ]
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "short": "Antigravity",
+      "badge": "桌面端 · 网页内 Handoff",
+      "kind": "handoff",
+      "color": "#ff7ab6",
+      "models": [
+        { "id": "gemini-3.1-pro", "label": "Gemini 3.1 Pro" },
+        { "id": "claude-sonnet-4.6", "label": "Claude Sonnet 4.6" },
+        { "id": "claude-opus-4.6", "label": "Claude Opus 4.6" },
+        { "id": "default", "label": "当前对话模型" }
+      ]
+    },
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy AI",
+      "short": "WorkBuddy",
+      "badge": "桌面端 · 网页内 Handoff",
+      "kind": "handoff",
+      "color": "#26d0ce",
+      "models": [
+        { "id": "default", "label": "当前默认模型" },
+        { "id": "deepseek-v3", "label": "DeepSeek V3" },
+        { "id": "claude-sonnet", "label": "Claude Sonnet" },
+        { "id": "gpt-5", "label": "GPT-5" }
+      ]
+    }
+  ],
   "employees": [
     {
       "stage": "bot1",
-      "name": "Research",
-      "cn": "调研",
-      "agent": "local",
-      "lock": true,
-      "models": ["deterministic"],
-      "model": "deterministic",
-      "why": "只做扫文档 + 正则抽事实 + 冲突检测，零模型调用，结果可复核。"
+      "name": "Researcher",
+      "cn": "调研员",
+      "default_agent": "local",
+      "default_model": "deterministic",
+      "allowed_agents": ["local", "codex", "dsh", "gemini", "antigravity", "workbuddy"],
+      "lock": false,
+      "why": "扫描知识库、抽取关键事实与新旧文档冲突。推荐用本地确定性引擎保证证据行号 100% 可复核，也可切换外部 Agent。"
     },
     {
       "stage": "bot2",
       "name": "Writer",
-      "cn": "写手",
-      "agent": "replay",
+      "cn": "撰稿员",
+      "default_agent": "replay",
+      "default_model": "replay-v1-fault-v2-fix",
+      "allowed_agents": ["replay", "local", "codex", "dsh", "gemini", "antigravity", "workbuddy"],
       "lock": false,
-      "models": ["replay-agent", "dsh:deepseek-chat", "dsh:deepseek-reasoner", "gemini:gemini-2.5-flash", "gemini:gemini-2.5-pro", "handoff"],
-      "model": "replay-agent",
-      "why": "唯一真正“创作”的阶段，可以换成任意能跑命令行的模型。"
+      "why": "核心内容创作与打回改稿岗位：可任选 Codex / DeepSeek Harness / Gemini / Antigravity / WorkBuddy 或测试替身。"
     },
     {
       "stage": "bot3",
       "name": "Verifier",
-      "cn": "核验",
-      "agent": "local",
+      "cn": "合规核验员",
+      "default_agent": "local",
+      "default_model": "deterministic",
+      "allowed_agents": ["local"],
       "lock": true,
-      "models": ["deterministic"],
-      "model": "deterministic",
-      "why": "逐条回原文比对数值与出处，必须确定性；交给模型就成了“A 写完 B 说没问题”。"
+      "why": "逐条回原文核验数值、拦截违禁词与内部变量泄漏。审校必须是确定性代码，不外包给模型。"
     },
     {
       "stage": "bot4",
       "name": "Producer",
-      "cn": "产出",
-      "agent": "local",
+      "cn": "视觉与分镜制作",
+      "default_agent": "local",
+      "default_model": "deterministic",
+      "allowed_agents": ["local", "codex", "dsh", "gemini", "antigravity", "workbuddy"],
       "lock": false,
-      "models": ["local", "same-as-writer"],
-      "model": "local",
-      "why": "出图提示词与分镜本质是模板填充；要换模型时跟随写手即可。"
+      "why": "把通过审校的稿件转成封面/配图提示词、短视频分镜表与素材清单，可自由指定另一家 Agent 接力协作。"
     }
-  ],
-  "connectors": {
-    "replay":     { "kind": "process", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\replay-agent.ps1", "trace": "derived" },
-    "dsh":        { "kind": "process", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\cli-agent.ps1 -Agent dsh", "trace": "provider" },
-    "gemini":     { "kind": "process", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\cli-agent.ps1 -Agent gemini", "trace": "provider" },
-    "handoff":    { "kind": "manual",  "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\adapters\\handoff.ps1", "trace": "none" },
-    "local":      { "kind": "builtin", "cmd": "", "trace": "derived" },
-    "same-as-writer": { "kind": "alias", "cmd": "", "trace": "inherits" }
-  }
+  ]
 }

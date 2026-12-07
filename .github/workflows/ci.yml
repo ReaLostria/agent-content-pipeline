@@ -26,6 +26,7 @@ jobs:
             'adapters\cli-agent.ps1',
             'adapters\handoff.ps1',
             'adapters\replay-agent.ps1',
+            'adapters\stage-router.ps1',
             'pipeline\report.ps1'
           )
           $bad = 0

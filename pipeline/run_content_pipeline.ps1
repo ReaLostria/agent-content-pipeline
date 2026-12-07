@@ -416,7 +416,7 @@ function New-Draft {
     $body = $p1 + "`r`n`r`n" + $p2 + "`r`n`r`n" + $p3
 
     $segments = @(
-        [ordered]@{ t_start = 0;  t_end = 5;  vo = "我用五千克金币，赌了一整个仓库。"; caption = "5,000 金币起手"; beat = "hook" }
+        [ordered]@{ t_start = 0;  t_end = 5;  vo = "我用五千金币，赌了一整个仓库。"; caption = "5,000 金币起手"; beat = "hook" }
         [ordered]@{ t_start = 5;  t_end = 18; vo = "进去只能看见格子边框和问号，里面是什么，拍下来才知道。"; caption = "盲拍：只看边框"; beat = "setup" }
         [ordered]@{ t_start = 18; t_end = 38; vo = ("竞价 " + $vBid + " 秒，一群人抬价，我到最后一秒才敢按下去。"); caption = ("竞价 " + $vBid + " 秒"); beat = "play" }
         [ordered]@{ t_start = 38; t_end = 50; vo = ("清点 " + $fHaul.value + " 秒，翻出来的东西比我想的少，每局 " + $netText + " 上下。"); caption = ("清点 " + $fHaul.value + " 秒"); beat = "proof" }
@@ -708,7 +708,7 @@ function Invoke-Stage {
     param([string]$Stage, $Payload)
 
     $stageList = @($ExternalStages.Split(",") | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ -ne "" })
-    $useExternal = (-not [string]::IsNullOrWhiteSpace($ExternalAgent)) -and ($stageList -contains $Stage.ToLower())
+    $useExternal = (-not [string]::IsNullOrWhiteSpace($ExternalAgent)) -and ($stageList -contains $Stage.ToLower()) -and ($Stage.ToLower() -ne "bot3")
 
     if ($useExternal) {
         $parts = Split-CommandLine $ExternalAgent
@@ -736,7 +736,7 @@ function Invoke-Stage {
         if (-not (Test-Path -LiteralPath $outFile)) {
             throw ("外部 agent 没有产出文件：stage=" + $Stage)
         }
-        return (Read-JsonFile -Path $outFile)
+        return (ConvertTo-PlainValue (Read-JsonFile -Path $outFile))
     }
 
     switch ($Stage) {
