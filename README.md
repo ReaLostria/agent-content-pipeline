@@ -168,6 +168,7 @@ docs/
   ARCHITECTURE.md           数据流、schema、判定规则、退出码
   RUNBOOK.md                怎么跑、怎么接真实模型、怎么定时、怎么排错
   DEBUG-LOG.md              开发过程中真实踩到的 6 个坑
+  PROMPT-studio-ui.md       复刻这套可视化协作台的提示词（可直接贴给任意编码 AI）
 .github/workflows/
   ci.yml                    每次 push 跑一遍示例案例并断言产物（拦不住故障注入就红）
 ```
