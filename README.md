@@ -1,9 +1,8 @@
-# 多 Agent 内容生产流水线
+﻿# 多 Agent 内容生产流水线
 
 > 四个分工不同的 Agent 用 JSON 文件接力，把**项目文档**变成**可直接发布的内容包**。
 > 审校 Agent 对每一条事实断言做机器核验，不通过就带着 `文件:行号` 打回重写；重试耗尽即停止，**不产出**。
 
-[![CI](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml)
 
 ---
 
@@ -148,7 +147,6 @@ docs/
   ARCHITECTURE.md           数据流、schema、判定规则、退出码
   RUNBOOK.md                怎么跑、怎么接真实模型、怎么定时、怎么排错
   DEBUG-LOG.md              开发过程中真实踩到的 6 个坑
-.github/workflows/ci.yml    每次 push 自动跑一遍示例案例并校验产物
 ```
 
 ## 7. 换成你自己的项目
