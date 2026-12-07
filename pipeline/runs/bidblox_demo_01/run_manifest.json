@@ -1,0 +1,19 @@
+{
+  "schema": "content.run/1",
+  "run_id": "bidblox_demo_01",
+  "mode": "local-simulate",
+  "started_at": "2026-12-07T20:58:37+08:00",
+  "finished_at": "2026-12-07T20:58:38+08:00",
+  "elapsed_ms": 346,
+  "attempts": 2,
+  "approved": true,
+  "inject_faults": true,
+  "artifacts": [
+    "01_brief.json",
+    "02_draft_v1.json",
+    "02_draft_v2.json",
+    "03_review_v1.json",
+    "03_review_v2.json",
+    "04_output/production_pack.json"
+  ]
+}

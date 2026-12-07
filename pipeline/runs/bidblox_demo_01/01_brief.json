@@ -1,0 +1,221 @@
+{
+  "schema": "content.brief/1",
+  "run_id": "bidblox_demo_01",
+  "generated_at": "2026-12-07T20:58:38+08:00",
+  "mode": "local-simulate",
+  "sources": [
+    {
+      "file": "docs/BidBlox-Blender-MCP使用交接.md",
+      "mtime": "2026-12-06T23:20:57",
+      "bytes": 29112,
+      "headings": [
+        "0. 30 秒上手",
+        "1. 环境事实（全部实测，别猜）",
+        "2. 启动与验收",
+        "3. 十五个工具地图",
+        "4. 通路选择决策树（照着走不会错）"
+      ]
+    },
+    {
+      "file": "docs/BidBlox-最终交接文档.md",
+      "mtime": "2026-10-27T00:27:56",
+      "bytes": 51869,
+      "headings": [
+        "0. 30 秒速览（时间紧只看这 10 行）",
+        "1. 项目事实（不可假设，全部实测过）",
+        "2. 开工五步（新对话第一件事，按顺序做）",
+        "3. 工具与环境",
+        "4. 架构地图"
+      ]
+    },
+    {
+      "file": "docs/BidBlox-UI审查交接-2026-10-26.md",
+      "mtime": "2026-10-27T00:10:05",
+      "bytes": 22273,
+      "headings": [
+        "1. 我采纳了什么、拒绝什么",
+        "2. 本次改动清单（可直接对照源码）",
+        "3. 修掉的两个真 bug",
+        "4. 本次可核验的证据",
+        "5. 上一轮报告里 3 处失真（请这次避免）"
+      ]
+    },
+    {
+      "file": "docs/BidBlox-ChatGPT審查交接-2026-10-26.md",
+      "mtime": "2026-10-26T23:28:59",
+      "bytes": 24395,
+      "headings": [
+        "0. 給 ChatGPT 的開場指令（可直接貼）",
+        "1. 一句話說明這個遊戲",
+        "2. 專案事實（審查前必須知道的 6 件事）",
+        "3. 架構地圖",
+        "4. 一局遊戲的完整流程（含伺服器/客戶端分工）"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "F1",
+      "key": "max_coins",
+      "label": "金币上限",
+      "unit": "coin",
+      "value": 1000000000,
+      "raw": "MAX_COINS 1_000_000_000",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 440,
+        "quote": "MAX_COINS 1_000_000_000      STARTING_COINS 5_000      BID_INCREMENT 10"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F2",
+      "key": "starting_coins",
+      "label": "初始金币",
+      "unit": "coin",
+      "value": 5000,
+      "raw": "STARTING_COINS 5_000",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 440,
+        "quote": "MAX_COINS 1_000_000_000      STARTING_COINS 5_000      BID_INCREMENT 10"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F3",
+      "key": "upgrade_multiplier",
+      "label": "升级倍率",
+      "unit": "x",
+      "value": 1.45,
+      "raw": "UPGRADE_COST_MULTIPLIER 1.45",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 442,
+        "quote": "UPGRADE_BASE_COST 10_000     UPGRADE_COST_MULTIPLIER 1.45   MAX_UPGRADE_LEVEL 20"
+      },
+      "conflicts": [
+        {
+          "file": "docs/BidBlox-CODEX-交接文档.md",
+          "line": 771,
+          "value": 1.6,
+          "quote": "UPGRADE_COST_MULTIPLIER = 1.6"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "key": "upgrade_level_cap",
+      "label": "升级等级上限",
+      "unit": "level",
+      "value": 20,
+      "raw": "MAX_UPGRADE_LEVEL 20",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 442,
+        "quote": "UPGRADE_BASE_COST 10_000     UPGRADE_COST_MULTIPLIER 1.45   MAX_UPGRADE_LEVEL 20"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F5",
+      "key": "bidding_duration_s",
+      "label": "竞价时长",
+      "unit": "s",
+      "value": 25,
+      "raw": "BIDDING_DURATION 25",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 444,
+        "quote": "BIDDING_DURATION 25          HAUL_DURATION 45"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F6",
+      "key": "haul_duration_s",
+      "label": "清点时长",
+      "unit": "s",
+      "value": 45,
+      "raw": "HAUL_DURATION 45",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 444,
+        "quote": "BIDDING_DURATION 25          HAUL_DURATION 45"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F7",
+      "key": "net_per_run",
+      "label": "每局净收益",
+      "unit": "coin",
+      "value": {
+        "min": 400,
+        "max": 650
+      },
+      "raw": "每局净收益** | **约 +400 ~ +650",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 794,
+        "quote": "| **每局净收益** | **约 +400 ~ +650** | Kimi 审查校准值（已计入 NPC 竞争抬价）；早期内部估算的 +2,200 是漏算竞争的高估值 |"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F8",
+      "key": "icon_batch",
+      "label": "图标批量渲染",
+      "unit": "shot",
+      "value": {
+        "items": 60,
+        "angles": 3,
+        "shots": 180
+      },
+      "raw": "60 件 × 3 方位 = 180 张",
+      "evidence": {
+        "file": "docs/BidBlox-Blender-MCP使用交接.md",
+        "line": 391,
+        "quote": "本项目实测：60 件 × 3 方位 = 180 张，512² / 128spp，**约 3.5 分钟**（RTX 级别 GPU）。"
+      },
+      "conflicts": []
+    }
+  ],
+  "missing": [],
+  "mechanism_notes": [
+    {
+      "topic": "盲拍机制",
+      "note": "核心張力：**盲拍**。你不知道買到什麼，只能靠「起拍價、件數、品質色條」推測。所以經濟數值（尤其 NPC 出價上限）一旦失衡，遊戲就會變成「閉著眼睛必賠」或「閉著眼睛必賺」。",
+      "file": "docs/BidBlox-ChatGPT審查交接-2026-10-26.md",
+      "line": 39
+    },
+    {
+      "topic": "品质边框+问号",
+      "note": "│     ├─ RoomPage.lua         169   房间页（仓库格子问号态）",
+      "file": "docs/BidBlox-最终交接文档.md",
+      "line": 293
+    },
+    {
+      "topic": "环形倒计时",
+      "note": "│     ├─ AuctionPage.lua      424   竞价页（环形倒计时/CTA/流水/NPC 视口）",
+      "file": "docs/BidBlox-最终交接文档.md",
+      "line": 287
+    }
+  ],
+  "constraints": {
+    "tone": "第一人称玩家口吻",
+    "forbidden": [
+      "稳赚",
+      "必赚",
+      "最赚",
+      "躺赢"
+    ],
+    "title_max": 20,
+    "video_s": 60
+  },
+  "stats": {
+    "facts": 8,
+    "conflicts": 1,
+    "missing": 0
+  }
+}

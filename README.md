@@ -1,0 +1,172 @@
+# 多 Agent 内容生产流水线
+
+> 四个分工不同的 Agent 用 JSON 文件接力，把**项目文档**变成**可直接发布的内容包**。
+> 审校 Agent 对每一条事实断言做机器核验，不通过就带着 `文件:行号` 打回重写；重试耗尽即停止，**不产出**。
+
+[![CI](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ReaLostria/agent-content-pipeline/actions/workflows/ci.yml)
+
+---
+
+## 1. 它解决什么问题
+
+用 AI 写产品/游戏内容，最常见的两种翻车：
+
+1. **编数字。** "升级费用按 1.6 倍递增" —— 而项目文档里最新值是 1.45。读者不会去翻源码，但开发者一眼就看出来，信任直接归零。
+2. **审校走过场。** 让同一个模型"自己检查一下"，它永远说"看起来不错"。
+
+本流水线的做法是**先把事实固定下来，再允许写作，最后逐条核验**：
+
+- 写手**只能**引用事实库里的条目（每条断言都带 `fact_id` 与 `asserted_value`）；
+- 审校用**正则探针**回到文档原文取真值，逐条比对，不一致就给出 `哪个断言 / 文档哪一行 / 应该是什么`；
+- 打回时把 issue 列表**原样回灌**给写手，最多重试 N 次；仍不通过则 `exit 2` 且**不生成发布包**。
+
+## 2. 架构
+
+```
+  项目文档 docs/*.md
+         │
+         ▼
+  ┌──────────────┐
+  │ Bot1 调研员  │──▶ 01_brief.json        facts[]（value + evidence{file,line,quote} + conflicts[]）
+  └──────────────┘                         同一事实在多份文档里冲突时：取最新文档的值，其余记进 conflicts
+         │ facts
+         ▼
+  ┌──────────────┐
+  │ Bot2 撰稿    │──▶ 02_draft_v1.json     claims[]（fact_id + asserted_value + 落位段落）
+  └──────────────┘
+         │ draft
+         ▼
+  ┌──────────────┐ pass=false   ┌──────────────────────────────────────────┐
+  │ Bot3 审校    │─────────────▶│ issues[]：code / where / expected /      │
+  └──────────────┘              │           fix_hint                      │
+         │ pass=true            └───────────────┬──────────────────────────┘
+         ▼                                     │ 回灌
+  ┌──────────────┐                 ┌───────────▼───────────┐
+  │ Bot4 制作    │                 │ Bot2 重写（≤ MaxRetries）│
+  └──────────────┘                 └───────────────────────┘
+         │
+         ▼
+  04_output/production_pack.json   标题 / 正文 / 图片提示词 / 5 段分镜 / 素材清单
+```
+
+四个 Agent 的职责、输入输出的 JSON schema、判定规则分别写在 `agents/` 下的四份说明书里；
+真正的执行器是一个 792 行的单文件 PowerShell 脚本（`pipeline/run_content_pipeline.ps1`），
+**不依赖第三方库，Windows PowerShell 5.1 可跑**。
+
+## 3. 为什么这不是演示脚本
+
+| 机制 | 实现 | 可验证点 |
+|---|---|---|
+| 事实探针 | 8 条正则探针（`MAX_COINS` / `UPGRADE_COST_MULTIPLIER` / `BIDDING_DURATION` …）带边界保护 `(?!\w)`，支持 `1e9`、千分位、区间、三元组 | `01_brief.json` 的 `facts[]` 每条都有 `evidence.quote` |
+| 冲突检测 | 同一 key 在不同文档里数值不一致时保留两份，标记 chosen 与 conflict | `facts[].conflicts[]` 带 `file`/`line`/`value` |
+| 打回带位置 | issue 的 `where` 精确到 `claim:C2 / community.body.p2`，`expected` 给出应然值 | `03_review_v1.json` 的 `issues[]` |
+| 重试止损 | 超过 `MaxRetries` 立即停止，日志 `STOP`，退出码 2 | `run_manifest.json` 的 `attempts` / `approved` |
+| 缺事实不崩 | 上游没抽到事实时，断言按 `FACT_MISSING` 拒绝，而不是抛异常 | 用只含 1 份文档的目录跑，仍能给出结论 |
+| 全量落盘 | 每一轮的 brief / draft / review / pack 都是独立 JSON，可逐轮回放 | `pipeline/runs/<run_id>/` |
+
+## 4. 一键运行
+
+```powershell
+# 仓库根目录执行；-InjectFaults 让写手故意写错 4 个数字 + 1 处内部标识符
+powershell -NoProfile -ExecutionPolicy Bypass -File pipeline\run_content_pipeline.ps1 ^
+    -RunId demo -RepoRoot cases\bidblox -InjectFaults
+```
+
+实测输出（Windows PowerShell 5.1，耗时约 0.3 秒）：
+
+```
+[BOT1] done elapsed_ms=114 facts=8 conflicts=1 missing=0
+[BOT2] done attempt=1 elapsed_ms=37 claims=5
+[BOT3] done attempt=1 pass=False blockers=5 issues=5
+[ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C1 / community.body.p2 :: 升级倍率 写的是 1.6，文档最新值是 1.45
+[ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C2 / community.body.p2 :: 升级等级上限 写的是 25，文档最新值是 20
+[ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C3 / video.segments[1].vo :: 竞价时长 写的是 30，文档最新值是 25
+[ISSUE] attempt=1 blocker FACT_MISMATCH @claim:C4 / community.body.p3 :: 每局净收益 写的是 2200，文档最新值是 +400~+650
+[ISSUE] attempt=1 blocker STYLE_LEAK    @community.body        :: 正文出现内部标识符 UPGRADE_COST_MULTIPLIER，玩家看不懂
+[BOT2] done attempt=2 claims=5
+[BOT3] done attempt=2 pass=True blockers=0
+[BOT4] done images=3 storyboard=5 out=04_output/production_pack.json
+[RUN] finished approved=True attempts=2 total_ms=327
+```
+
+| 退出码 | 含义 |
+|---|---|
+| `0` | 审校通过，已产出 `04_output/production_pack.json` |
+| `2` | 重试耗尽仍未通过，**没有**产出发布包（日志含 `STOP`） |
+| `3` | 审校通过但制作阶段缺必要事实，拒绝产出 |
+| `1` | 运行错误（文档目录不存在、外部 Agent 失败等） |
+
+## 5. 证据：`cases/bidblox/runs/bidblox_demo_01/`
+
+`cases/bidblox/docs/` 是 5 份真实项目交接文档的只读快照（155 KB），作为事实来源。这一跑留下：
+
+| 文件 | 内容 |
+|---|---|
+| `01_brief.json` | 8 条事实，含证据引用；1 处冲突 |
+| `02_draft_v1.json` | 首稿，5 条断言（故意注入 4 个错误数字 + 1 处内部标识符） |
+| `03_review_v1.json` | 5 条 blocker，`stats.matched=1 / mismatched=4` |
+| `02_draft_v2.json` | 按 issue 列表重写后的稿子 |
+| `03_review_v2.json` | 全部通过 |
+| `04_output/production_pack.json` | 发布包：标题、正文、3 个图片提示词、5 段分镜、素材清单、用到的事实 |
+| `run_manifest.json` | 本次运行的元信息与产物清单 |
+
+真实冲突的样例（`01_brief.json` → `facts[F3]`）：
+
+```json
+{
+  "key": "upgrade_multiplier",
+  "value": 1.45,
+  "evidence": { "file": "docs/BidBlox-最终交接文档.md", "line": 442 },
+  "conflicts": [
+    { "file": "docs/BidBlox-CODEX-交接文档.md", "line": 771,
+      "value": 1.6, "quote": "UPGRADE_COST_MULTIPLIER = 1.6" }
+  ]
+}
+```
+
+也就是说：资料库里有**两份互相矛盾**的数值，流水线取最新文档的 1.45，同时记住旧值 1.6 在哪一行 —— 这正是人工审校最容易漏掉的地方。
+
+## 6. 目录
+
+```
+agents/                     四个 Bot 的职责与 JSON 契约（说明书即 prompt 来源）
+  bot1_researcher.md        93 行
+  bot2_writer.md           118 行
+  bot3_reviewer.md         127 行
+  bot4_producer.md         115 行
+pipeline/
+  run_content_pipeline.ps1  792 行执行器（PS 5.1 兼容，无第三方依赖）
+  register_schedule.ps1     219 行定时任务注册（Windows 计划任务 / cron）
+  content_sync.workflow.yml 跨机器同步工作流定义
+  runs/<run_id>/            每次运行的完整产物（可回放）
+  pipeline_run.log          最近一次运行的日志
+cases/
+  bidblox/                  示例案例：把某个 Roblox 项目的交接文档变成宣发内容
+    docs/                   只读事实快照（5 份 / 155 KB）
+    README.md               这个案例为什么值得看
+docs/
+  ARCHITECTURE.md           数据流、schema、判定规则、退出码
+  RUNBOOK.md                怎么跑、怎么接真实模型、怎么定时、怎么排错
+  DEBUG-LOG.md              开发过程中真实踩到的 6 个坑
+.github/workflows/ci.yml    每次 push 自动跑一遍示例案例并校验产物
+```
+
+## 7. 换成你自己的项目
+
+1. 把你的项目文档（Markdown）放进 `cases/<你的项目>/docs/`；
+2. `-RepoRoot cases/<你的项目>` 跑；
+3. 想抽取新的事实字段：在 `pipeline/run_content_pipeline.ps1` 的 `$script:Probes` 里加一条
+   （`key` / `label` / `kind` / `pattern`），Bot1 会自动发现、Bot2 会自动引用、Bot3 会自动核验；
+4. 想让**真实模型**参与：见 `docs/RUNBOOK.md` 的「接真实模型」一节，
+   `-ExternalAgent "python my_agent.py"`，调用约定 `<cmd> <stage> <in.json> <out.json>`。
+
+## 8. 已知边界（写清楚，免得误读）
+
+- **默认 `local-simulate` 模式不调用任何 LLM。** 目的是让整条链路的**判定逻辑**可复现、零成本、可在 CI 里断言；
+  真实模型的接入点是 `-ExternalAgent`，约定是纯文件进出的进程级接口。
+- **事实探针是按示例项目写的。** 换项目要改 `$script:Probes`（这是有意的：探针必须由人确认"这条事实怎么认"）。
+- **不生成真实图片/视频**，只产出图片提示词与分镜（生成那一步在 `pipeline/content_sync.workflow.yml` 里挂外部服务）。
+
+## 9. 许可
+
+MIT，见 [LICENSE](LICENSE)。

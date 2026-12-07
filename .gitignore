@@ -1,0 +1,14 @@
+# 凭证
+.token
+.token.txt
+.git-credentials
+*.zip
+
+# 本地临时
+.tmp/
+tmp/
+
+# CI 运行时产物（示例案例的产物是提交进仓库的）
+pipeline/runs/ci/
+pipeline/runs/ci_*/
+_agent_*.json

@@ -1,0 +1,85 @@
+# GitHub Actions 模板（可选）
+#
+# 本文件是模板，不是生效的工作流：GitHub 只识别仓库根目录 `.github/workflows/*.yml`。
+# 因为 content-tools 承诺不写到本目录之外，所以这里只保存模板。
+#
+# 启用方式（维护者手动执行一次）：
+#   mkdir .github\workflows
+#   copy content-tools\content_sync.workflow.yml .github\workflows\content_sync.yml
+#
+# 触发条件：
+#   - 手动 dispatch
+#   - 每天 03:30（UTC 19:30，按需改）
+#   - 任何 push 改动 docs/** 时
+#
+# 产物：runs/ 与 pipeline_run.log 作为 artifact 上传（保留 14 天）
+
+name: content-sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      inject_faults:
+        description: "演示用：故意注入 4 处数字错误 + 1 处标识符泄漏"
+        required: false
+        default: "false"
+  schedule:
+    - cron: "30 19 * * *"
+  push:
+    paths:
+      - "docs/**"
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 校验脚本语法（PS 5.1 解析器，0 错误才继续）
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $files = @(
+            "content-tools\run_content_pipeline.ps1",
+            "content-tools\register_schedule.ps1"
+          )
+          foreach ($f in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors -and $errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Host ("  line " + $_.Extent.StartLineNumber + ": " + $_.Message) }
+              throw ("语法检查失败：" + $f)
+            }
+            Write-Host ("OK  " + $f)
+          }
+
+      - name: 运行内容流水线
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $runId = "ci_" + (Get-Date).ToString("yyyyMMdd_HHmmss")
+          $args = @("-ExecutionPolicy", "Bypass", "-File", "content-tools\run_content_pipeline.ps1", "-RunId", $runId)
+          if ("${{ github.event.inputs.inject_faults }}" -eq "true") { $args += "-InjectFaults" }
+          & powershell @args
+          $code = $LASTEXITCODE
+          Write-Host ("pipeline exit=" + $code)
+          if ($code -ne 0) {
+            Write-Host "::error::内容流水线触发止损（review.pass=false），请查看 pipeline_run.log"
+            exit $code
+          }
+
+      - name: 上传产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-run
+          retention-days: 14
+          path: |
+            content-tools/runs/**
+            content-tools/pipeline_run.log

@@ -1,0 +1,104 @@
+{
+  "schema": "content.draft/1",
+  "attempt": 2,
+  "brief_ref": "01_brief.json",
+  "claims": [
+    {
+      "claim_id": "C1",
+      "fact_id": "F3",
+      "asserted_value": 1.45,
+      "asserted_text": "升级倍率 1.45",
+      "location": "community.body.p2"
+    },
+    {
+      "claim_id": "C2",
+      "fact_id": "F4",
+      "asserted_value": 20,
+      "asserted_text": "上限 20 级",
+      "location": "community.body.p2"
+    },
+    {
+      "claim_id": "C3",
+      "fact_id": "F5",
+      "asserted_value": 25,
+      "asserted_text": "竞价 25 秒",
+      "location": "video.segments[1].vo"
+    },
+    {
+      "claim_id": "C4",
+      "fact_id": "F7",
+      "asserted_value": {
+        "min": 400,
+        "max": 650
+      },
+      "asserted_text": "每局 +400~+650",
+      "location": "community.body.p3"
+    },
+    {
+      "claim_id": "C5",
+      "fact_id": "F8",
+      "asserted_value": {
+        "items": 60,
+        "angles": 3,
+        "shots": 180
+      },
+      "asserted_text": "60 件 × 3 方位 = 180 张",
+      "location": "community.body.p3"
+    }
+  ],
+  "community": {
+    "title": "我拿问号赌了一整个仓库",
+    "body": "我盯着仓库里那一片问号，手心是出汗的。核心張力：**盲拍**。你不知道買到什麼，只能靠「起拍價、件數、品質色條」推測。所以經濟數值（尤其 NPC 出價上限）一旦失衡，遊戲就會變成「閉著眼睛必賠」或「閉著眼睛必賺」。 谁也不知道格子底下是皇冠还是破袜子，只能凭边框颜色猜。\r\n\r\n说白了这是个赌局。升级倍率 1.45，上限 20 级，一格一格往上加；竞价 25 秒，倒计时那圈走完就得认。\r\n\r\n我这一局清点完，算了算账：每局 +400~+650 金币上下，波动比想象大。另外那批图标，是 60 件 × 3 方位 = 180 张 渲出来的。",
+    "hashtags": [
+      "#Roblox",
+      "#BidBlox",
+      "#拍卖"
+    ],
+    "cover_hint": "满屏问号格子 + 中央一枚金色皇冠"
+  },
+  "video": {
+    "aspect": "9:16",
+    "duration_s": 60,
+    "segments": [
+      {
+        "t_start": 0,
+        "t_end": 5,
+        "vo": "我用五千克金币，赌了一整个仓库。",
+        "caption": "5,000 金币起手",
+        "beat": "hook"
+      },
+      {
+        "t_start": 5,
+        "t_end": 18,
+        "vo": "进去只能看见格子边框和问号，里面是什么，拍下来才知道。",
+        "caption": "盲拍：只看边框",
+        "beat": "setup"
+      },
+      {
+        "t_start": 18,
+        "t_end": 38,
+        "vo": "竞价 25 秒，一群人抬价，我到最后一秒才敢按下去。",
+        "caption": "竞价 25 秒",
+        "beat": "play"
+      },
+      {
+        "t_start": 38,
+        "t_end": 50,
+        "vo": "清点 45 秒，翻出来的东西比我想的少，每局 +400~+650 上下。",
+        "caption": "清点 45 秒",
+        "beat": "proof"
+      },
+      {
+        "t_start": 50,
+        "t_end": 60,
+        "vo": "你要是也手痒，先去 Tier 1 试试水，别一上来就梭哈。",
+        "caption": "先玩 Tier 1",
+        "beat": "cta"
+      }
+    ]
+  },
+  "style": {
+    "voice": "第一人称玩家口吻",
+    "forbidden_hits": []
+  }
+}
