@@ -25,7 +25,8 @@ jobs:
             'pipeline\register_schedule.ps1',
             'adapters\cli-agent.ps1',
             'adapters\handoff.ps1',
-            'adapters\replay-agent.ps1'
+            'adapters\replay-agent.ps1',
+            'pipeline\report.ps1'
           )
           $bad = 0
           foreach ($f in $files) {
