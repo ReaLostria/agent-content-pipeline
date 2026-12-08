@@ -338,16 +338,17 @@
       </div>
     </div>
 
-    <!-- 浏览器扩展 / MCP 自动桥接暂停等待人工确认卡片（如登录过期或 CAPTCHA） -->
+    <!-- 浏览器扩展 / MCP 自动桥接状态提示与暂停恢复卡片 -->
     <div class="card" id="bridgePauseCard">
       <div class="chead">
-        <h2 style="color:var(--warn)">自动化桥接已暂停 · 等待你在浏览器手动确认</h2>
+        <h2 id="bridgeCardTitle" style="color:var(--warn)">自动化桥接状态</h2>
         <span class="pill warn" id="bridgePauseAgent">—</span>
       </div>
       <div id="bridgePauseReason" style="font-size:12.5px;color:var(--ink);margin-bottom:10px;line-height:1.6"></div>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button class="btn primary sm" id="btnResumeBridge">我已在浏览器完成验证，继续执行</button>
-        <span class="meta">安全原则：绝不自动绕过登录或人机验证</span>
+        <button class="btn primary sm" id="btnCopyOneShotMcp" style="display:none">一键复制「领单并回传」短指令</button>
+        <span id="bridgeCardFoot" class="meta">安全原则：绝不自动绕过登录或人机验证</span>
       </div>
     </div>
   </div>
@@ -1164,13 +1165,31 @@ function showBridgePause(task){
   if (task && task.state === "paused_for_user") {
     activeBridgeTaskId = task.task_id;
     $("bridgePauseCard").classList.add("open");
+    $("bridgeCardTitle").textContent = "自动化桥接已暂停 · 等待你在浏览器手动确认";
     $("bridgePauseAgent").textContent = `${task.agent_id} · ${task.step_name || task.step_id}`;
     $("bridgePauseReason").textContent = task.pause_reason || "检测到登录或人机验证，请在浏览器手动完成后点击继续。";
+    $("btnResumeBridge").style.display = "inline-flex";
+    $("btnCopyOneShotMcp").style.display = "none";
+    $("bridgeCardFoot").textContent = "安全原则：绝不自动绕过登录或人机验证";
+  } else if (task && task.state === "pending" && (task.agent_id === "workbuddy" || task.agent_id === "dsh_bridge")) {
+    activeBridgeTaskId = task.task_id;
+    $("bridgePauseCard").classList.add("open");
+    $("bridgeCardTitle").textContent = `任务 ${task.task_id} 已入队 · 等待桌面端 MCP 领单`;
+    $("bridgePauseAgent").textContent = `${task.agent_id} · 队列等待中`;
+    $("bridgePauseReason").textContent = `MCP 服务端已连接，但桌面端对话不会在空闲时自动触发。请切到 ${task.agent_id === "workbuddy" ? "WorkBuddy" : "DeepSeek Harness"} 对话框发送下方短指令，它会自动领取输入、完成后自动回传给 Studio！`;
+    $("btnResumeBridge").style.display = "none";
+    $("btnCopyOneShotMcp").style.display = "inline-flex";
+    $("bridgeCardFoot").textContent = "提示：若想完全零人工触发，DeepSeek 推荐直接用 Chrome 打开 chat.deepseek.com 走 deepseek_web 通道";
   } else {
     activeBridgeTaskId = "";
     $("bridgePauseCard").classList.remove("open");
   }
 }
+$("btnCopyOneShotMcp").onclick = async () => {
+  const txt = "请调用 MCP 工具 studio_get_task（或 studio_wait_task）领取当前 Studio 派发的任务，严格按任务要求完成创作，然后调用 studio_submit_result(task_id, content) 自动回传给 Studio。";
+  await navigator.clipboard.writeText(txt);
+  toast("已复制极简领单指令：直接发给 WorkBuddy 或 DeepSeek Harness 即可自动完成并回传");
+};
 $("btnResumeBridge").onclick = async () => {
   if (!activeBridgeTaskId) return;
   const r = await fetch("/api/bridge/resume", {
@@ -1207,7 +1226,7 @@ async function renderBridgeHub(){
         <td class="mono"><b>${esc(c.agent_id)}</b></td>
         <td class="mono">${esc(c.client_kind)}</td>
         <td>${esc(c.browser || c.client_id)}</td>
-        <td><span class="pill ${c.online?'ok':'warn'}">${c.online ? '在线' : '离线 (' + c.age_s + 's)'}</span></td>
+        <td><span class="pill ${c.listening?'ok':(c.online?'warn':'')}">${c.listening ? '监听接单中' : (c.online ? (c.client_kind==='mcp-worker' ? 'MCP已连·待对话领单' : '在线') : '离线 (' + c.age_s + 's)')}</span></td>
         <td class="meta">${esc(c.status_note || '')}${c.active_model ? ' · ' + esc(c.active_model) : ''}</td>
       </tr>`).join("") + `</tbody></table>`
     : '<div class="meta" style="padding:4px 2px">尚未收到 Chrome/Edge 扩展或 MCP 接单员心跳。按下方 3 张卡片一键配置后，绿灯即自动亮起。</div>';
@@ -1244,9 +1263,9 @@ $("btnCopyDshMcp").onclick = async () => {
   toast("已复制 DeepSeek Harness MCP 桥接配置");
 };
 $("btnCopyWorkerPrompt").onclick = async () => {
-  const prompt = "请进入 Studio 自动化接单模式：持续调用 MCP 工具 studio_wait_task(timeout_seconds=45) 监听新任务；一旦收到任务（status=assigned），严格按其中的 system_prompt、prompt 和 output_format 完成创作，然后立刻调用 studio_submit_result(task_id, content) 回传结果，完成后继续调用 studio_wait_task 等待下一单。若返回 idle 则继续轮询。";
+  const prompt = "请调用 MCP 工具 studio_get_task 领取本地 Studio 当前排队的任务（若返回 idle 可调用一次 studio_wait_task(timeout_seconds=15)）；拿到任务后严格按其中的 system_prompt、prompt 和 output_format 完成输出，最后立刻调用 studio_submit_result(task_id, content) 自动回传给 Studio。";
   await navigator.clipboard.writeText(prompt);
-  toast("已复制 WorkBuddy / DSH 一句话接单指令");
+  toast("已复制 WorkBuddy / DSH 接单指令（推荐先在 Studio 点启动，再发这条指令）");
 };
 $("btnRefreshBridge").onclick = async () => { await boot(true); renderRuntimePage(); toast("已刷新 Bridge Hub 在线状态"); };
 

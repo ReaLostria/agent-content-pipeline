@@ -73,7 +73,7 @@ class StudioBridgeClient:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8", "replace"))
 
-    def send_heartbeat(self, note: str = "MCP 接单员在线就绪") -> dict[str, Any]:
+    def send_heartbeat(self, note: str = "MCP 已连接（等待桌面端对话调用领单工具）") -> dict[str, Any]:
         return self.post(
             "/api/bridge/heartbeat",
             {
@@ -103,11 +103,12 @@ class StudioBridgeClient:
     def stop(self) -> None:
         self._stop.set()
 
-    def wait_task(self, timeout_seconds: float = 45.0) -> dict[str, Any]:
-        total = max(1.0, min(120.0, float(timeout_seconds)))
+    def wait_task(self, timeout_seconds: float = 15.0) -> dict[str, Any]:
+        total = max(0.3, min(60.0, float(timeout_seconds)))
         deadline = time.time() + total
-        while time.time() < deadline:
-            chunk_t = min(12.0, max(1.0, deadline - time.time()))
+        while True:
+            rem = deadline - time.time()
+            chunk_t = min(10.0, max(0.3, rem))
             qs = urllib.parse.urlencode({
                 "agent": self.agent_id,
                 "timeout": f"{chunk_t:.1f}",
@@ -120,31 +121,38 @@ class StudioBridgeClient:
             task = res.get("task")
             if task:
                 return {"status": "assigned", "task": task}
+            if time.time() >= deadline:
+                break
         return {
             "status": "idle",
-            "message": f"在 {int(total)} 秒内暂无分配给 {self.agent_id} 的新任务，可再次调用 studio_wait_task 继续等待。",
+            "message": f"当前暂无分配给 {self.agent_id} 的待办任务（已等待 {round(total, 1)}s）。请先在 Studio 点击「启动真实协作」或「真机测 PONG」，然后再次调用 studio_get_task / studio_wait_task。",
         }
 
 
 TOOLS_SCHEMA = [
     {
+        "name": "studio_get_task",
+        "description": "立即检查并领取本地 Studio 队列中分配给当前 Agent 的待办任务（不阻塞，1 秒返回）。适合在 Studio 点「启动」后直接调用一次完成单步搬运。",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": True},
+    },
+    {
         "name": "studio_ping",
         "description": "检测与本地 Multi-Agent Studio v5.5 中枢的连通性并刷新在线状态。",
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": True},
     },
     {
         "name": "studio_wait_task",
-        "description": "阻塞等待并领取本地 Studio 派发给当前 Agent 的下一步任务（返回 task_id、system_prompt、prompt、output_format）。无任务时返回 idle。",
+        "description": "短轮询等待并领取本地 Studio 派发给当前 Agent 的下一步任务（返回 task_id、system_prompt、prompt、output_format）。无任务时返回 idle。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "timeout_seconds": {
                     "type": "number",
-                    "description": "最长等待秒数（1-120，默认 45）",
-                    "default": 45,
+                    "description": "最长等待秒数（1-60，默认 15，避免桌面端工具超时）",
+                    "default": 15,
                 }
             },
-            "additionalProperties": False,
+            "additionalProperties": True,
         },
     },
     {
@@ -153,12 +161,12 @@ TOOLS_SCHEMA = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "task_id": {"type": "string", "description": "studio_wait_task 返回的任务 ID"},
+                "task_id": {"type": "string", "description": "领单工具返回的任务 ID"},
                 "status": {"type": "string", "description": "当前状态说明"},
                 "thinking": {"type": "string", "description": "可选：思考或分析过程摘要"},
             },
             "required": ["task_id", "status"],
-            "additionalProperties": False,
+            "additionalProperties": True,
         },
     },
     {
@@ -167,14 +175,14 @@ TOOLS_SCHEMA = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "task_id": {"type": "string", "description": "studio_wait_task 返回的任务 ID"},
+                "task_id": {"type": "string", "description": "领单工具返回的任务 ID"},
                 "content": {"type": "string", "description": "最终生成的正文或 JSON 内容"},
                 "thinking": {"type": "string", "description": "可选：思考过程摘要"},
                 "model_used": {"type": "string", "description": "可选：实际使用的模型名称"},
                 "error": {"type": "string", "description": "可选：若执行失败填写失败原因"},
             },
             "required": ["task_id", "content"],
-            "additionalProperties": False,
+            "additionalProperties": True,
         },
     },
 ]
@@ -240,8 +248,10 @@ def handle_rpc(msg: dict[str, Any], client: StudioBridgeClient) -> dict[str, Any
             if name == "studio_ping":
                 hb = client.send_heartbeat("MCP 工具 studio_ping 检测正常")
                 res_obj = {"ok": True, "agent_id": client.agent_id, "studio_url": client.studio_url, "heartbeat": hb}
+            elif name == "studio_get_task":
+                res_obj = client.wait_task(0.4)
             elif name == "studio_wait_task":
-                res_obj = client.wait_task(float(args.get("timeout_seconds") or 45))
+                res_obj = client.wait_task(float(args.get("timeout_seconds") or 15))
             elif name == "studio_report_progress":
                 res_obj = client.post("/api/bridge/progress", {
                     "task_id": str(args.get("task_id") or ""),

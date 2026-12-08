@@ -142,6 +142,7 @@ class BridgeHub:
                 "active_model": str(info.get("active_model") or prev.get("active_model") or ""),
                 "status_note": str(info.get("status_note") or prev.get("status_note") or "在线就绪"),
                 "last_seen_ts": now,
+                "last_poll_ts": float(info.get("last_poll_ts") or prev.get("last_poll_ts") or 0.0),
                 "online": True,
             }
             self._clients[aid] = rec
@@ -155,6 +156,7 @@ class BridgeHub:
                 return None
             out = dict(rec)
             out["online"] = (now - float(rec.get("last_seen_ts") or 0)) <= ONLINE_TTL_SECONDS
+            out["listening"] = (now - float(rec.get("last_poll_ts") or 0)) <= 25.0
             return out
 
     def is_agent_online(self, agent_id: str) -> bool:
@@ -208,14 +210,18 @@ class BridgeHub:
         aid = (agent_id or "").strip()
         if not aid:
             return None
-        self.register_heartbeat(aid, client_info)
+        poll_info = dict(client_info or {})
+        poll_info["last_poll_ts"] = time.time()
+        self.register_heartbeat(aid, poll_info)
         deadline = time.time() + max(0.2, min(60.0, float(timeout_s)))
 
         with self._cond:
             while True:
-                # 刷新心跳时间戳
+                # 刷新心跳与活跃轮询时间戳
                 if aid in self._clients:
-                    self._clients[aid]["last_seen_ts"] = time.time()
+                    now_ts = time.time()
+                    self._clients[aid]["last_seen_ts"] = now_ts
+                    self._clients[aid]["last_poll_ts"] = now_ts
 
                 # 查找匹配 agent_id 的 pending 任务
                 for tid in list(self._queue):
@@ -371,6 +377,7 @@ class BridgeHub:
             for rec in self._clients.values():
                 c = dict(rec)
                 c["online"] = (now - float(rec.get("last_seen_ts") or 0)) <= ONLINE_TTL_SECONDS
+                c["listening"] = (now - float(rec.get("last_poll_ts") or 0)) <= 25.0
                 c["age_s"] = round(max(0.0, now - float(rec.get("last_seen_ts") or 0)), 1)
                 clients.append(c)
             clients.sort(key=lambda x: (not x["online"], x["agent_id"]))

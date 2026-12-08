@@ -471,24 +471,31 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
     codebuddy_bin = shutil.which("codebuddy")
     wb_mcp_client = BRIDGE_HUB.get_client("workbuddy")
     wb_mcp_online = bool(wb_mcp_client and wb_mcp_client.get("online"))
+    wb_mcp_listening = bool(wb_mcp_client and wb_mcp_client.get("listening"))
     if codebuddy_bin:
         wb_name = "WorkBuddy / CodeBuddy CLI（全自动）"
         wb_kind = "cli"
         wb_auto = True
         wb_auth = True
         wb_hint = f"已检测到官方 CLI：{codebuddy_bin}，支持 `-p` 无人值守自动调用"
-    elif wb_mcp_online:
-        wb_name = "WorkBuddy AI（MCP 自动接单中）"
+    elif wb_mcp_listening:
+        wb_name = "WorkBuddy AI（MCP 正在接单监听中）"
         wb_kind = "mcp_bridge"
         wb_auto = True
         wb_auth = True
-        wb_hint = f"MCP 接单员已在线（{wb_mcp_client.get('status_note', '就绪')}），免复制全自动搬运"
+        wb_hint = "桌面端对话正在主动轮询 Studio 队列，派单将自动领单并回传"
+    elif wb_mcp_online:
+        wb_name = "WorkBuddy AI（MCP 已连 · 待对话领单）"
+        wb_kind = "mcp_bridge"
+        wb_auto = True
+        wb_auth = True
+        wb_hint = "MCP 进程已连接！在 Studio 点启动后，切到 WorkBuddy 对话发一句「调用 studio_get_task 领单并回传」即可自动搬运"
     else:
         wb_name = "WorkBuddy AI（MCP 接单 / 桌面交接）"
         wb_kind = "mcp_bridge"
         wb_auto = False
         wb_auth = bool(wb_gui)
-        wb_hint = "在 WorkBuddy 配置 studio-mcp-bridge 后即可全自动接单（未连 MCP 时自动降级为网页内 Handoff）"
+        wb_hint = "在 WorkBuddy 配置 studio-mcp-bridge 后即可免复制领单（未连 MCP 时自动降级为网页内 Handoff）"
 
     gw_client = BRIDGE_HUB.get_client("gemini_web")
     gw_online = bool(gw_client and gw_client.get("online"))
@@ -510,6 +517,7 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
 
     dsh_mcp_client = BRIDGE_HUB.get_client("dsh_bridge")
     dsh_mcp_online = bool(dsh_mcp_client and dsh_mcp_client.get("online"))
+    dsh_mcp_listening = bool(dsh_mcp_client and dsh_mcp_client.get("listening"))
 
     agents: list[dict] = [
         {
@@ -586,7 +594,10 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
         },
         {
             "id": "dsh_bridge",
-            "name": "DeepSeek Harness（非 CLI · MCP 接单 / 交接）",
+            "name": (
+                "DeepSeek Harness（MCP 正在接单监听中）" if dsh_mcp_listening
+                else ("DeepSeek Harness（MCP 已连 · 待对话领单）" if dsh_mcp_online else "DeepSeek Harness（非 CLI · MCP 接单 / 交接）")
+            ),
             "kind": "mcp_bridge",
             "installed": bool(dsh_bin or running_by_agent.get("dsh")),
             "running": bool(running_by_agent.get("dsh")) or dsh_mcp_online,
@@ -594,9 +605,13 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
             "auto": dsh_mcp_online,
             "auth_ready": dsh_mcp_online or bool(running_by_agent.get("dsh")),
             "auth_hint": (
-                f"MCP 接单员已在线（{dsh_mcp_client.get('status_note', '就绪')}），免复制全自动搬运"
-                if dsh_mcp_online
-                else "非 CLI 桌面端桥接：接入 studio-mcp-bridge 后免复制自动执行（离线时自动降级为网页内 Handoff）"
+                "桌面端对话正在主动轮询 Studio 队列，派单将自动领单并回传"
+                if dsh_mcp_listening
+                else (
+                    "MCP 进程已连接！在 Studio 点启动后，切到 DSH 对话发一句「调用 studio_get_task 领单并回传」即可（想零触发全自动推荐 Chrome 打开 chat.deepseek.com 走 deepseek_web）"
+                    if dsh_mcp_online
+                    else "非 CLI 桌面端桥接：接入 studio-mcp-bridge 后免复制领单（离线时自动降级为网页内 Handoff）"
+                )
             ),
             "path": dsh_bin,
             "default_model": "桌面端当前模型",
