@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Multi-Agent Studio Bridge (Chrome & Edge)",
+  "version": "5.5.0",
+  "description": "Connect local Multi-Agent Studio v5.5 to your logged-in Gemini Web and DeepSeek Web tabs without manual copy/paste.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "https://chat.deepseek.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Multi-Agent Studio Bridge"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content_gemini.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://chat.deepseek.com/*"],
+      "js": ["content_deepseek.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["selectors.json"],
+      "matches": ["https://gemini.google.com/*", "https://chat.deepseek.com/*"]
+    }
+  ]
+}

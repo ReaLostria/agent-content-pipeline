@@ -1,4 +1,4 @@
-# Multi-Agent Studio v5 · Free Custom Pipelines & Real Token Accounting
+# Multi-Agent Studio v5.5 · Free Pipelines, Automation Bridge Hub & Real Token Accounting
 
 > **Language:** **English** | [中文](README.md)
 
@@ -11,9 +11,11 @@
 
 ## 1. Key Capabilities
 
-1. **No Fake Simulation — Real Agent Execution**:
-   - Supports **local CLIs (`Codex`, `DeepSeek Harness`, `Gemini CLI`, `Ollama`)**, **Direct OpenAI-Compatible APIs** (keys stored strictly in gitignored `studio/.local_secrets.json`), and **Interactive Desktop Handoff (`Antigravity` / `WorkBuddy`)**.
-   - Includes 1-click **Live PONG Test** in the Runtime view to verify real end-to-end connectivity, latency, and token reporting.
+1. **Unified Automation Bridge Hub — No Fake Simulation, Zero Copy/Paste**:
+   - **Antigravity Official Auto Channel**: Connects directly to local `ConversationService` (or `google-antigravity` SDK) for 100% automated execution with native thinking traces and **exact** Token counts;
+   - **Gemini Web & DeepSeek Web (Chrome & Edge MV3 Extension)**: Unpacked zero-build extension (`studio/browser-extension/`) automatically relays prompts to your logged-in `gemini.google.com` / `chat.deepseek.com` tabs and returns outputs (auto-pauses cleanly on login/CAPTCHA for manual verification);
+   - **WorkBuddy & Non-CLI DeepSeek Harness (Universal MCP Bridge)**: Zero-dependency pure-Python stdio MCP worker (`engine/mcp_bridge.py`) integrates with `~/.workbuddy/mcp.json` for automated task pickup & submission;
+   - Also supports **local CLIs (`Codex`, `DeepSeek Harness`, `Gemini CLI`, `Ollama`)** and **Direct OpenAI-Compatible APIs** (keys strictly in gitignored `studio/.local_secrets.json`), with 1-click **Live PONG Test**.
 2. **Live Process Monitor & Dynamic Real Model Lists**:
    - Reads OS running processes (`PID`, instance count, memory) to show which local Agents are currently active.
    - Dynamically discovers real models from `~/.codex/models_cache.json`, `gemini --list-models`, `dsh --dump-config`, `ollama /api/tags`, and remote `/v1/models` endpoints.

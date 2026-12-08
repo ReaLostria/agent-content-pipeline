@@ -101,6 +101,7 @@ class WorkflowRun:
         self.all_logs: list[str] = []
         self.traces: dict[str, list[dict]] = {}
         self.active_handoff: dict | None = None
+        self.active_bridge_task: dict | None = None
         self.active_ctx: ExecutionContext | None = None
         self.cancel_event = threading.Event()
         self.subscribers: list[queue.Queue] = []
@@ -232,6 +233,7 @@ class WorkflowRun:
             "elapsed_ms": int(((self.ended_ts or time.time()) - self.started_ts) * 1000),
             "steps": list(self.step_states.values()),
             "tokens": self.token_summary(),
+            "bridge_task": self.active_bridge_task,
             "error": self.error_message,
         }
 
@@ -404,11 +406,24 @@ class WorkflowRun:
                     self.emit({"type": "handoff", "handoff": ho})
                     self.emit({"type": "state", "snapshot": self.snapshot()})
 
+                def _on_bridge(bt: dict | None) -> None:
+                    self.active_bridge_task = bt
+                    if bt:
+                        if bt.get("state") == "paused_for_user":
+                            st["status"] = "waiting_handoff"
+                            st["detail"] = f"暂停待浏览器验证：{bt.get('pause_reason', '')}"
+                        else:
+                            st["status"] = "running"
+                            st["detail"] = bt.get("status_message") or f"桥接搬运中（{agent_id}）…"
+                    self.emit({"type": "bridge_task", "task": bt})
+                    self.emit({"type": "state", "snapshot": self.snapshot()})
+
                 ctx = ExecutionContext(
                     on_trace=lambda k, t, s: self.record_trace(sid, att, agent_id, model, k, t, s),
                     on_log=lambda txt: self.log(sid, txt),
                     cancel_event=self.cancel_event,
                     on_handoff=_on_handoff,
+                    on_bridge=_on_bridge,
                 )
                 self.active_ctx = ctx
                 reply_text, usage = execute_agent(
@@ -420,6 +435,8 @@ class WorkflowRun:
                     step_id=sid,
                     step_name=st["name"],
                     timeout=self.timeout_seconds,
+                    run_id=self.run_id,
+                    output_format=str(step.get("output_format") or "markdown"),
                 )
                 self.active_ctx = None
 
@@ -476,6 +493,7 @@ class WorkflowRun:
         finally:
             self.active_ctx = None
             self.active_handoff = None
+            self.active_bridge_task = None
             self.ended_ts = time.time()
             summary = self.token_summary()
             manifest = {

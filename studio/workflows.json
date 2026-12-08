@@ -85,6 +85,50 @@
       ]
     },
     {
+      "id": "wf_bridge_hub_auto",
+      "name": "全自动拓展中枢协作（Antigravity → Gemini Web → WorkBuddy → DeepSeek Web）",
+      "description": "零 CLI 密钥、免复制粘贴：Antigravity 官方通道 + Chrome/Edge 网页搬运 + WorkBuddy MCP 接单 + 代码核验",
+      "steps": [
+        {
+          "id": "step_1",
+          "name": "事实与冲突抽取",
+          "employee_id": "emp_fact_extractor",
+          "agent": "rule_verifier",
+          "model": "deterministic-rules",
+          "verifier_mode": "extract",
+          "output_format": "json",
+          "input_from": ["input_files"]
+        },
+        {
+          "id": "step_2",
+          "name": "主笔撰稿（Antigravity 自动）",
+          "employee_id": "emp_writer",
+          "agent": "antigravity",
+          "model": "flash",
+          "output_format": "markdown",
+          "input_from": ["input_files", "step_1"]
+        },
+        {
+          "id": "step_3",
+          "name": "爆款改写（Gemini Web 扩展）",
+          "employee_id": "emp_researcher",
+          "agent": "gemini_web",
+          "model": "自动当前模型",
+          "output_format": "markdown",
+          "input_from": ["step_1", "step_2"]
+        },
+        {
+          "id": "step_4",
+          "name": "视觉分镜（WorkBuddy MCP / DeepSeek Web）",
+          "employee_id": "emp_producer",
+          "agent": "workbuddy",
+          "model": "桌面端当前模型",
+          "output_format": "markdown",
+          "input_from": ["step_3"]
+        }
+      ]
+    },
+    {
       "id": "wf_desktop_handoff",
       "name": "桌面端混合接力（Antigravity + WorkBuddy + 代码核验）",
       "description": "直接用正在运行的桌面端 App 配合网页 Handoff 完成真实多 Agent 接力",

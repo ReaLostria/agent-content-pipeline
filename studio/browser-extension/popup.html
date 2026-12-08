@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Multi-Agent Studio Bridge</title>
+  <style>
+    :root { --bg:#f6f6f3; --card:#ffffff; --ink:#18181b; --muted:#71717a; --line:#e4e4e7; --ok:#166534; --warn:#b45309; --bad:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:14px; width:340px; font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; background:var(--bg); color:var(--ink); }
+    h1 { margin:0 0 2px; font-size:15px; font-weight:700; }
+    .sub { color:var(--muted); font-size:11.5px; margin-bottom:12px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px; margin-bottom:10px; }
+    label { display:block; font-size:11.5px; color:var(--muted); margin:6px 0 3px; font-weight:600; }
+    input[type=text], input[type=password] { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-size:12px; font-family:ui-monospace,Consolas,monospace; }
+    .chk { display:flex; align-items:center; gap:7px; margin:6px 0; font-size:12.5px; color:var(--ink); font-weight:500; cursor:pointer; }
+    .row { display:flex; gap:8px; margin-top:10px; }
+    button { flex:1; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:7px 10px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; }
+    button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+    .ok { background:#dcfce7; color:var(--ok); }
+    .bad { background:#fee2e2; color:var(--bad); }
+    .warn { background:#fef3c7; color:var(--warn); }
+    .st-row { display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px dashed var(--line); font-size:12px; }
+    .st-row:last-child { border-bottom:none; }
+    .note { font-size:11px; color:var(--muted); margin-top:6px; }
+  </style>
+</head>
+<body>
+  <h1>Studio Bridge v5.5</h1>
+  <div class="sub">Chrome &amp; Edge 通用网页自动搬运扩展（仅连本机）</div>
+
+  <div class="card">
+    <div class="st-row">
+      <span>本地中枢状态</span>
+      <span id="connPill" class="pill warn">检测中…</span>
+    </div>
+    <div class="st-row">
+      <span>Gemini Web 标签</span>
+      <span id="gwState" class="note">—</span>
+    </div>
+    <div class="st-row">
+      <span>DeepSeek Web 标签</span>
+      <span id="dwState" class="note">—</span>
+    </div>
+    <div id="errText" class="note" style="color:var(--bad)"></div>
+  </div>
+
+  <div class="card">
+    <label for="studioUrl">Studio 本地地址</label>
+    <input id="studioUrl" type="text" placeholder="http://127.0.0.1:8770" />
+
+    <label for="bridgeToken">Studio Bridge Token（在 Studio「运行监控与模型」复制）</label>
+    <input id="bridgeToken" type="password" placeholder="粘贴 32 位本地 Bridge Token" />
+
+    <label class="chk"><input id="enableGemini" type="checkbox" /> 启用 Gemini Web 自动搬运（gemini.google.com）</label>
+    <label class="chk"><input id="enableDeepSeek" type="checkbox" /> 启用 DeepSeek Web 自动搬运（chat.deepseek.com）</label>
+    <label class="chk"><input id="autoOpenTab" type="checkbox" /> 无匹配标签页时自动在后台打开</label>
+
+    <div class="row">
+      <button id="saveBtn" class="primary">保存并重连</button>
+      <button id="syncBtn">刷新状态</button>
+    </div>
+  </div>
+
+  <div class="note">安全说明：仅访问本机 127.0.0.1；若触发登录过期或人机验证，会自动暂停交由你手动完成。</div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -67,22 +67,30 @@ python studio/server.py --port 8770
 
 ---
 
-## 三、如何让本机 CLI 或直连 API 100% 跑通？
+## 三、如何全自动免复制驱动全部 Agent？（v5.5 拓展中枢 Bridge Hub）
 
-v5 不再提供假跑模式。要在工作台里 100% 全自动跑真模型，二选一即可：
+v5.5 彻底打通了「**非 CLI / 网页端 / 桌面端**」的全自动搬运能力，不再需要手动复制粘贴：
 
-### 方式 A：添加直连 API（最推荐，5 秒配置，Token 精确到个位数）
-1. 进入 **`运行监控与模型`** → **`直连 OpenAI 兼容 API`**；
-2. 填入服务商名称（如 `DeepSeek API`）、Base URL（如 `https://api.deepseek.com/v1`）、API Key；
-3. 点击 **拉取模型** → 保存 → 点 **真机测 PONG** 确认绿灯即可。
+### 1. Antigravity（官方全自动通道 · 精确 Token）
+- 在 Antigravity 内启动 `python studio/server.py --port 8770` 时，自动直连官方本地 `ConversationService`，支持 100% 全自动发问、获取原生思考流与**精确 Token（`exact`）**；
+- 若在外部独立终端启动，可安装官方 SDK `pip install google-antigravity` 启用全自动模式。
 
-### 方式 B：给本机已安装的 CLI 完成一次登录或配 Key
-- **Codex CLI**：终端运行 `codex login`，或设置环境变量 `OPENAI_API_KEY`；
-- **DeepSeek Harness (`dsh`)**：在 DeepSeek Harness 桌面端填入 Key，或设置环境变量 `DEEPSEEK_API_KEY`；
-- **Gemini CLI**：终端运行 `gemini` 完成 Google 授权，或设置环境变量 `GEMINI_API_KEY`；
-- **Ollama**：运行 `ollama pull qwen2.5:7b` 等本地免费模型后刷新探测。
+### 2. Gemini Web & DeepSeek Web（Chrome / Edge 通用扩展自动搬运）
+零打包 Manifest V3 扩展位于 **`studio/browser-extension/`**，同时兼容 **Google Chrome** 与 **Microsoft Edge**：
+1. 打开 `chrome://extensions`（或 `edge://extensions`），打开右上角 **「开发者模式」**；
+2. 点击 **「加载已解压的扩展程序」**，选择 `studio/browser-extension` 目录；
+3. 在 Studio **「运行监控与模型」** → **「自动化拓展中枢」** 一键复制本地 **Bridge Token**，粘贴到扩展弹窗保存；
+4. 保持你已登录的 `https://gemini.google.com` 或 `https://chat.deepseek.com` 标签页开启，Studio 即可自动发送输入并抓回完整输出（遇到登录过期或人机验证时自动暂停，等你手动完成后点「继续执行」）。
 
-> **桌面端 GUI（Antigravity / WorkBuddy）**：无公开 Headless API，因此在 Studio 中以**实时进程监控 + 网页内 Handoff 交接**方式协作，不搞鼠标键盘劫持，Token 消耗如实标注为 `estimated`。
+### 3. WorkBuddy & DeepSeek Harness 非 CLI（官方 MCP 接单桥接）
+零依赖纯 Python MCP 服务端位于 **`engine/mcp_bridge.py`**：
+1. 在 Studio **「运行监控与模型」** 一键复制 **WorkBuddy MCP** 配置并写入 `~/.workbuddy/mcp.json`（DeepSeek Harness 同理）；
+2. 重启桌面端后，新开一个对话并粘贴 Studio 提供的 **「一句话接单指令」**；
+3. Studio 派发给 `workbuddy` / `dsh_bridge` 的步骤将自动被桌面端领单执行并回传给下一步，全程零复制粘贴（离线时自动降级为网页内 Handoff）。
+
+### 4. CLI 与直连 OpenAI 兼容 API（可选）
+- **直连 API**：在「运行监控与模型」填入 Base URL 与 API Key，拉取 `/models` 后可精确计费；
+- **本机 CLI**：`codex login` / `DEEPSEEK_API_KEY` / `gemini` / `ollama pull <model>`。
 
 ---
 

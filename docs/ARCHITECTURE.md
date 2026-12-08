@@ -11,12 +11,15 @@ v5 彻底移除了历史版本的 PowerShell 四阶段脚本与模拟/替身模�
 ```
 repo/
 ├── engine/
+│   ├── bridge_hub.py        # 自动化中枢任务队列、长轮询派单、暂停恢复与本地 Bridge Token 鉴权
+│   ├── mcp_bridge.py        # 零依赖纯 Python MCP 接单服务（stdio JSON-RPC 2.0，供 WorkBuddy / DSH 非 CLI 使用）
 │   ├── runtime_probe.py     # 运行中进程扫描 + 动态真实模型发现 + 本地密钥读写
-│   ├── providers.py         # 统一真机执行器（Codex/DSH/Gemini/Ollama/直连API/桌面Handoff）+ 真机 PONG 探测
+│   ├── providers.py         # 统一真机执行器（Antigravity 官方通道 / Bridge Hub / CLI / Ollama / 直连 API）+ 真机 PONG
 │   ├── verifier.py          # 确定性事实抽取（F1..FN + 冲突检测）+ 7类合规核验
 │   └── workflow_engine.py   # 自由 N 步编排引擎、回跳重试、SSE 推流、Token 账单与 acp.run/5 落盘
 ├── studio/
-│   ├── server.py            # HTTP + SSE 本地服务端（acp-studio/5.0）
+│   ├── browser-extension/   # Chrome & Edge 通用 Manifest V3 扩展（Gemini Web & DeepSeek Web 自动搬运）
+│   ├── server.py            # HTTP + SSE + /api/bridge/* 本地服务端（acp-studio/5.5）
 │   ├── index.html           # 零构建单页可视化工作台（浅色/深色双主题）
 │   ├── employees.json       # 可自定义 AI 员工池
 │   ├── workflows.json       # 可自定义 N 步工作流模板

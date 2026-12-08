@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import glob
+import importlib.util
 import io
 import json
 import os
@@ -374,6 +375,13 @@ def fetch_openai_compat_models(base_url: str, api_key: str) -> list[dict]:
 # 3. 统一汇总快照（GET /api/runtime）
 # ---------------------------------------------------------------------------
 
+def _has_module(name: str) -> bool:
+    try:
+        return bool(importlib.util.find_spec(name))
+    except Exception:
+        return False
+
+
 def get_runtime_snapshot(force_refresh: bool = False) -> dict:
     """返回：正在运行的进程 + 所有可用 Agent 通道（CLI + Ollama + Direct API + 桌面 Handoff）+ 真实模型名单。"""
     running = scan_running_processes()
@@ -406,7 +414,201 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
         None,
     )
 
+    # 合并 Bridge Hub 实时在线状态（Chrome/Edge 扩展 & MCP 接单员）
+    try:
+        from bridge_hub import BRIDGE_HUB
+    except ImportError:
+        from engine.bridge_hub import BRIDGE_HUB
+
+    agy_ls_addr = (os.environ.get("ANTIGRAVITY_LS_ADDRESS") or "").strip()
+    agy_csrf = (os.environ.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip()
+    agy_service_ready = bool(agy_ls_addr and agy_csrf)
+    agy_sdk_ready = _has_module("google.antigravity")
+    agy_mcp_client = BRIDGE_HUB.get_client("antigravity")
+    agy_mcp_online = bool(agy_mcp_client and agy_mcp_client.get("online"))
+
+    if agy_service_ready:
+        agy_name = "Antigravity（官方本地自动通道）"
+        agy_kind = "antigravity_auto"
+        agy_auto = True
+        agy_auth = True
+        agy_hint = f"已直连官方 ConversationService（{agy_ls_addr}），支持 100% 全自动发问、读取思考流与精确 Token"
+        agy_models = [
+            {"id": "flash", "label": "flash（快速均衡 · 推荐）", "source": "antigravity-service"},
+            {"id": "pro", "label": "pro（深度推理）", "source": "antigravity-service"},
+            {"id": "flash_lite", "label": "flash_lite（极速轻量）", "source": "antigravity-service"},
+        ]
+        agy_default = "flash"
+        agy_tok_src = "exact"
+    elif agy_sdk_ready:
+        agy_name = "Antigravity（官方 Python SDK）"
+        agy_kind = "antigravity_sdk"
+        agy_auto = True
+        agy_auth = True
+        agy_hint = "已检测到 google-antigravity SDK，可 100% 全自动流式调用"
+        agy_models = [{"id": "default", "label": "SDK 默认模型", "source": "antigravity-sdk"}]
+        agy_default = "default"
+        agy_tok_src = "estimated"
+    elif agy_mcp_online:
+        agy_name = "Antigravity（MCP 自动接单中）"
+        agy_kind = "mcp_bridge"
+        agy_auto = True
+        agy_auth = True
+        agy_hint = f"MCP 接单员在线：{agy_mcp_client.get('status_note', '就绪')}"
+        agy_models = [{"id": "桌面端当前模型", "label": "Antigravity 当前会话模型", "source": "mcp-bridge"}]
+        agy_default = "桌面端当前模型"
+        agy_tok_src = "estimated"
+    else:
+        agy_name = "Antigravity（桌面交接 / 可升自动）"
+        agy_kind = "handoff"
+        agy_auto = False
+        agy_auth = os.path.isfile(agy_gui)
+        agy_hint = "从 Antigravity 内启动 Studio 或安装 `pip install google-antigravity` 即可升为全自动；当前可用网页内 Handoff"
+        agy_models = [{"id": "桌面端当前模型", "label": "桌面端当前模型（手动交接）", "source": "desktop-handoff"}]
+        agy_default = "桌面端当前模型"
+        agy_tok_src = "estimated"
+
+    codebuddy_bin = shutil.which("codebuddy")
+    wb_mcp_client = BRIDGE_HUB.get_client("workbuddy")
+    wb_mcp_online = bool(wb_mcp_client and wb_mcp_client.get("online"))
+    if codebuddy_bin:
+        wb_name = "WorkBuddy / CodeBuddy CLI（全自动）"
+        wb_kind = "cli"
+        wb_auto = True
+        wb_auth = True
+        wb_hint = f"已检测到官方 CLI：{codebuddy_bin}，支持 `-p` 无人值守自动调用"
+    elif wb_mcp_online:
+        wb_name = "WorkBuddy AI（MCP 自动接单中）"
+        wb_kind = "mcp_bridge"
+        wb_auto = True
+        wb_auth = True
+        wb_hint = f"MCP 接单员已在线（{wb_mcp_client.get('status_note', '就绪')}），免复制全自动搬运"
+    else:
+        wb_name = "WorkBuddy AI（MCP 接单 / 桌面交接）"
+        wb_kind = "mcp_bridge"
+        wb_auto = False
+        wb_auth = bool(wb_gui)
+        wb_hint = "在 WorkBuddy 配置 studio-mcp-bridge 后即可全自动接单（未连 MCP 时自动降级为网页内 Handoff）"
+
+    gw_client = BRIDGE_HUB.get_client("gemini_web")
+    gw_online = bool(gw_client and gw_client.get("online"))
+    gw_detected = (gw_client.get("detected_models") or []) if gw_client else []
+    gw_base_models = ["自动当前模型", "Gemini Flash", "Gemini Pro", "Thinking"]
+    gw_models = [
+        {"id": m, "label": f"{m}（网页实时检测）" if m in gw_detected else m, "source": "web-bridge"}
+        for m in dict.fromkeys([*gw_detected, *gw_base_models])
+    ]
+
+    dw_client = BRIDGE_HUB.get_client("deepseek_web")
+    dw_online = bool(dw_client and dw_client.get("online"))
+    dw_detected = (dw_client.get("detected_models") or []) if dw_client else []
+    dw_base_models = ["DeepSeek-V3（默认）", "DeepSeek-R1（深度思考）"]
+    dw_models = [
+        {"id": m, "label": f"{m}（网页实时检测）" if m in dw_detected else m, "source": "web-bridge"}
+        for m in dict.fromkeys([*dw_detected, *dw_base_models])
+    ]
+
+    dsh_mcp_client = BRIDGE_HUB.get_client("dsh_bridge")
+    dsh_mcp_online = bool(dsh_mcp_client and dsh_mcp_client.get("online"))
+
     agents: list[dict] = [
+        {
+            "id": "antigravity",
+            "name": agy_name,
+            "kind": agy_kind,
+            "installed": os.path.isfile(agy_gui) or agy_service_ready or agy_sdk_ready,
+            "running": bool(running_by_agent.get("antigravity")) or agy_service_ready or agy_mcp_online,
+            "processes": running_by_agent.get("antigravity", []),
+            "auto": agy_auto,
+            "auth_ready": agy_auth,
+            "auth_hint": agy_hint,
+            "path": agy_gui if os.path.isfile(agy_gui) else None,
+            "default_model": agy_default,
+            "models": agy_models,
+            "token_source": agy_tok_src,
+            "bridge_online": agy_service_ready or agy_sdk_ready or agy_mcp_online,
+        },
+        {
+            "id": "gemini_web",
+            "name": "Gemini Web（Chrome / Edge 扩展自动搬运）",
+            "kind": "web_bridge",
+            "installed": True,
+            "running": gw_online,
+            "processes": running_by_agent.get("gemini", []),
+            "auto": gw_online,
+            "auth_ready": gw_online,
+            "auth_hint": (
+                f"已连接 {gw_client.get('browser') or 'Chrome/Edge'} 扩展 · {gw_client.get('status_note', '标签页就绪')}"
+                if gw_online
+                else "请加载 studio/browser-extension 扩展并在 Chrome 或 Edge 打开已登录的 gemini.google.com"
+            ),
+            "path": None,
+            "default_model": gw_models[0]["id"],
+            "models": gw_models,
+            "token_source": "estimated",
+            "bridge_online": gw_online,
+        },
+        {
+            "id": "deepseek_web",
+            "name": "DeepSeek Web（Chrome / Edge 扩展自动搬运）",
+            "kind": "web_bridge",
+            "installed": True,
+            "running": dw_online,
+            "processes": running_by_agent.get("dsh", []),
+            "auto": dw_online,
+            "auth_ready": dw_online,
+            "auth_hint": (
+                f"已连接 {dw_client.get('browser') or 'Chrome/Edge'} 扩展 · {dw_client.get('status_note', '标签页就绪')}"
+                if dw_online
+                else "非 CLI 选项：加载同一浏览器扩展并在 Chrome 或 Edge 打开已登录的 chat.deepseek.com"
+            ),
+            "path": None,
+            "default_model": dw_models[0]["id"],
+            "models": dw_models,
+            "token_source": "estimated",
+            "bridge_online": dw_online,
+        },
+        {
+            "id": "workbuddy",
+            "name": wb_name,
+            "kind": wb_kind,
+            "installed": bool(wb_gui or codebuddy_bin),
+            "running": bool(running_by_agent.get("workbuddy")) or wb_mcp_online,
+            "processes": running_by_agent.get("workbuddy", []),
+            "auto": wb_auto,
+            "auth_ready": wb_auth,
+            "auth_hint": wb_hint,
+            "path": codebuddy_bin or wb_gui,
+            "default_model": "桌面端当前模型",
+            "models": [{"id": "桌面端当前模型", "label": "WorkBuddy 当前模型", "source": "mcp-bridge" if wb_mcp_online else "desktop-handoff"}],
+            "token_source": "estimated",
+            "bridge_online": wb_mcp_online or bool(codebuddy_bin),
+        },
+        {
+            "id": "dsh_bridge",
+            "name": "DeepSeek Harness（非 CLI · MCP 接单 / 交接）",
+            "kind": "mcp_bridge",
+            "installed": bool(dsh_bin or running_by_agent.get("dsh")),
+            "running": bool(running_by_agent.get("dsh")) or dsh_mcp_online,
+            "processes": running_by_agent.get("dsh", []),
+            "auto": dsh_mcp_online,
+            "auth_ready": dsh_mcp_online or bool(running_by_agent.get("dsh")),
+            "auth_hint": (
+                f"MCP 接单员已在线（{dsh_mcp_client.get('status_note', '就绪')}），免复制全自动搬运"
+                if dsh_mcp_online
+                else "非 CLI 桌面端桥接：接入 studio-mcp-bridge 后免复制自动执行（离线时自动降级为网页内 Handoff）"
+            ),
+            "path": dsh_bin,
+            "default_model": "桌面端当前模型",
+            "models": [
+                {"id": "桌面端当前模型", "label": "DSH 桌面端当前模型", "source": "mcp-bridge"},
+                {"id": "deepseek-flash", "label": "deepseek-flash", "source": "dsh-config"},
+                {"id": "deepseek-chat", "label": "deepseek-chat", "source": "dsh-config"},
+                {"id": "deepseek-reasoner", "label": "deepseek-reasoner", "source": "dsh-config"},
+            ],
+            "token_source": "estimated",
+            "bridge_online": dsh_mcp_online,
+        },
         {
             "id": "codex",
             "name": "OpenAI Codex CLI",
@@ -424,7 +626,7 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
         },
         {
             "id": "dsh",
-            "name": "DeepSeek Harness (dsh)",
+            "name": "DeepSeek Harness CLI (dsh)",
             "kind": "cli",
             "installed": bool(dsh_bin),
             "running": bool(running_by_agent.get("dsh")),
@@ -439,7 +641,7 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
         },
         {
             "id": "gemini",
-            "name": "Google Gemini CLI",
+            "name": "Google Gemini CLI（可选）",
             "kind": "cli",
             "installed": bool(gemini_cli),
             "running": bool(running_by_agent.get("gemini")),
@@ -466,36 +668,6 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
             "default_model": ollama_models[0]["id"] if ollama_models else "",
             "models": ollama_models,
             "token_source": "exact",
-        },
-        {
-            "id": "antigravity",
-            "name": "Antigravity（桌面端交接）",
-            "kind": "handoff",
-            "installed": os.path.isfile(agy_gui),
-            "running": bool(running_by_agent.get("antigravity")),
-            "processes": running_by_agent.get("antigravity", []),
-            "auto": False,
-            "auth_ready": os.path.isfile(agy_gui),
-            "auth_hint": "桌面 GUI 无公开无头 API：实时监控运行状态，通过网页内交互式 Handoff 协同（Token 按字符估算）",
-            "path": agy_gui if os.path.isfile(agy_gui) else None,
-            "default_model": "桌面端当前模型",
-            "models": [{"id": "桌面端当前模型", "label": "桌面端当前所选模型（手动记录）", "source": "desktop-handoff"}],
-            "token_source": "estimated",
-        },
-        {
-            "id": "workbuddy",
-            "name": "WorkBuddy AI（桌面端交接）",
-            "kind": "handoff",
-            "installed": bool(wb_gui),
-            "running": bool(running_by_agent.get("workbuddy")),
-            "processes": running_by_agent.get("workbuddy", []),
-            "auto": False,
-            "auth_ready": bool(wb_gui),
-            "auth_hint": "桌面 GUI 无公开无头 API：实时监控运行状态，通过网页内交互式 Handoff 协同（Token 按字符估算）",
-            "path": wb_gui,
-            "default_model": "桌面端当前模型",
-            "models": [{"id": "桌面端当前模型", "label": "桌面端当前所选模型（手动记录）", "source": "desktop-handoff"}],
-            "token_source": "estimated",
         },
     ]
 
@@ -549,4 +721,5 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
         "running_processes": running,
         "agents": agents,
         "pricing": secrets.get("pricing") or {},
+        "bridge": BRIDGE_HUB.status_snapshot(include_token=False),
     }

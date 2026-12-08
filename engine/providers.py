@@ -14,9 +14,12 @@
 """
 from __future__ import annotations
 
+import asyncio
+import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -26,6 +29,11 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
+try:
+    from bridge_hub import BRIDGE_HUB
+except ImportError:
+    from engine.bridge_hub import BRIDGE_HUB
+
 from runtime_probe import (
     REPO,
     _find_codex_binary,
@@ -34,6 +42,13 @@ from runtime_probe import (
     list_ollama_models,
     load_local_secrets,
 )
+
+
+def _has_module(name: str) -> bool:
+    try:
+        return bool(importlib.util.find_spec(name))
+    except Exception:
+        return False
 
 
 def estimate_tokens(text: str) -> int:
@@ -113,12 +128,15 @@ class ExecutionContext:
         on_log: Callable[[str], None],
         cancel_event: threading.Event,
         on_handoff: Callable[[dict | None], None] | None = None,
+        on_bridge: Callable[[dict | None], None] | None = None,
     ):
         self.on_trace = on_trace
         self.on_log = on_log
         self.cancel_event = cancel_event
         self.on_handoff = on_handoff
+        self.on_bridge = on_bridge
         self.active_proc: subprocess.Popen | None = None
+        self.active_bridge_task_id: str = ""
         self.handoff_event = threading.Event()
         self.handoff_reply: str | None = None
 
@@ -135,6 +153,8 @@ class ExecutionContext:
                     p.kill()
                 except Exception:
                     pass
+        if self.active_bridge_task_id:
+            BRIDGE_HUB.cancel_task(self.active_bridge_task_id, "任务已被用户中止")
         self.handoff_event.set()
 
 
@@ -544,7 +564,286 @@ def run_openai_api(api_id: str, model: str, system_prompt: str, user_prompt: str
 
 
 # ---------------------------------------------------------------------------
-# 6. 桌面端交互式 Handoff（Antigravity / WorkBuddy）
+# 6. Antigravity 官方全自动通道（ConversationService + Python SDK）
+# ---------------------------------------------------------------------------
+
+def _antigravity_service_call(method: str, payload: dict, timeout: int = 30) -> dict:
+    addr = (os.environ.get("ANTIGRAVITY_LS_ADDRESS") or "").strip()
+    csrf = (os.environ.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip()
+    if not addr or not csrf:
+        raise RuntimeError("未检测到 ANTIGRAVITY_LS_ADDRESS / ANTIGRAVITY_CSRF_TOKEN 环境变量")
+    url = f"http://{addr}/product.v1.ConversationService/{method}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Connect-Protocol-Version": "1",
+            "x-antigravity-csrf-token": csrf,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", "replace")[:400]
+        raise RuntimeError(f"Antigravity ConversationService HTTP {exc.code}：{body}") from exc
+
+
+def _read_antigravity_transcript(conv_id: str) -> tuple[str, list[str], dict]:
+    app_data = (os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or "").strip()
+    if not app_data:
+        app_data = str(Path.home() / ".gemini" / "antigravity")
+    logs_dir = Path(app_data) / "brain" / conv_id / ".system_generated" / "logs"
+    full_path = logs_dir / "transcript_full.jsonl"
+    compact_path = logs_dir / "transcript.jsonl"
+    target = full_path if full_path.is_file() else compact_path
+    if not target.is_file():
+        return "", [], make_usage(0, 0, 0, "estimated")
+
+    in_tok = out_tok = cached_tok = 0
+    got_exact = False
+    thoughts: list[str] = []
+    final_content = ""
+    for line in target.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except Exception:
+            continue
+        if obj.get("type") == "PLANNER_RESPONSE":
+            it = int(obj.get("input_tokens") or 0)
+            ot = int(obj.get("output_tokens") or 0)
+            ct = int(obj.get("cache_read_tokens") or 0)
+            if it or ot or ct:
+                in_tok += it
+                out_tok += ot
+                cached_tok += ct
+                got_exact = True
+            th = str(obj.get("thinking") or "").strip()
+            if th:
+                thoughts.append(th)
+            c = str(obj.get("content") or "").strip()
+            if c:
+                final_content = c
+    usage = make_usage(in_tok, out_tok, cached_tok, "exact" if got_exact else "estimated")
+    return final_content, thoughts, usage
+
+
+def run_antigravity_service(
+    model: str, step_name: str, system_prompt: str, user_prompt: str,
+    ctx: ExecutionContext, timeout: int = 300, archive_after: bool = False,
+) -> tuple[str, dict]:
+    combined, _ = _compose_messages(system_prompt, user_prompt)
+    model_alias = model if model in ("flash", "pro", "flash_lite") else "flash"
+    payload: dict = {
+        "title": f"[Studio] {step_name or 'Task'}",
+        "model": model_alias,
+        "tags": ["acp-studio"],
+        "prompt": [{"text": combined}],
+    }
+    proj_id = (os.environ.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
+    if proj_id:
+        payload["projectId"] = proj_id
+
+    ctx.on_trace("read", f"通过 Antigravity 官方 ConversationService 创建会话（model={model_alias}，输入 {len(combined)} 字符）", "adapter")
+    created = _antigravity_service_call("CreateConversation", payload, timeout=30)
+    conv = created.get("conversation") or {}
+    conv_id = str(conv.get("id") or "").strip()
+    if not conv_id:
+        raise RuntimeError(f"ConversationService 未返回会话 ID：{json.dumps(created, ensure_ascii=False)[:300]}")
+    ctx.on_trace("plan", f"Antigravity 会话已启动：{conv_id}", "provider-event")
+
+    deadline = time.time() + timeout
+    saw_running = False
+    while time.time() < deadline:
+        if ctx.cancel_event.is_set():
+            raise InterruptedError("任务已被用户中止")
+        time.sleep(1.0)
+        st_resp = _antigravity_service_call("GetConversation", {"conversationId": conv_id}, timeout=20)
+        st_obj = (st_resp.get("conversation") or st_resp).get("state") or {}
+        run_state = str(st_obj.get("runState") or "")
+        if run_state == "RUN_STATE_RUNNING":
+            saw_running = True
+        elif run_state == "RUN_STATE_IDLE":
+            # 等待 transcript 文件落盘
+            content, thoughts, usage = _read_antigravity_transcript(conv_id)
+            if content or saw_running:
+                if not content:
+                    time.sleep(0.8)
+                    content, thoughts, usage = _read_antigravity_transcript(conv_id)
+                if thoughts:
+                    ctx.on_trace("thinking", "\n\n".join(thoughts)[:4000], "provider-thinking")
+                if usage["source"] != "exact":
+                    usage = make_usage(estimate_tokens(combined), estimate_tokens(content), 0, "estimated")
+                ctx.on_trace("plan", f"Token 统计：输入 {usage['input_tokens']}（缓存 {usage['cached_tokens']}）/ 输出 {usage['output_tokens']} [{usage['source']}]", "provider-event")
+                ctx.on_trace("output", f"收到 Antigravity 答复（{len(content)} 字符）", "provider-event")
+                if archive_after:
+                    try:
+                        _antigravity_service_call("UpdateConversation", {"conversationId": conv_id, "annotations": {"archived": True}}, timeout=10)
+                    except Exception:
+                        pass
+                return content, usage
+
+    raise TimeoutError(f"Antigravity 会话 {conv_id} 执行超时（>{timeout}s）")
+
+
+def run_antigravity_sdk(
+    model: str, system_prompt: str, user_prompt: str, ctx: ExecutionContext, timeout: int = 300,
+) -> tuple[str, dict]:
+    from google.antigravity import Agent, LocalAgentConfig  # type: ignore
+
+    combined, _ = _compose_messages(system_prompt, user_prompt)
+    ctx.on_trace("read", f"通过 google-antigravity SDK 发起对话（输入 {len(combined)} 字符）", "adapter")
+
+    async def _run() -> tuple[str, str]:
+        cfg = LocalAgentConfig(system_instructions=system_prompt or "")
+        parts: list[str] = []
+        thoughts: list[str] = []
+        async with Agent(cfg) as agent:
+            resp = await agent.chat(user_prompt)
+            async for tok in resp:
+                if ctx.cancel_event.is_set():
+                    raise InterruptedError("任务已被用户中止")
+                parts.append(str(tok))
+            if hasattr(resp, "thoughts"):
+                try:
+                    async for th in resp.thoughts:
+                        thoughts.append(str(th))
+                except Exception:
+                    pass
+        return "".join(parts), "".join(thoughts)
+
+    text, thought = asyncio.run(asyncio.wait_for(_run(), timeout=timeout))
+    if thought.strip():
+        ctx.on_trace("thinking", thought.strip()[:4000], "provider-thinking")
+    usage = make_usage(estimate_tokens(combined), estimate_tokens(text), 0, "estimated")
+    ctx.on_trace("output", f"收到 Antigravity SDK 答复（{len(text)} 字符）", "provider-event")
+    return text, usage
+
+
+# ---------------------------------------------------------------------------
+# 7. WorkBuddy / CodeBuddy CLI（若已安装官方 CLI）
+# ---------------------------------------------------------------------------
+
+def run_codebuddy_cli(model: str, system_prompt: str, user_prompt: str, ctx: ExecutionContext, timeout: int = 300) -> tuple[str, dict]:
+    binary = shutil.which("codebuddy")
+    if not binary:
+        raise RuntimeError("未检测到 codebuddy CLI")
+    combined, _ = _compose_messages(system_prompt, user_prompt)
+    cmd = [binary, "-p", combined]
+    ctx.on_trace("read", f"调用 CodeBuddy / WorkBuddy CLI（输入 {len(combined)} 字符）", "adapter")
+    proc = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8", errors="replace", cwd=str(REPO),
+    )
+    ctx.active_proc = proc
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        ctx.kill_active()
+        raise TimeoutError(f"CodeBuddy CLI 超时（>{timeout}s）")
+    ctx.active_proc = None
+    if proc.returncode != 0:
+        raise RuntimeError(f"CodeBuddy CLI 退出码 {proc.returncode}：{(err or out)[-400:]}")
+    text = (out or "").strip()
+    usage = make_usage(estimate_tokens(combined), estimate_tokens(text), 0, "estimated")
+    ctx.on_trace("output", f"收到 CodeBuddy 答复（{len(text)} 字符）", "provider-event")
+    return text, usage
+
+
+# ---------------------------------------------------------------------------
+# 8. Bridge Hub 全自动搬运通道（Chrome/Edge 扩展 & 通用 MCP 接单员）
+# ---------------------------------------------------------------------------
+
+def run_bridge_agent(
+    agent_id: str, model: str, run_id: str, step_id: str, step_name: str,
+    system_prompt: str, user_prompt: str, ctx: ExecutionContext,
+    output_format: str = "markdown", timeout: int = 300,
+) -> tuple[str, dict]:
+    combined, _ = _compose_messages(system_prompt, user_prompt)
+    if not BRIDGE_HUB.is_agent_online(agent_id):
+        hint_map = {
+            "gemini_web": "未检测到在线的 Gemini Web 浏览器扩展。请在 Chrome 或 Edge 加载 studio/browser-extension 并打开已登录的 https://gemini.google.com",
+            "deepseek_web": "未检测到在线的 DeepSeek Web 浏览器扩展。请在 Chrome 或 Edge 加载 studio/browser-extension 并打开已登录的 https://chat.deepseek.com",
+            "workbuddy": "未检测到在线的 WorkBuddy MCP 接单员。请先配置 studio-mcp-bridge 或使用桌面交接模式",
+            "dsh_bridge": "未检测到在线的 DeepSeek Harness MCP 接单员。请先配置 studio-mcp-bridge",
+        }
+        raise RuntimeError(hint_map.get(agent_id, f"未检测到在线的 {agent_id} 桥接客户端"))
+
+    def _on_update(snap: dict) -> None:
+        if ctx.on_bridge:
+            ctx.on_bridge(snap)
+        if snap.get("state") == "paused_for_user":
+            ctx.on_trace("risk", f"桥接暂停等待人工确认：{snap.get('pause_reason')}", "adapter")
+
+    task = BRIDGE_HUB.enqueue_task(
+        run_id=run_id or "probe",
+        step_id=step_id or "step",
+        step_name=step_name or agent_id,
+        agent_id=agent_id,
+        model=model or "",
+        system_prompt=system_prompt,
+        prompt=user_prompt,
+        output_format=output_format,
+        on_update=_on_update,
+    )
+    ctx.active_bridge_task_id = task.task_id
+    ctx.on_trace("read", f"已向 Bridge Hub 派发任务 {task.task_id} → {agent_id}（输入 {len(combined)} 字符）", "adapter")
+    if ctx.on_bridge:
+        ctx.on_bridge(task.to_public_dict())
+
+    deadline = time.time() + timeout
+    while True:
+        if ctx.cancel_event.is_set():
+            BRIDGE_HUB.cancel_task(task.task_id, "任务已被用户中止")
+            ctx.active_bridge_task_id = ""
+            if ctx.on_bridge:
+                ctx.on_bridge(None)
+            raise InterruptedError("任务已被用户中止")
+        if task.done_event.wait(timeout=0.35):
+            break
+        # 若正在等待用户在浏览器手动过验证，暂停超时倒计时
+        if task.state == "paused_for_user":
+            deadline = max(deadline, time.time() + 60)
+            continue
+        if time.time() > deadline:
+            BRIDGE_HUB.cancel_task(task.task_id, f"等待 {agent_id} 自动回传超时（>{timeout}s）")
+            ctx.active_bridge_task_id = ""
+            if ctx.on_bridge:
+                ctx.on_bridge(None)
+            raise TimeoutError(f"等待 {agent_id} 桥接回传超时（>{timeout}s）")
+
+    ctx.active_bridge_task_id = ""
+    if ctx.on_bridge:
+        ctx.on_bridge(None)
+
+    if task.state == "cancelled":
+        raise InterruptedError(task.error or "任务已取消")
+    if task.state == "failed":
+        raise RuntimeError(f"{agent_id} 桥接执行失败：{task.error}")
+
+    if task.thinking_text.strip():
+        ctx.on_trace("thinking", task.thinking_text.strip()[:4000], "provider-thinking")
+
+    reply = task.result_text
+    if isinstance(task.usage, dict) and (task.usage.get("input_tokens") or task.usage.get("output_tokens")):
+        usage = make_usage(
+            task.usage.get("input_tokens", 0),
+            task.usage.get("output_tokens", 0),
+            task.usage.get("cached_tokens", 0),
+            str(task.usage.get("source") or "exact"),
+        )
+    else:
+        usage = make_usage(estimate_tokens(combined), estimate_tokens(reply), 0, "estimated")
+    ctx.on_trace("output", f"已自动接收 {agent_id} 回传（{len(reply)} 字符 · Token={usage['total_tokens']} [{usage['source']}]）", "provider-event")
+    return reply, usage
+
+
+# ---------------------------------------------------------------------------
+# 9. 桌面端交互式 Handoff（兜底）
 # ---------------------------------------------------------------------------
 
 def run_handoff(
@@ -604,6 +903,9 @@ def execute_agent(
     step_id: str = "",
     step_name: str = "",
     timeout: int = 300,
+    run_id: str = "",
+    output_format: str = "markdown",
+    archive_after: bool = False,
 ) -> tuple[str, dict]:
     if agent_id == "codex":
         return run_codex(model, system_prompt, user_prompt, ctx, timeout)
@@ -615,25 +917,63 @@ def execute_agent(
         return run_ollama(model, system_prompt, user_prompt, ctx, timeout)
     if agent_id.startswith("api:"):
         return run_openai_api(agent_id.split(":", 1)[1], model, system_prompt, user_prompt, ctx, timeout)
-    if agent_id in ("antigravity", "workbuddy", "handoff"):
+    if agent_id in ("gemini_web", "deepseek_web"):
+        return run_bridge_agent(agent_id, model, run_id, step_id, step_name, system_prompt, user_prompt, ctx, output_format, timeout)
+    if agent_id == "antigravity":
+        if (os.environ.get("ANTIGRAVITY_LS_ADDRESS") or "").strip() and (os.environ.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip():
+            return run_antigravity_service(model, step_name, system_prompt, user_prompt, ctx, timeout, archive_after=archive_after)
+        if _has_module("google.antigravity"):
+            return run_antigravity_sdk(model, system_prompt, user_prompt, ctx, timeout)
+        if BRIDGE_HUB.is_agent_online("antigravity"):
+            return run_bridge_agent("antigravity", model, run_id, step_id, step_name, system_prompt, user_prompt, ctx, output_format, timeout)
+        return run_handoff(agent_id, model, step_id, step_name, system_prompt, user_prompt, ctx, max(timeout, 600))
+    if agent_id == "workbuddy":
+        if shutil.which("codebuddy"):
+            return run_codebuddy_cli(model, system_prompt, user_prompt, ctx, timeout)
+        if BRIDGE_HUB.is_agent_online("workbuddy"):
+            return run_bridge_agent("workbuddy", model, run_id, step_id, step_name, system_prompt, user_prompt, ctx, output_format, timeout)
+        return run_handoff(agent_id, model, step_id, step_name, system_prompt, user_prompt, ctx, max(timeout, 600))
+    if agent_id == "dsh_bridge":
+        if BRIDGE_HUB.is_agent_online("dsh_bridge"):
+            return run_bridge_agent("dsh_bridge", model, run_id, step_id, step_name, system_prompt, user_prompt, ctx, output_format, timeout)
+        return run_handoff("dsh_bridge", model, step_id, step_name, system_prompt, user_prompt, ctx, max(timeout, 600))
+    if agent_id == "handoff":
         return run_handoff(agent_id, model, step_id, step_name, system_prompt, user_prompt, ctx, max(timeout, 600))
     raise ValueError(f"未知的 Agent 通道：{agent_id}")
 
 
 def test_agent_live(agent_id: str, model: str = "") -> dict:
-    """真正发一条极短 PONG 测试，验证本机 Agent 确实可以跑通并返回 Token。"""
-    if agent_id in ("antigravity", "workbuddy"):
-        return {
-            "ok": True,
-            "agent": agent_id,
-            "message": "桌面端采用网页内交互式 Handoff（无需 API 鉴权，运行到该步时手动复制/粘贴即可）",
-            "tokens": make_usage(0, 0, 0, "none"),
-        }
+    """真正发一条极短 PONG 测试，验证本机 Agent / 自动化桥接确实可以跑通并返回 Token。"""
     if agent_id == "rule_verifier":
         return {
             "ok": True,
             "agent": agent_id,
             "message": "确定性代码规则引擎就绪（零 Token，本地毫秒级运行）",
+            "tokens": make_usage(0, 0, 0, "none"),
+        }
+    if agent_id == "workbuddy" and not shutil.which("codebuddy") and not BRIDGE_HUB.is_agent_online("workbuddy"):
+        return {
+            "ok": False,
+            "agent": agent_id,
+            "message": "WorkBuddy MCP 接单员尚未上线：请在 WorkBuddy 配置 studio-mcp-bridge 并说「启动 Studio 接单」；离线时仍可走网页内 Handoff",
+            "tokens": make_usage(0, 0, 0, "none"),
+        }
+    if agent_id == "dsh_bridge" and not BRIDGE_HUB.is_agent_online("dsh_bridge"):
+        return {
+            "ok": False,
+            "agent": agent_id,
+            "message": "DeepSeek Harness MCP 接单员尚未上线：请接入 studio-mcp-bridge，或改用 DeepSeek Web 浏览器扩展通道",
+            "tokens": make_usage(0, 0, 0, "none"),
+        }
+    if agent_id == "antigravity" and not (
+        ((os.environ.get("ANTIGRAVITY_LS_ADDRESS") or "").strip() and (os.environ.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip())
+        or _has_module("google.antigravity")
+        or BRIDGE_HUB.is_agent_online("antigravity")
+    ):
+        return {
+            "ok": False,
+            "agent": agent_id,
+            "message": "未检测到 Antigravity 官方自动通道（需在 Antigravity 内启动 Studio 或安装 google-antigravity SDK）；当前可用网页内 Handoff",
             "tokens": make_usage(0, 0, 0, "none"),
         }
 
@@ -651,7 +991,11 @@ def test_agent_live(agent_id: str, model: str = "") -> dict:
             system_prompt="You are a connectivity probe.",
             user_prompt="Reply with exactly one word: PONG",
             ctx=ctx,
-            timeout=35,
+            step_id="probe",
+            step_name="Studio PONG",
+            timeout=60,
+            run_id="probe_pong",
+            archive_after=True,
         )
         ms = int((time.time() - t0) * 1000)
         return {

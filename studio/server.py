@@ -41,9 +41,12 @@ RUNS_DIR = REPO / "pipeline" / "runs"
 EMPLOYEES_FILE = HERE / "employees.json"
 WORKFLOWS_FILE = HERE / "workflows.json"
 
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
+from bridge_hub import BRIDGE_HUB, get_or_create_bridge_token, verify_bridge_token  # noqa: E402
 from providers import test_agent_live  # noqa: E402
 from runtime_probe import (  # noqa: E402
     fetch_openai_compat_models,
@@ -381,14 +384,46 @@ def append_feedback_row(body: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "acp-studio/5.0"
+    server_version = "acp-studio/5.5"
 
     def log_message(self, fmt, *args):
         return
 
+    def _allowed_cors_origin(self) -> str:
+        origin = (self.headers.get("Origin") or "").strip()
+        if (
+            origin.startswith("chrome-extension://")
+            or origin.startswith("extension://")
+            or origin.startswith("http://127.0.0.1")
+            or origin.startswith("http://localhost")
+        ):
+            return origin
+        return ""
+
+    def _send_cors_headers(self) -> None:
+        origin = self._allowed_cors_origin()
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Studio-Bridge-Token")
+            self.send_header("Vary", "Origin")
+
+    def _check_bridge_auth(self, qs: dict | None = None) -> bool:
+        tok = (self.headers.get("X-Studio-Bridge-Token") or "").strip()
+        if not tok and qs:
+            tok = (qs.get("token") or "").strip()
+        return verify_bridge_token(tok)
+
+    def do_OPTIONS(self):  # noqa: N802
+        self.send_response(204)
+        self._send_cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _json(self, obj, code: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
+        self._send_cors_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -466,6 +501,67 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stream":
             self.stream(qs.get("run", ""))
+            return
+        if path == "/api/bridge/status":
+            origin = (self.headers.get("Origin") or "").strip()
+            is_local_ui = (not origin) or origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost")
+            if not is_local_ui and not self._check_bridge_auth(qs):
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            snap = BRIDGE_HUB.status_snapshot(include_token=is_local_ui)
+            if is_local_ui:
+                tok = snap.get("bridge_token", "")
+                py_exe = sys.executable
+                mcp_script = str((ENGINE_DIR / "mcp_bridge.py").resolve())
+                ext_dir = str((HERE / "browser-extension").resolve())
+                port = self.server.server_address[1]
+                snap["setup"] = {
+                    "studio_url": f"http://127.0.0.1:{port}",
+                    "extension_dir": ext_dir,
+                    "mcp_script": mcp_script,
+                    "python_exe": py_exe,
+                    "workbuddy_mcp_json": {
+                        "mcpServers": {
+                            "studio-bridge-workbuddy": {
+                                "command": py_exe,
+                                "args": [mcp_script, "--agent", "workbuddy", "--studio-url", f"http://127.0.0.1:{port}", "--token", tok],
+                            }
+                        }
+                    },
+                    "dsh_mcp_json": {
+                        "mcpServers": {
+                            "studio-bridge-dsh": {
+                                "command": py_exe,
+                                "args": [mcp_script, "--agent", "dsh_bridge", "--studio-url", f"http://127.0.0.1:{port}", "--token", tok],
+                            }
+                        }
+                    },
+                }
+            self._json(snap)
+            return
+        if path == "/api/bridge/poll":
+            if not self._check_bridge_auth(qs):
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            agent_id = qs.get("agent", "")
+            timeout_s = float(qs.get("timeout", "12") or "12")
+            cinfo = {
+                "client_id": qs.get("client_id", ""),
+                "client_kind": qs.get("kind", "bridge"),
+                "browser": qs.get("browser", ""),
+                "page_url": qs.get("page_url", ""),
+                "active_model": qs.get("active_model", ""),
+                "status_note": qs.get("note", "在线待命"),
+            }
+            task = BRIDGE_HUB.poll_task(agent_id, cinfo, timeout_s=timeout_s)
+            self._json({"ok": True, "task": task})
+            return
+        if path == "/api/bridge/task-state":
+            if not self._check_bridge_auth(qs):
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            st = BRIDGE_HUB.get_task_state(qs.get("task_id", ""))
+            self._json({"ok": bool(st), "task": st})
             return
         self.send_error(404, "not found")
 
@@ -587,6 +683,60 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
             return
 
+        if path == "/api/bridge/heartbeat":
+            if not self._check_bridge_auth():
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            agents = body.get("agents")
+            updated = []
+            if isinstance(agents, list) and agents:
+                for item in agents:
+                    if isinstance(item, dict) and item.get("agent_id"):
+                        updated.append(BRIDGE_HUB.register_heartbeat(str(item["agent_id"]), item))
+            elif body.get("agent_id"):
+                updated.append(BRIDGE_HUB.register_heartbeat(str(body["agent_id"]), body))
+            self._json({"ok": True, "updated": len(updated), "bridge_token_valid": True})
+            return
+
+        if path == "/api/bridge/progress":
+            if not self._check_bridge_auth():
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            ok = BRIDGE_HUB.report_progress(
+                str(body.get("task_id") or ""),
+                chunk=str(body.get("chunk") or ""),
+                thinking=str(body.get("thinking") or ""),
+                status=str(body.get("status") or ""),
+                pause_reason=str(body.get("pause_reason") or ""),
+            )
+            self._json({"ok": ok}, 200 if ok else 404)
+            return
+
+        if path == "/api/bridge/submit":
+            if not self._check_bridge_auth():
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            ok = BRIDGE_HUB.submit_result(
+                str(body.get("task_id") or ""),
+                content=str(body.get("content") or ""),
+                thinking=str(body.get("thinking") or ""),
+                error=str(body.get("error") or ""),
+                usage=body.get("usage") if isinstance(body.get("usage"), dict) else None,
+                model_used=str(body.get("model_used") or ""),
+            )
+            self._json({"ok": ok}, 200 if ok else 404)
+            return
+
+        if path == "/api/bridge/resume":
+            origin = (self.headers.get("Origin") or "").strip()
+            is_local_ui = (not origin) or origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost")
+            if not is_local_ui and not self._check_bridge_auth():
+                self._json({"error": "Bridge Token 校验失败"}, 401)
+                return
+            ok = BRIDGE_HUB.resume_task(str(body.get("task_id") or ""))
+            self._json({"ok": ok}, 200 if ok else 404)
+            return
+
         if path == "/api/cancel":
             run_id = str(body.get("runId") or "")
             with STATE_LOCK:
@@ -594,6 +744,7 @@ class Handler(BaseHTTPRequestHandler):
             if not run:
                 self._json({"error": "未找到运行中的任务"}, 404)
                 return
+            BRIDGE_HUB.cancel_run_tasks(run_id)
             self._json({"ok": run.cancel(), "run_id": run_id})
             return
 

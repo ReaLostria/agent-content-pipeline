@@ -1,0 +1,71 @@
+{
+  "gemini_web": {
+    "input": [
+      "rich-textarea div.ql-editor[contenteditable='true']",
+      "div.ql-editor[contenteditable='true']",
+      "div[contenteditable='true'][role='textbox']",
+      "textarea"
+    ],
+    "sendButton": [
+      "button.send-button:not([disabled])",
+      "button[aria-label*='Send']:not([disabled])",
+      "button[aria-label*='发送']:not([disabled])",
+      "button[aria-label*='Submit']:not([disabled])",
+      "button[mattooltip*='Send']:not([disabled])"
+    ],
+    "stopButton": [
+      "button[aria-label*='Stop']",
+      "button[aria-label*='停止']",
+      "button.stop-button",
+      "mat-icon[fonticon='stop']"
+    ],
+    "responseContainer": [
+      "model-response message-content",
+      "model-response .markdown",
+      ".model-response-text",
+      "message-content .markdown"
+    ],
+    "thinkingContainer": [
+      "model-thoughts",
+      ".thoughts-content",
+      "[data-test-id='thoughts-content']"
+    ],
+    "modelLabel": [
+      "[data-test-id='bard-mode-menu-button']",
+      "button.logo-pill-btn",
+      "bard-mode-switcher button"
+    ]
+  },
+  "deepseek_web": {
+    "input": [
+      "textarea#chat-input",
+      "textarea[placeholder*='DeepSeek']",
+      "textarea[placeholder*='发送消息']",
+      "textarea"
+    ],
+    "sendButton": [
+      "div[role='button'][aria-disabled='false'] svg",
+      "button[aria-label*='Send']:not([disabled])",
+      "button[aria-label*='发送']:not([disabled])"
+    ],
+    "stopButton": [
+      "button[aria-label*='Stop']",
+      "button[aria-label*='停止']",
+      "div[role='button'][aria-label*='Stop']",
+      "div[role='button'][aria-label*='停止']"
+    ],
+    "deepThinkToggle": [
+      "div[role='button']",
+      "button"
+    ],
+    "responseContainer": [
+      ".ds-markdown",
+      ".ds-markdown--block",
+      "[class*='markdown']"
+    ],
+    "thinkingContainer": [
+      "[class*='think']",
+      "[class*='reasoning']"
+    ]
+  }
+}

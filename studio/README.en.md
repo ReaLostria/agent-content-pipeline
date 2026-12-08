@@ -65,15 +65,19 @@ Then open **`http://127.0.0.1:8770/`** in your browser.
 
 ---
 
-## 3. Enabling 100% Automated Real Model Execution
+## 3. Zero-Copy-Paste Automation Hub (v5.5 Bridge Hub)
 
-Choose either option:
-1. **Direct OpenAI-Compatible API (Fastest)**: Open **Runtime & Models** → add provider Base URL & API Key → fetch models → run **Live PONG Test**;
-2. **Local CLI Auth**:
-   - **Codex**: `codex login` or `OPENAI_API_KEY`;
-   - **DeepSeek Harness (`dsh`)**: `DEEPSEEK_API_KEY` or configure in desktop app;
-   - **Gemini CLI**: run `gemini` to complete OAuth or set `GEMINI_API_KEY`;
-   - **Ollama**: `ollama pull <model>`.
+Studio v5.5 turns the workbench into a unified automation hub for **web & desktop agents** without manual copy/paste:
+
+1. **Antigravity (Official Auto Channel · Exact Tokens)**: When Studio is launched from Antigravity, it connects directly to the official local `ConversationService` (`CreateConversation` + `GetConversation` + `transcript_full.jsonl`) for 100% automated execution, real native thinking traces, and **exact** Token counts (also supports `pip install google-antigravity` SDK for standalone terminals).
+2. **Gemini Web & DeepSeek Web (Chrome & Edge MV3 Extension)**:
+   - Load unpacked **`studio/browser-extension/`** in `chrome://extensions` or `edge://extensions`;
+   - Copy the local **Bridge Token** from **Runtime & Models → Bridge Hub** into the extension popup;
+   - Keep logged-in `https://gemini.google.com` or `https://chat.deepseek.com` tabs open — Studio dispatches prompts and receives replies automatically (automatically pauses on login walls or CAPTCHAs for manual user verification).
+3. **WorkBuddy & Non-CLI DeepSeek Harness (Universal MCP Worker Bridge)**:
+   - Copy the generated MCP config from **Runtime & Models** into `~/.workbuddy/mcp.json` (powered by zero-dependency `engine/mcp_bridge.py`);
+   - Start a worker chat using the one-click prompt template — tasks assigned to `workbuddy` or `dsh_bridge` execute and return automatically (falls back cleanly to in-browser Handoff when offline).
+4. **CLI & Direct OpenAI-Compatible APIs**: Continue to work alongside Bridge Hub with exact Token accounting.
 
 ---
 

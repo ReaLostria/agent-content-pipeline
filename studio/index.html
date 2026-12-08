@@ -204,6 +204,17 @@
   th{color:var(--ink-2);font-size:11px;font-weight:700;background:var(--surface-3)}
   .empty{color:var(--ink-3);font-size:12px;padding:20px 10px;text-align:center;line-height:1.7}
 
+  #bridgePauseCard{display:none;border-color:var(--warn);background:var(--warn-bg)}
+  #bridgePauseCard.open{display:block}
+  .rhead{flex-wrap:wrap}
+  .rhead b,.rhead .pill{white-space:nowrap}
+  .bridge-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  @media (max-width:1040px){.bridge-grid{grid-template-columns:1fr}}
+  .bridge-box{border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface-3)}
+  .bridge-box h3{margin:0 0 6px;font-size:12.5px}
+  .bridge-box p{margin:0 0 8px;font-size:11.5px;color:var(--ink-2);line-height:1.55}
+  .tok-box{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-3);font:12px var(--mono)}
+
   #toast{position:fixed;bottom:18px;right:18px;z-index:140;max-width:460px;background:var(--ink);color:var(--surface);border-radius:9px;padding:10px 14px;font-size:12px;box-shadow:0 12px 30px rgba(0,0,0,.22);display:none;line-height:1.55}
 </style>
 </head>
@@ -212,8 +223,8 @@
   <div class="brand">
     <div class="mark">M5</div>
     <div>
-      <div class="btitle">Multi-Agent Studio v5</div>
-      <div class="bsub">零仿真 · 自由员工与接力流水线 · 本机真实模型同步 · 全链路 Token 核算</div>
+      <div class="btitle">Multi-Agent Studio v5.5</div>
+      <div class="bsub">零仿真 · 自动化拓展中枢（Bridge Hub）· 本机真实模型同步 · 全链路 Token 核算</div>
     </div>
   </div>
   <nav>
@@ -326,6 +337,19 @@
         <span id="handoffErr" style="font-size:11.5px;color:var(--bad)"></span>
       </div>
     </div>
+
+    <!-- 浏览器扩展 / MCP 自动桥接暂停等待人工确认卡片（如登录过期或 CAPTCHA） -->
+    <div class="card" id="bridgePauseCard">
+      <div class="chead">
+        <h2 style="color:var(--warn)">自动化桥接已暂停 · 等待你在浏览器手动确认</h2>
+        <span class="pill warn" id="bridgePauseAgent">—</span>
+      </div>
+      <div id="bridgePauseReason" style="font-size:12.5px;color:var(--ink);margin-bottom:10px;line-height:1.6"></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn primary sm" id="btnResumeBridge">我已在浏览器完成验证，继续执行</button>
+        <span class="meta">安全原则：绝不自动绕过登录或人机验证</span>
+      </div>
+    </div>
   </div>
 
   <!-- 右列：选中步骤的 输出 / 思考轨迹 / Token 明细 / 完整日志 -->
@@ -397,6 +421,48 @@
         <span class="meta" id="procCountMeta">—</span>
       </div>
       <div id="runningProcTable"></div>
+    </div>
+
+    <div class="card">
+      <div class="chead">
+        <h2>自动化拓展中枢（Bridge Hub · 免复制搬运 Gemini Web / DeepSeek Web / WorkBuddy / DSH / Antigravity）</h2>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="pill" id="bridgeOnlinePill">检测桥接中…</span>
+          <button class="btn xs" id="btnRefreshBridge">刷新中枢</button>
+        </div>
+      </div>
+      <div class="tok-box">
+        <span style="color:var(--ink-2)">本地 Bridge Token：</span>
+        <span id="bridgeTokenView" style="font-weight:700;flex:1">加载中…</span>
+        <button class="btn xs" id="btnToggleBridgeTok">显示 / 隐藏</button>
+        <button class="btn xs primary" id="btnCopyBridgeTok">复制 Token</button>
+      </div>
+      <div id="bridgeClientsTable" style="margin-top:10px"></div>
+      <div class="bridge-grid">
+        <div class="bridge-box">
+          <h3>1. Chrome / Edge 扩展（Gemini Web &amp; DeepSeek Web）</h3>
+          <p>打开 <code>chrome://extensions</code> 或 <code>edge://extensions</code> → 开「开发者模式」→ 点「加载已解压的扩展程序」选下方目录 → 在扩展弹窗填入上方 Bridge Token，保持已登录网页标签打开即可免复制全自动搬运。</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn xs primary" id="btnCopyExtPath">复制扩展目录路径</button>
+          </div>
+        </div>
+        <div class="bridge-box">
+          <h3>2. WorkBuddy &amp; DeepSeek Harness（MCP 接单桥接）</h3>
+          <p>零依赖纯 Python MCP Server：将下方配置写入 <code>~/.workbuddy/mcp.json</code>（或 DSH MCP 插件），在桌面端新开对话发送接单指令后，Studio 派单即自动执行并回传。</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn xs primary" id="btnCopyWbMcp">复制 WorkBuddy MCP</button>
+            <button class="btn xs" id="btnCopyDshMcp">复制 DSH MCP</button>
+            <button class="btn xs" id="btnCopyWorkerPrompt">复制接单指令</button>
+          </div>
+        </div>
+        <div class="bridge-box">
+          <h3>3. Antigravity 官方全自动通道</h3>
+          <p id="agyAutoStatusText">从 Antigravity 内启动 Studio 时自动直连官方 <code>ConversationService</code>，100% 全自动发问并读取精确 Token 与原生思考流；独立终端启动也可装 <code>pip install google-antigravity</code>。</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn xs primary" onclick="probeLive('antigravity','flash_lite')">立即测 Antigravity PONG</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -969,7 +1035,9 @@ $("btnRun").onclick = async () => {
     else if (e.type === "trace") { stepTraces[e.step_id] = e.steps || []; if (paneMode === "trace" && e.step_id === selectedStepId) renderRightPane(); }
     else if (e.type === "output") { stepOutputs[e.step_id] = e.content; if (e.step_id === selectedStepId) renderRightPane(); }
     else if (e.type === "handoff") { showHandoff(e.handoff); }
+    else if (e.type === "bridge_task") { showBridgePause(e.task); }
     else if (e.type === "done") {
+      showBridgePause(null);
       $("runStatePill").textContent = e.state === "done" ? "已完成" : (e.state === "cancelled" ? "已中止" : "未通过/报错");
       es.close(); es = null; resetRunUI(); refreshHistory();
       toast(`运行结束（${e.state}）· 合计消耗 ${(e.tokens?.total?.total_tokens || 0).toLocaleString()} Token`);
@@ -1091,8 +1159,99 @@ $("btnDelEmp").onclick = async () => {
   renderEmployeesPage();
 };
 
-/* ---------- 3. 运行监控、真机测试与 Direct API ---------- */
+let activeBridgeTaskId = "";
+function showBridgePause(task){
+  if (task && task.state === "paused_for_user") {
+    activeBridgeTaskId = task.task_id;
+    $("bridgePauseCard").classList.add("open");
+    $("bridgePauseAgent").textContent = `${task.agent_id} · ${task.step_name || task.step_id}`;
+    $("bridgePauseReason").textContent = task.pause_reason || "检测到登录或人机验证，请在浏览器手动完成后点击继续。";
+  } else {
+    activeBridgeTaskId = "";
+    $("bridgePauseCard").classList.remove("open");
+  }
+}
+$("btnResumeBridge").onclick = async () => {
+  if (!activeBridgeTaskId) return;
+  const r = await fetch("/api/bridge/resume", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task_id: activeBridgeTaskId }),
+  });
+  if (r.ok) {
+    toast("已通知浏览器扩展恢复执行…");
+    $("bridgePauseCard").classList.remove("open");
+  } else {
+    toast("恢复失败，请确认任务仍在等待中");
+  }
+};
+
+/* ---------- 3. 运行监控、Bridge Hub、真机测试与 Direct API ---------- */
+let bridgeSnapshot = null;
+let bridgeTokRevealed = false;
+async function renderBridgeHub(){
+  try {
+    bridgeSnapshot = await (await fetch("/api/bridge/status")).json();
+  } catch (_e) { return; }
+  const online = bridgeSnapshot.online_count || 0;
+  const pill = $("bridgeOnlinePill");
+  pill.textContent = online > 0 ? `已连接 ${online} 个桥接端` : "暂无外部扩展/MCP 连接";
+  pill.className = "pill " + (online > 0 ? "ok" : "warn");
+
+  const tok = bridgeSnapshot.bridge_token || "";
+  $("bridgeTokenView").textContent = bridgeTokRevealed ? tok : (tok ? tok.slice(0, 6) + "••••••••••••••••" + tok.slice(-4) : "未生成");
+
+  const clients = bridgeSnapshot.clients || [];
+  $("bridgeClientsTable").innerHTML = clients.length
+    ? `<table><thead><tr><th>桥接通道</th><th>类型</th><th>端侧环境</th><th>在线状态</th><th>实时模型 / 备注</th></tr></thead><tbody>` +
+      clients.map(c => `<tr>
+        <td class="mono"><b>${esc(c.agent_id)}</b></td>
+        <td class="mono">${esc(c.client_kind)}</td>
+        <td>${esc(c.browser || c.client_id)}</td>
+        <td><span class="pill ${c.online?'ok':'warn'}">${c.online ? '在线' : '离线 (' + c.age_s + 's)'}</span></td>
+        <td class="meta">${esc(c.status_note || '')}${c.active_model ? ' · ' + esc(c.active_model) : ''}</td>
+      </tr>`).join("") + `</tbody></table>`
+    : '<div class="meta" style="padding:4px 2px">尚未收到 Chrome/Edge 扩展或 MCP 接单员心跳。按下方 3 张卡片一键配置后，绿灯即自动亮起。</div>';
+
+  const agy = agentMap["antigravity"];
+  if (agy && agy.auto) {
+    $("agyAutoStatusText").innerHTML = `<span class="pill ok" style="margin-right:6px">全自动已就绪</span>${esc(agy.auth_hint || '')}`;
+  }
+}
+
+$("btnToggleBridgeTok").onclick = () => { bridgeTokRevealed = !bridgeTokRevealed; renderBridgeHub(); };
+$("btnCopyBridgeTok").onclick = async () => {
+  const tok = bridgeSnapshot?.bridge_token || "";
+  if (!tok) return toast("Token 尚未加载");
+  await navigator.clipboard.writeText(tok);
+  toast("已复制本地 Bridge Token");
+};
+$("btnCopyExtPath").onclick = async () => {
+  const p = bridgeSnapshot?.setup?.extension_dir || "";
+  if (!p) return;
+  await navigator.clipboard.writeText(p);
+  toast("已复制浏览器扩展目录路径，请在 chrome://extensions 或 edge://extensions 加载");
+};
+$("btnCopyWbMcp").onclick = async () => {
+  const cfg = bridgeSnapshot?.setup?.workbuddy_mcp_json;
+  if (!cfg) return;
+  await navigator.clipboard.writeText(JSON.stringify(cfg, null, 2));
+  toast("已复制 WorkBuddy MCP 配置（粘贴到 ~/.workbuddy/mcp.json）");
+};
+$("btnCopyDshMcp").onclick = async () => {
+  const cfg = bridgeSnapshot?.setup?.dsh_mcp_json;
+  if (!cfg) return;
+  await navigator.clipboard.writeText(JSON.stringify(cfg, null, 2));
+  toast("已复制 DeepSeek Harness MCP 桥接配置");
+};
+$("btnCopyWorkerPrompt").onclick = async () => {
+  const prompt = "请进入 Studio 自动化接单模式：持续调用 MCP 工具 studio_wait_task(timeout_seconds=45) 监听新任务；一旦收到任务（status=assigned），严格按其中的 system_prompt、prompt 和 output_format 完成创作，然后立刻调用 studio_submit_result(task_id, content) 回传结果，完成后继续调用 studio_wait_task 等待下一单。若返回 idle 则继续轮询。";
+  await navigator.clipboard.writeText(prompt);
+  toast("已复制 WorkBuddy / DSH 一句话接单指令");
+};
+$("btnRefreshBridge").onclick = async () => { await boot(true); renderRuntimePage(); toast("已刷新 Bridge Hub 在线状态"); };
+
 async function renderRuntimePage(){
+  await renderBridgeHub();
   const procs = runtime.running_processes || [];
   $("procCountMeta").textContent = `共检测到 ${procs.length} 个运行中的 Agent 进程`;
   $("runningProcTable").innerHTML = procs.length

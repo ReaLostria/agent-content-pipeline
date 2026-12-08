@@ -108,7 +108,7 @@ class TestFreeWorkflowEngine(unittest.TestCase):
                 "name": "单测自定义3步流",
                 "steps": [
                     {"id": "s1", "name": "抽事实", "agent": "rule_verifier", "model": "deterministic-rules", "verifier_mode": "extract", "input_from": ["input_files"]},
-                    {"id": "s2", "name": "桌面写稿", "agent": "antigravity", "model": "桌面端当前模型", "output_format": "markdown", "input_from": ["input_files", "s1"]},
+                    {"id": "s2", "name": "桌面写稿", "agent": "handoff", "model": "桌面端当前模型", "output_format": "markdown", "input_from": ["input_files", "s1"]},
                     {"id": "s3", "name": "合规核验", "agent": "rule_verifier", "model": "deterministic-rules", "verifier_mode": "verify", "verify_target": "s2", "on_fail_goto": "s2", "max_retries": 1},
                 ],
             }

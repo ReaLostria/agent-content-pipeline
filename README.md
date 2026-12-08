@@ -1,4 +1,4 @@
-# Multi-Agent Studio v5 · 自由编排与真实 Token 协作台
+# Multi-Agent Studio v5.5 · 自由编排、自动化拓展中枢与真实 Token 协作台
 
 > **语言：** **中文** | [English](README.en.md)
 
@@ -11,9 +11,11 @@
 
 ## 1. 核心特性
 
-1. **彻底取消本地仿真，确保真机跑通**：
-   - 同时支持 **本机 CLI（Codex / DeepSeek Harness / Gemini CLI / Ollama）**、**Direct OpenAI 兼容 API（密钥仅存本地 `.local_secrets.json`，严格 gitignore）** 与 **桌面端交互式 Handoff（Antigravity / WorkBuddy）**；
-   - 「运行监控与模型」页提供一键 **真机测 PONG**，发送真实请求验证连通性、耗时与 Token 返回。
+1. **自动化拓展中枢（Bridge Hub）+ 彻底取消本地仿真**：
+   - **Antigravity 官方全自动通道**：自动直连官方本地 `ConversationService`（或 `google-antigravity` SDK），免复制发问并回读原生思考流与 **精确 Token（`exact`）**；
+   - **Gemini Web & DeepSeek Web（Chrome / Edge 通用扩展自动搬运）**：内置零打包 MV3 扩展（`studio/browser-extension/`），自动将 Prompt 投递给已登录的 `gemini.google.com` / `chat.deepseek.com` 标签页并抓回完整输出（遇登录/人机验证自动暂停等待手动确认，绝不绕过）；
+   - **WorkBuddy & DeepSeek Harness 非 CLI（通用 MCP 接单桥接）**：内置零依赖纯 Python MCP 服务端（`engine/mcp_bridge.py`），配置 `~/.workbuddy/mcp.json` 后免复制自动接单与回传；
+   - 同时保留 **本机 CLI（Codex / DeepSeek Harness / Gemini CLI / Ollama）** 与 **Direct OpenAI 兼容 API（密钥仅存本地 `.local_secrets.json`）**，全通道支持一键 **真机测 PONG**。
 2. **实时进程监控 + 真实模型名单动态同步**：
    - 实时读取 OS 进程表展示本机正在运行的 Agent 程序（PID、实例数、内存）；
    - 自动读取本机 `~/.codex/models_cache.json`、`gemini --list-models`、`dsh --dump-config`、`ollama /api/tags` 以及远程 `/v1/models`，彻底淘汰写死模型列表。
@@ -57,6 +59,8 @@ python scripts/report.py --period weekly
 
 ```text
 engine/
+  bridge_hub.py        自动化拓展中枢任务队列与本地 Bridge Token 安全鉴权
+  mcp_bridge.py        零依赖纯 Python MCP 接单服务端（WorkBuddy / DSH 非 CLI 通用）
   runtime_probe.py     本机运行进程扫描 + 各家真实模型名单同步 + 本地密钥管理
   providers.py         Codex / DSH / Gemini / Ollama / OpenAI-API / Handoff 真实执行器
   verifier.py          纯 Python 确定性事实抽取与合规核验内核（含账实一致/违禁词/披露检查）
