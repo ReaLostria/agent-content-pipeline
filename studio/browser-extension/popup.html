@@ -4,30 +4,48 @@
   <meta charset="utf-8" />
   <title>Multi-Agent Studio Bridge</title>
   <style>
-    :root { --bg:#f6f6f3; --card:#ffffff; --ink:#18181b; --muted:#71717a; --line:#e4e4e7; --ok:#166534; --warn:#b45309; --bad:#b91c1c; }
+    :root {
+      --bg:#f8f9fa; --card:#ffffff; --tint:#f0f4f9; --ink:#1f1f1f; --muted:#5f6368;
+      --line:#e0e3e7; --blue:#1a73e8; --blue-hover:#1557b0; --ok:#137333; --warn:#b06000; --bad:#c5221f;
+    }
     * { box-sizing: border-box; }
-    body { margin:0; padding:14px; width:340px; font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; background:var(--bg); color:var(--ink); }
-    h1 { margin:0 0 2px; font-size:15px; font-weight:700; }
-    .sub { color:var(--muted); font-size:11.5px; margin-bottom:12px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px; margin-bottom:10px; }
-    label { display:block; font-size:11.5px; color:var(--muted); margin:6px 0 3px; font-weight:600; }
-    input[type=text], input[type=password] { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-size:12px; font-family:ui-monospace,Consolas,monospace; }
-    .chk { display:flex; align-items:center; gap:7px; margin:6px 0; font-size:12.5px; color:var(--ink); font-weight:500; cursor:pointer; }
-    .row { display:flex; gap:8px; margin-top:10px; }
-    button { flex:1; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:7px 10px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; }
-    button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
-    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
-    .ok { background:#dcfce7; color:var(--ok); }
-    .bad { background:#fee2e2; color:var(--bad); }
-    .warn { background:#fef3c7; color:var(--warn); }
-    .st-row { display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px dashed var(--line); font-size:12px; }
+    body { margin:0; padding:16px; width:352px; font:13px/1.55 "Google Sans","Roboto","PingFang SC","Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+    .hdr { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+    .mark { width:30px; height:30px; border-radius:9px; background:var(--tint); border:1px solid var(--line); display:grid; place-items:center; }
+    h1 { margin:0; font-size:15px; font-weight:600; }
+    .sub { color:var(--muted); font-size:11.5px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; box-shadow:0 1px 2px rgba(60,64,67,.08); }
+    label { display:block; font-size:11.5px; color:var(--muted); margin:8px 0 4px; font-weight:500; }
+    input[type=text], input[type=password] { width:100%; padding:7px 10px; border:1px solid #c4c7c5; border-radius:10px; font-size:12px; font-family:ui-monospace,Consolas,monospace; outline:none; }
+    input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #e8f0fe; }
+    .chk { display:flex; align-items:center; gap:8px; margin:7px 0; font-size:12.5px; color:var(--ink); font-weight:400; cursor:pointer; }
+    .row { display:flex; gap:8px; margin-top:12px; }
+    button { flex:1; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:7px 12px; border-radius:999px; font-size:12px; font-weight:500; cursor:pointer; }
+    button:hover { background:var(--tint); }
+    button.primary { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:600; }
+    button.primary:hover { background:var(--blue-hover); }
+    .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:600; }
+    .ok { background:#e6f4ea; color:var(--ok); }
+    .bad { background:#fce8e6; color:var(--bad); }
+    .warn { background:#fef7e0; color:var(--warn); }
+    .st-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); font-size:12px; }
     .st-row:last-child { border-bottom:none; }
-    .note { font-size:11px; color:var(--muted); margin-top:6px; }
+    .note { font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
   </style>
 </head>
 <body>
-  <h1>Studio Bridge v5.5</h1>
-  <div class="sub">Chrome &amp; Edge 通用网页自动搬运扩展（仅连本机）</div>
+  <div class="hdr">
+    <div class="mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <circle cx="7" cy="7" r="4" fill="#4285F4"/><circle cx="17" cy="7" r="4" fill="#EA4335"/>
+        <circle cx="7" cy="17" r="4" fill="#FBBC04"/><circle cx="17" cy="17" r="4" fill="#34A853"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Studio Bridge v5.5</h1>
+      <div class="sub">Chrome &amp; Edge 网页自动搬运扩展</div>
+    </div>
+  </div>
 
   <div class="card">
     <div class="st-row">
@@ -62,7 +80,7 @@
     </div>
   </div>
 
-  <div class="note">安全说明：仅访问本机 127.0.0.1；若触发登录过期或人机验证，会自动暂停交由你手动完成。</div>
+  <div class="note">仅连接本机 127.0.0.1；若触发登录过期或人机验证，会自动暂停交由你手动完成。</div>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -36,6 +36,7 @@ except ImportError:
 
 from runtime_probe import (
     REPO,
+    _find_codebuddy_binary,
     _find_codex_binary,
     _find_dsh_binary,
     _find_gemini_cli,
@@ -729,27 +730,64 @@ def run_antigravity_sdk(
 # ---------------------------------------------------------------------------
 
 def run_codebuddy_cli(model: str, system_prompt: str, user_prompt: str, ctx: ExecutionContext, timeout: int = 300) -> tuple[str, dict]:
-    binary = shutil.which("codebuddy")
+    binary = _find_codebuddy_binary()
     if not binary:
-        raise RuntimeError("未检测到 codebuddy CLI")
+        raise RuntimeError("未检测到 codebuddy CLI（可运行 npm install -g @tencent-ai/codebuddy-code 安装）")
     combined, _ = _compose_messages(system_prompt, user_prompt)
-    cmd = [binary, "-p", combined]
-    ctx.on_trace("read", f"调用 CodeBuddy / WorkBuddy CLI（输入 {len(combined)} 字符）", "adapter")
+    cmd = [binary, "-p", "--output-format", "json", "--tools", ""]
+    if model and model not in ("default", "default-model", "桌面端当前模型"):
+        cmd += ["--model", model]
+    if system_prompt.strip():
+        cmd += ["--system-prompt", system_prompt.strip()]
+    ctx.on_trace("read", f"调用官方 CodeBuddy CLI（model={model or 'default-model'}，输入 {len(combined)} 字符）", "adapter")
     proc = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, encoding="utf-8", errors="replace", cwd=str(REPO),
     )
     ctx.active_proc = proc
     try:
-        out, err = proc.communicate(timeout=timeout)
+        out, err = proc.communicate(input=user_prompt, timeout=timeout)
     except subprocess.TimeoutExpired:
         ctx.kill_active()
         raise TimeoutError(f"CodeBuddy CLI 超时（>{timeout}s）")
     ctx.active_proc = None
+
+    err_txt = (err or "").strip()
+    if "Authentication required" in err_txt or "/login" in err_txt:
+        raise RuntimeError("CodeBuddy CLI 尚未登录：请在终端运行一次 `codebuddy` 并执行 `/login` 完成登录")
     if proc.returncode != 0:
-        raise RuntimeError(f"CodeBuddy CLI 退出码 {proc.returncode}：{(err or out)[-400:]}")
+        raise RuntimeError(f"CodeBuddy CLI 退出码 {proc.returncode}：{(err_txt or out)[-400:]}")
+
     text = (out or "").strip()
-    usage = make_usage(estimate_tokens(combined), estimate_tokens(text), 0, "estimated")
+    usage = make_usage(0, 0, 0, "estimated")
+    got_exact = False
+    try:
+        parsed = json.loads(text)
+        items = parsed if isinstance(parsed, list) else [parsed]
+        res_item = next((x for x in reversed(items) if isinstance(x, dict) and x.get("type") == "result"), None)
+        if res_item:
+            if res_item.get("is_error"):
+                raise RuntimeError(str(res_item.get("result") or "CodeBuddy 返回错误"))
+            text = str(res_item.get("result") or "").strip()
+            u = res_item.get("usage") or {}
+            if isinstance(u, dict) and (u.get("input_tokens") or u.get("output_tokens")):
+                usage = make_usage(
+                    u.get("input_tokens", 0),
+                    u.get("output_tokens", 0),
+                    u.get("cache_read_input_tokens", 0),
+                    "exact",
+                )
+                got_exact = True
+    except RuntimeError:
+        raise
+    except Exception:
+        pass
+
+    if not text:
+        raise RuntimeError("CodeBuddy CLI 返回空内容（请检查是否已在终端通过 `codebuddy` -> `/login` 登录账号）")
+    if not got_exact:
+        usage = make_usage(estimate_tokens(combined), estimate_tokens(text), 0, "estimated")
+    ctx.on_trace("plan", f"Token 统计：输入 {usage['input_tokens']} / 输出 {usage['output_tokens']} [{usage['source']}]", "provider-event")
     ctx.on_trace("output", f"收到 CodeBuddy 答复（{len(text)} 字符）", "provider-event")
     return text, usage
 
@@ -927,9 +965,9 @@ def execute_agent(
         if BRIDGE_HUB.is_agent_online("antigravity"):
             return run_bridge_agent("antigravity", model, run_id, step_id, step_name, system_prompt, user_prompt, ctx, output_format, timeout)
         return run_handoff(agent_id, model, step_id, step_name, system_prompt, user_prompt, ctx, max(timeout, 600))
+    if agent_id == "codebuddy":
+        return run_codebuddy_cli(model, system_prompt, user_prompt, ctx, timeout)
     if agent_id == "workbuddy":
-        if shutil.which("codebuddy"):
-            return run_codebuddy_cli(model, system_prompt, user_prompt, ctx, timeout)
         if BRIDGE_HUB.is_agent_online("workbuddy"):
             return run_bridge_agent("workbuddy", model, run_id, step_id, step_name, system_prompt, user_prompt, ctx, output_format, timeout)
         return run_handoff(agent_id, model, step_id, step_name, system_prompt, user_prompt, ctx, max(timeout, 600))
@@ -951,11 +989,11 @@ def test_agent_live(agent_id: str, model: str = "") -> dict:
             "message": "确定性代码规则引擎就绪（零 Token，本地毫秒级运行）",
             "tokens": make_usage(0, 0, 0, "none"),
         }
-    if agent_id == "workbuddy" and not shutil.which("codebuddy") and not BRIDGE_HUB.is_agent_online("workbuddy"):
+    if agent_id == "workbuddy" and not BRIDGE_HUB.is_agent_online("workbuddy"):
         return {
             "ok": False,
             "agent": agent_id,
-            "message": "WorkBuddy MCP 接单员尚未上线：请在 WorkBuddy 配置 studio-mcp-bridge 并说「启动 Studio 接单」；离线时仍可走网页内 Handoff",
+            "message": "WorkBuddy 桌面端 MCP 接单员尚未上线：请配置 studio-mcp-bridge，或改用 CodeBuddy CLI（终端 `codebuddy` -> `/login`）",
             "tokens": make_usage(0, 0, 0, "none"),
         }
     if agent_id == "dsh_bridge" and not BRIDGE_HUB.is_agent_online("dsh_bridge"):

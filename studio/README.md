@@ -82,11 +82,9 @@ v5.5 彻底打通了「**非 CLI / 网页端 / 桌面端**」的全自动搬运�
 3. 在 Studio **「运行监控与模型」** → **「自动化拓展中枢」** 一键复制本地 **Bridge Token**，粘贴到扩展弹窗保存；
 4. 保持你已登录的 `https://gemini.google.com` 或 `https://chat.deepseek.com` 标签页开启，Studio 即可自动发送输入并抓回完整输出（遇到登录过期或人机验证时自动暂停，等你手动完成后点「继续执行」）。
 
-### 3. WorkBuddy & DeepSeek Harness 非 CLI（官方 MCP 接单桥接）
-零依赖纯 Python MCP 服务端位于 **`engine/mcp_bridge.py`**：
-1. 在 Studio **「运行监控与模型」** 一键复制 **WorkBuddy MCP** 配置并写入 `~/.workbuddy/mcp.json`（DeepSeek Harness 同理）；
-2. 重启桌面端后，新开一个对话并粘贴 Studio 提供的 **「一句话接单指令」**；
-3. Studio 派发给 `workbuddy` / `dsh_bridge` 的步骤将自动被桌面端领单执行并回传给下一步，全程零复制粘贴（离线时自动降级为网页内 Handoff）。
+### 3. WorkBuddy & DeepSeek Harness（官方 CodeBuddy CLI + MCP 长静默待机双全自动方案）
+- **方案 A（WorkBuddy 官方 CLI 后台直调）**：安装 `npm install -g @tencent-ai/codebuddy-code` 并在终端执行一次 `codebuddy` → `/login` 完成登录，Studio 自动解析其 21 个真实模型并支持 100% 后台无人值守 `-p` 执行与精确 Token；
+- **方案 B（MCP 0-Token 长静默待机接单）**：零依赖纯 Python MCP 服务端位于 **`engine/mcp_bridge.py`**。在 Studio **「运行监控与模型」** 一键复制 MCP 配置写入 `~/.workbuddy/mcp.json`（或 DSH MCP），为该 MCP 开启「自动批准」后发送一次 **「常驻待机指令」**（`studio_wait_task(timeout_seconds=55)` 在 Python 侧静默挂起，待机 0 Token、派单 50ms 秒领并自动回传）。
 
 ### 4. CLI 与直连 OpenAI 兼容 API（可选）
 - **直连 API**：在「运行监控与模型」填入 Base URL 与 API Key，拉取 `/models` 后可精确计费；

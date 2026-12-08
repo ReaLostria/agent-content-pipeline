@@ -233,11 +233,15 @@ def read_run_detail(run_id: str) -> dict | None:
             if f.is_file():
                 if f.suffix == ".json":
                     try:
-                        outputs[f.stem] = json.loads(f.read_text(encoding="utf-8-sig"))
+                        val = json.loads(f.read_text(encoding="utf-8-sig"))
                     except Exception:
-                        outputs[f.stem] = f.read_text(encoding="utf-8-sig", errors="replace")
+                        val = f.read_text(encoding="utf-8-sig", errors="replace")
                 else:
-                    outputs[f.stem] = f.read_text(encoding="utf-8-sig", errors="replace")
+                    val = f.read_text(encoding="utf-8-sig", errors="replace")
+                outputs[f.stem] = val
+                base_sid = re.sub(r"_v\d+$", "", f.stem)
+                if base_sid:
+                    outputs[base_sid] = val
     else:
         # 兼容旧版归档运行产物
         for rel in ("01_brief.json", "02_draft_v1.json", "03_review_v1.json", "02_draft_v2.json", "03_review_v2.json", "04_output/production_pack.json"):

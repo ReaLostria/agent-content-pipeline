@@ -103,21 +103,21 @@ class StudioBridgeClient:
     def stop(self) -> None:
         self._stop.set()
 
-    def wait_task(self, timeout_seconds: float = 15.0) -> dict[str, Any]:
-        total = max(0.3, min(60.0, float(timeout_seconds)))
+    def wait_task(self, timeout_seconds: float = 55.0) -> dict[str, Any]:
+        total = max(0.3, min(300.0, float(timeout_seconds)))
         deadline = time.time() + total
         while True:
             rem = deadline - time.time()
-            chunk_t = min(10.0, max(0.3, rem))
+            chunk_t = min(12.0, max(0.3, rem))
             qs = urllib.parse.urlencode({
                 "agent": self.agent_id,
                 "timeout": f"{chunk_t:.1f}",
                 "client_id": self.client_id,
                 "kind": "mcp-worker",
                 "browser": f"MCP ({self.agent_id})",
-                "note": "MCP 接单监听中",
+                "note": "MCP 长静默监听中（0 Token 待机）",
             })
-            res = self.get(f"/api/bridge/poll?{qs}", timeout=chunk_t + 5.0)
+            res = self.get(f"/api/bridge/poll?{qs}", timeout=chunk_t + 6.0)
             task = res.get("task")
             if task:
                 return {"status": "assigned", "task": task}
@@ -125,14 +125,15 @@ class StudioBridgeClient:
                 break
         return {
             "status": "idle",
-            "message": f"当前暂无分配给 {self.agent_id} 的待办任务（已等待 {round(total, 1)}s）。请先在 Studio 点击「启动真实协作」或「真机测 PONG」，然后再次调用 studio_get_task / studio_wait_task。",
+            "waited_seconds": round(total, 1),
+            "message": f"静默待机 {round(total, 1)}s 暂无新任务（待机期间 0 Token）。若处于常驻接单模式，请直接再次静默调用 studio_wait_task(timeout_seconds=55) 继续监听。",
         }
 
 
 TOOLS_SCHEMA = [
     {
         "name": "studio_get_task",
-        "description": "立即检查并领取本地 Studio 队列中分配给当前 Agent 的待办任务（不阻塞，1 秒返回）。适合在 Studio 点「启动」后直接调用一次完成单步搬运。",
+        "description": "立即检查并领取本地 Studio 队列中分配给当前 Agent 的待办任务（不阻塞，1 秒返回）。适合在 Studio 点「启动」后单次领取。",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": True},
     },
     {
@@ -142,14 +143,14 @@ TOOLS_SCHEMA = [
     },
     {
         "name": "studio_wait_task",
-        "description": "短轮询等待并领取本地 Studio 派发给当前 Agent 的下一步任务（返回 task_id、system_prompt、prompt、output_format）。无任务时返回 idle。",
+        "description": "长静默等待并秒级领取本地 Studio 派发给当前 Agent 的任务（在 Python 侧挂起，待机期间消耗 0 LLM Token；有新任务 50ms 内返回）。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "timeout_seconds": {
                     "type": "number",
-                    "description": "最长等待秒数（1-60，默认 15，避免桌面端工具超时）",
-                    "default": 15,
+                    "description": "静默等待秒数（1-300，默认 55，兼顾 0 Token 待机与防超时）",
+                    "default": 55,
                 }
             },
             "additionalProperties": True,
@@ -251,7 +252,7 @@ def handle_rpc(msg: dict[str, Any], client: StudioBridgeClient) -> dict[str, Any
             elif name == "studio_get_task":
                 res_obj = client.wait_task(0.4)
             elif name == "studio_wait_task":
-                res_obj = client.wait_task(float(args.get("timeout_seconds") or 15))
+                res_obj = client.wait_task(float(args.get("timeout_seconds") or 55))
             elif name == "studio_report_progress":
                 res_obj = client.post("/api/bridge/progress", {
                     "task_id": str(args.get("task_id") or ""),
@@ -266,6 +267,8 @@ def handle_rpc(msg: dict[str, Any], client: StudioBridgeClient) -> dict[str, Any
                     "model_used": str(args.get("model_used") or ""),
                     "error": str(args.get("error") or ""),
                 })
+                if res_obj.get("ok"):
+                    res_obj["next_hint"] = "已自动回传给 Studio！若你处于常驻接单模式，请直接静默调用 studio_wait_task(timeout_seconds=55) 等待下一单。"
             else:
                 return {
                     "jsonrpc": "2.0",

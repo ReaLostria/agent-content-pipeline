@@ -338,6 +338,63 @@ def _read_dsh_models_and_auth(dsh_path: str | None, force: bool = False) -> tupl
     return models, auth_ok, auth_hint
 
 
+def _find_codebuddy_binary() -> str | None:
+    for cand in (
+        shutil.which("codebuddy.cmd"),
+        shutil.which("codebuddy"),
+        os.path.join(os.environ.get("APPDATA", ""), "npm", "codebuddy.cmd"),
+        os.path.join(os.environ.get("APPDATA", ""), "npm", "codebuddy"),
+    ):
+        if cand and os.path.isfile(cand):
+            return cand
+    return None
+
+
+_CODEBUDDY_MODELS_CACHE: tuple[float, list[dict]] | None = None
+
+
+def _read_codebuddy_models_and_auth(binary: str | None, force: bool = False) -> tuple[list[dict], bool, str]:
+    global _CODEBUDDY_MODELS_CACHE
+    now = time.time()
+    cached = _CODEBUDDY_MODELS_CACHE
+    models: list[dict] = []
+    if binary and (force or not cached or now - cached[0] > 600):
+        try:
+            proc = subprocess.run(
+                [binary, "--help"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
+            )
+            txt = (proc.stdout or "") + "\n" + (proc.stderr or "")
+            m = re.search(r"Currently supported:\s*\(([^)]+)\)", txt, re.S)
+            if m:
+                for raw in m.group(1).split(","):
+                    mid = re.sub(r"\s+", "", raw)
+                    if mid:
+                        models.append({"id": mid, "label": mid, "source": "codebuddy --help"})
+        except Exception:
+            pass
+        if models:
+            _CODEBUDDY_MODELS_CACHE = (now, models)
+    elif cached:
+        models = cached[1]
+
+    # 检查 ~/.codebuddy 本地登录凭证（不打印任何敏感内容）
+    cb_dir = Path.home() / ".codebuddy"
+    auth_ok = bool(os.environ.get("CODEBUDDY_API_KEY"))
+    if not auth_ok and cb_dir.is_dir():
+        for fname in ("auth.json", "credentials.json", "session.json", "user.json"):
+            p = cb_dir / fname
+            if p.is_file() and p.stat().st_size > 20:
+                auth_ok = True
+                break
+    auth_hint = (
+        "已检测到 CodeBuddy CLI 登录凭证（支持 100% 后台无人值守 `-p` 调用）"
+        if auth_ok
+        else "已安装 CodeBuddy CLI：请在终端运行一次 `codebuddy` 后输入 `/login` 登录腾讯/WorkBuddy 账号即可 100% 全自动直调"
+    )
+    return models, auth_ok, auth_hint
+
+
 def list_ollama_models() -> list[dict]:
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=0.6) as resp:
@@ -468,30 +525,25 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
         agy_default = "桌面端当前模型"
         agy_tok_src = "estimated"
 
-    codebuddy_bin = shutil.which("codebuddy")
+    codebuddy_bin = _find_codebuddy_binary()
+    codebuddy_models, codebuddy_auth, codebuddy_hint = _read_codebuddy_models_and_auth(codebuddy_bin, force=force_refresh)
     wb_mcp_client = BRIDGE_HUB.get_client("workbuddy")
     wb_mcp_online = bool(wb_mcp_client and wb_mcp_client.get("online"))
     wb_mcp_listening = bool(wb_mcp_client and wb_mcp_client.get("listening"))
-    if codebuddy_bin:
-        wb_name = "WorkBuddy / CodeBuddy CLI（全自动）"
-        wb_kind = "cli"
-        wb_auto = True
-        wb_auth = True
-        wb_hint = f"已检测到官方 CLI：{codebuddy_bin}，支持 `-p` 无人值守自动调用"
-    elif wb_mcp_listening:
-        wb_name = "WorkBuddy AI（MCP 正在接单监听中）"
+    if wb_mcp_listening:
+        wb_name = "WorkBuddy 桌面端（MCP 长静默监听中）"
         wb_kind = "mcp_bridge"
         wb_auto = True
         wb_auth = True
-        wb_hint = "桌面端对话正在主动轮询 Studio 队列，派单将自动领单并回传"
+        wb_hint = "桌面端对话正在 0-Token 静默监听 Studio 队列，派单 50ms 内自动领单并回传"
     elif wb_mcp_online:
-        wb_name = "WorkBuddy AI（MCP 已连 · 待对话领单）"
+        wb_name = "WorkBuddy 桌面端（MCP 已连 · 待开接单）"
         wb_kind = "mcp_bridge"
         wb_auto = True
         wb_auth = True
-        wb_hint = "MCP 进程已连接！在 Studio 点启动后，切到 WorkBuddy 对话发一句「调用 studio_get_task 领单并回传」即可自动搬运"
+        wb_hint = "MCP 已连接！在 WorkBuddy 设好 MCP 自动批准并发送一次长驻接单指令，即可全天自动收发（或改用上方 CodeBuddy CLI）"
     else:
-        wb_name = "WorkBuddy AI（MCP 接单 / 桌面交接）"
+        wb_name = "WorkBuddy 桌面端（MCP 接单 / 交接）"
         wb_kind = "mcp_bridge"
         wb_auto = False
         wb_auth = bool(wb_gui)
@@ -577,20 +629,35 @@ def get_runtime_snapshot(force_refresh: bool = False) -> dict:
             "bridge_online": dw_online,
         },
         {
+            "id": "codebuddy",
+            "name": "WorkBuddy / CodeBuddy CLI（官方后台直调）",
+            "kind": "cli",
+            "installed": bool(codebuddy_bin),
+            "running": bool(codebuddy_bin and codebuddy_auth),
+            "processes": running_by_agent.get("workbuddy", []),
+            "auto": bool(codebuddy_bin),
+            "auth_ready": codebuddy_auth,
+            "auth_hint": codebuddy_hint,
+            "path": codebuddy_bin,
+            "default_model": codebuddy_models[0]["id"] if codebuddy_models else "default-model",
+            "models": codebuddy_models or [{"id": "default-model", "label": "default-model", "source": "codebuddy"}],
+            "token_source": "exact",
+        },
+        {
             "id": "workbuddy",
             "name": wb_name,
             "kind": wb_kind,
-            "installed": bool(wb_gui or codebuddy_bin),
+            "installed": bool(wb_gui),
             "running": bool(running_by_agent.get("workbuddy")) or wb_mcp_online,
             "processes": running_by_agent.get("workbuddy", []),
             "auto": wb_auto,
             "auth_ready": wb_auth,
             "auth_hint": wb_hint,
-            "path": codebuddy_bin or wb_gui,
+            "path": wb_gui,
             "default_model": "桌面端当前模型",
             "models": [{"id": "桌面端当前模型", "label": "WorkBuddy 当前模型", "source": "mcp-bridge" if wb_mcp_online else "desktop-handoff"}],
             "token_source": "estimated",
-            "bridge_online": wb_mcp_online or bool(codebuddy_bin),
+            "bridge_online": wb_mcp_online,
         },
         {
             "id": "dsh_bridge",

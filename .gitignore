@@ -15,7 +15,8 @@ __pycache__/
 cases/*_private/
 cases/local_*/
 
-# CI 运行时产物（示例案例的产物是提交进仓库的）
+# CI 运行时产物与本地临时运行（示例案例的产物是提交进仓库的）
 pipeline/runs/ci/
 pipeline/runs/ci_*/
+pipeline/runs/run_*/
 _agent_*.json
