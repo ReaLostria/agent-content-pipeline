@@ -1,0 +1,4 @@
+{"t": "13:03:43.411", "step_id": "step_2", "attempt": 1, "agent": "antigravity", "model": "桌面端当前模型", "kind": "handoff", "source": "manual-handoff", "text": "等待桌面端 antigravity 交接回复（输入约 1224 估算 Token）"}
+{"t": "13:03:43.602", "step_id": "step_2", "attempt": 1, "agent": "antigravity", "model": "桌面端当前模型", "kind": "output", "source": "manual-handoff", "text": "已收到 antigravity 回传（1497 字符 · 估算 Token=1712）"}
+{"t": "13:03:43.607", "step_id": "step_2", "attempt": 2, "agent": "antigravity", "model": "桌面端当前模型", "kind": "handoff", "source": "manual-handoff", "text": "等待桌面端 antigravity 交接回复（输入约 1314 估算 Token）"}
+{"t": "13:03:43.906", "step_id": "step_2", "attempt": 2, "agent": "antigravity", "model": "桌面端当前模型", "kind": "output", "source": "manual-handoff", "text": "已收到 antigravity 回传（1556 字符 · 估算 Token=1836）"}

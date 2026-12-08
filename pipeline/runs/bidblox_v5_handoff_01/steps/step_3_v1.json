@@ -1,0 +1,66 @@
+{
+  "schema": "content.review/2",
+  "checks": [
+    {
+      "claim_id": "C1",
+      "fact_id": "F3",
+      "asserted": 1.6,
+      "expected": 1.45,
+      "verdict": "mismatch",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 442,
+        "quote": "UPGRADE_BASE_COST 10_000     UPGRADE_COST_MULTIPLIER 1.45   MAX_UPGRADE_LEVEL 20"
+      }
+    },
+    {
+      "claim_id": "C2",
+      "fact_id": "F5",
+      "asserted": 25,
+      "expected": 25,
+      "verdict": "match",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 444,
+        "quote": "BIDDING_DURATION 25          HAUL_DURATION 45"
+      }
+    },
+    {
+      "claim_id": "C3",
+      "fact_id": "F7",
+      "asserted": {
+        "min": 400,
+        "max": 650
+      },
+      "expected": {
+        "min": 400,
+        "max": 650
+      },
+      "verdict": "match",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 794,
+        "quote": "| **每局净收益** | **约 +400 ~ +650** | Kimi 审查校准值（已计入 NPC 竞争抬价）；早期内部估算的 +2,200 是漏算竞争的高估值 |"
+      }
+    }
+  ],
+  "issues": [
+    {
+      "issue_id": "I1",
+      "severity": "blocker",
+      "code": "FACT_MISMATCH",
+      "where": "claim:C1 / community.body.p1",
+      "message": "升级倍率 写的是 1.6，最新文档值是 1.45",
+      "expected": 1.45,
+      "fix_hint": "将 1.6 改为 1.45"
+    }
+  ],
+  "pass": false,
+  "stats": {
+    "claims": 3,
+    "matched": 2,
+    "mismatched": 1,
+    "unverifiable": 0,
+    "blockers": 1
+  }
+}

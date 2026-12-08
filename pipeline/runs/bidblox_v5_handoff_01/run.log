@@ -1,0 +1,11 @@
+[13:03:43.399] [studio] 启动自定义工作流「自由三步内容核验流水线（v5）」，共 3 个接力节点，导入文件 5 份
+[13:03:43.399] [step_1] 开始执行「事实探针与冲突抽取」(attempt=1, agent=rule_verifier, model=deterministic-rules)
+[13:03:43.409] [step_2] 开始执行「社区图文与口播撰稿」(attempt=1, agent=antigravity, model=桌面端当前模型)
+[13:03:43.603] [step_2] 完成「社区图文与口播撰稿」(193ms) · in=1224 out=488 total=1712 [estimated]
+[13:03:43.604] [step_3] 开始执行「代码级事实与合规核验」(attempt=1, agent=rule_verifier, model=deterministic-rules)
+[13:03:43.605] [step_3] [ISSUE] blocker FACT_MISMATCH @claim:C1 / community.body.p1 :: 升级倍率 写的是 1.6，最新文档值是 1.45
+[13:03:43.606] [step_3] [LOOP] 核验未通过，打回「step_2」重写（第 1/2 次重试）
+[13:03:43.607] [step_2] 开始执行「社区图文与口播撰稿」(attempt=2, agent=antigravity, model=桌面端当前模型)
+[13:03:43.907] [step_2] 完成「社区图文与口播撰稿」(298ms) · in=1314 out=522 total=1836 [estimated]
+[13:03:43.907] [step_3] 开始执行「代码级事实与合规核验」(attempt=2, agent=rule_verifier, model=deterministic-rules)
+[13:03:43.910] [studio] 运行结束：state=done approved=True total_ms=513 total_tokens=3548 cost_usd=0.0

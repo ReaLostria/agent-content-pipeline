@@ -1,169 +1,90 @@
-# 多 Agent 内容流水线 · 一页作品集说明
+# Agent Content Pipeline v5 · 一页作品集说明
 
 > **语言：** **中文** | [English](README.en.md)
 
-> 四个角色（调研 / 写稿 / 审校 / 产出）协作写出一条内容，
-> 但**审校不是另一个模型，是一段代码**——它只做一件事：把稿子里每个数字，按 `文件:行号` 对回原文。
+> **一个零依赖纯 Python 的本地自由多 Agent 协作引擎与可视化工作台**：
+> 告别本地仿真假跑、告别死板的固定四角色，把本机真实运行的 **Codex / DeepSeek Harness / Gemini CLI / Ollama / 直连 OpenAI 兼容 API** 与桌面端 **Antigravity / WorkBuddy** 统一接入一条可自由编排的 N 步接力流水线——同时保留**代码级确定性事实核验**与**全链路 Token 账单统计**。
 
 ---
 
-## 0. 可视化截图与演示录屏附录
+## 0. 可视化截图与演示材料
 
-### 多 Agent 协作台 v4（浅色/深色双主题 · 自由编排 · 改稿对比 · 思考轨迹）
-![Studio v4 工作台](screenshots/studio_workbench.png)
+### ① 自由工作台（本地文件导入 · 自定义 N 步流水线 · 实时输出与 Token 条）
+![Studio v5 自由工作台](screenshots/studio_workbench.png)
 
-### 自由案例工坊（自定义任意题材知识库、探针与合规红线）
-![Studio v4 案例工坊](screenshots/studio_cases.png)
+### ② 运行监控与模型（本机运行中进程扫描 · 真实模型列表同步 · 真机测 PONG）
+![Studio v5 运行监控与模型](screenshots/studio_runtime.png)
 
-### 质量复盘与多 Agent 横向评测看板
-![Studio v4 复盘看板](screenshots/studio_metrics.png)
+### ③ Token 账单与复盘（按 Agent/模型计费 · 精确/估算区分 · 平台数据反馈）
+![Studio v5 Token 账单与复盘](screenshots/studio_metrics.png)
 
 | 展示项 | 链接 / 文件 | 说明 |
 |---|---|---|
-| **演示录屏** | `[在此填入你的 60 秒演示录屏链接]` | 展示 5 家 Agent 编排 → 审校打回重做 → 改稿对比 → 复盘看板 |
-| **系统架构图** | [`architecture.svg`](architecture.svg) | 四阶段数据流与打回闭环 |
-| **打回复盘案例** | [`rejection-case.md`](rejection-case.md) | 逐条还原 `1.6` vs `1.45` 冲突拦截与修正过程 |
-| **原始运行日志** | [`transcripts/demo_run.log.txt`](transcripts/demo_run.log.txt) | 未删改真实终端输出 |
-| **协作台使用教程** | [`../studio/README.md`](../studio/README.md) | 零依赖本地启动与新手分步操作指南 |
+| **演示录屏** | `[在此填入你的 60 秒演示录屏链接]` | 进程与真实模型探测 → 自定义多 Agent 编排 → 规则打回修正 → Token 账单复盘 |
+| **系统架构图** | [`architecture.svg`](architecture.svg) | 事实核验与打回闭环数据流 |
+| **打回复盘案例** | [`rejection-case.md`](rejection-case.md) | 逐条还原 `1.6` vs `1.45` 跨文档冲突拦截与重写闭环 |
+| **引擎架构文档** | [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) | 纯 Python 引擎 `engine/`、`acp.run/5` 产物契约与合规规则 |
+| **协作台使用教程** | [`../studio/README.md`](../studio/README.md) | 30 秒本地启动、自由编排与直连 API/CLI 配置教程 |
 
 ---
 
-## 30 秒看懂
+## 1. 为什么做这个项目（解决真实痛点）
 
-```powershell
-cd pipeline
-powershell -ExecutionPolicy Bypass -File .\run_content_pipeline.ps1 `
-  -RunId demo_run_01 -RepoRoot ..\cases\bidblox
-```
+在实际用多 Agent 生产业务内容（或做日常运营、技术文档转化）时，常见三大痛点：
 
-跑完会得到 `pipeline/runs/demo_run_01/`：
+1. **模型写得很顺口，但关键数字是编的**：同一项目的新旧文档往往存在数值冲突（例如 `bidblox` 示例中旧文档升级倍率是 `1.6`，最新文档是 `1.45`），模型极易引用旧值或幻觉值，人眼复查成本极高。
+2. **多 Agent 工具割裂，模型名单不透明**：本机同时装了 Codex、DeepSeek Harness、Gemini CLI、Ollama、Antigravity、WorkBuddy 等工具，但缺乏统一编排界面、无法看清本机到底跑着哪些 Agent 和真实模型列表，也不知道每一步消耗了多少 Token。
+3. **固定模板难以复用**：很多开源脚本把流水线写死成固定 3-4 个角色，换个题材或换套流程就得改代码。
 
-```
-01_brief.json           # 8 条事实，每条带 evidence(文件/行号/原文) 与 conflicts
-02_draft_v1.json        # 第 1 稿（有 5 处问题）
-03_review_v1.json       # 判定：pass=false, blockers=5
-02_draft_v2.json        # 被改过的第 2 稿
-03_review_v2.json       # 判定：pass=true, blockers=0
-04_output/production_pack.json   # 3 张图的提示词 + 5 镜分镜 + 标题
-run_manifest.json       # 次数、耗时、approve 状态
-pipeline_run.log        # 每一步的流水账
-```
-
-不需要任何 API Key、不需要联网。
+**v5 的核心设计原则**：
+- **写与创意交给自由编排的真模型，关键事实核验可以交给确定性代码（`rule_verifier`）**；
+- **零仿真造假**：彻底删除 `local-simulate` 与 `replay`，只跑真实 CLI / Ollama / 直连 API / 桌面 Handoff；
+- **过程完全透明**：如实区分 `exact`（接口/CLI 实测 Token）与 `estimated`（桌面端字符估算），绝不伪造思维链。
 
 ---
 
-## 为什么会有这个项目
+## 2. 30 秒本地运行体验
 
-用 LLM 写内容时，最贵的错误不是"写得不好"，而是**写得很好但数字是编的**：
+```bash
+# 1. 启动零依赖本地 Studio v5（Windows / macOS / Linux 通用）
+python studio/server.py --port 8770
 
-- "升级倍率 1.6" —— 项目文档里最新值是 **1.45**（旧文档还是 1.6，所以这条特别容易错）
-- "竞价 30 秒" —— 实际是 **25 秒**
-- "每局赚 2,200" —— 实际是 **+400~+650**
+# 2. 打开浏览器访问 http://127.0.0.1:8770/
+#    - 在「运行监控与模型」查看本机运行中的 Agent 进程与真实模型列表
+#    - 在「自由工作台」导入本地文件或加载 cases/bidblox，自由增删步骤并启动运行
 
-模型不会因为这些数字错而停下，它会把它们写得很顺口。**人眼也查不出来**，因为有出处的错觉。
-
-所以这里的做法是：**写可以交给模型，验不能交给模型。**
+# 3. 运行纯 Python 自动化测试与复盘报告
+python -m unittest discover -s tests -v
+python scripts/report.py --period weekly
+```
 
 ---
 
-## 架构
+## 3. 核心架构亮点（v5 纯 Python 统一引擎）
 
-![架构](architecture.svg)
-
-四个阶段严格串行，唯一的回路是"审校打回"：
-
-| 阶段 | 做什么 | 由谁执行 |
+| 模块 | 文件路径 | 核心能力 |
 |---|---|---|
-| Bot1 调研 | 扫项目文档，抽出 8 条关键事实，每条带 `文件:行号:原文`；同时扫出**文档之间的数值冲突** | 代码（正则探针） |
-| Bot2 写稿 | 按 brief 写正文 + 60 秒分镜，每条断言必须标 `fact_id` | **模型**（可替换） |
-| Bot3 审校 | 逐条比对：断言值 vs 文档现值；查禁用词；查内部标识符泄漏 | **代码（永远）** |
-| Bot4 产出 | 图提示词 ×3、分镜 ×5、标题 ≤20 字 | 模型 / 也可代码 |
-
-`Bot3` 不通过 → 把 5 条 issue 连同原文证据回传 `Bot2` 重写 → 最多 2 次 → 仍不过就**拒绝出片**。
-
----
-
-## 证据（本仓库 CI 每次都会重跑）
-
-| 指标 | 值 |
-|---|---|
-| 抽取事实 | 8 条，每条可回查 `docs/…:行号` |
-| 文档冲突 | 1 处（`upgrade_multiplier`: 1.45 vs 1.6，两份文档互相矛盾） |
-| 第 1 稿 | `pass=false`，5 个 blocker（4 处数字错 + 1 处内部标识符泄漏） |
-| 第 2 稿 | `pass=true`，0 blocker |
-| 尝试次数 | 2 |
-| 端到端耗时 | ~0.34 s（本地模拟模式） |
-| 产物 | 3 张图提示词 + 5 镜分镜 + 标题「我拿问号赌了一整个仓库」 |
-
-真实日志（未删改）：[`transcripts/demo_run.log.txt`](transcripts/demo_run.log.txt)
-
-打回过程逐条复盘：[`rejection-case.md`](rejection-case.md)
+| **运行时与模型探测** | `engine/runtime_probe.py` | 实时扫描本机 Agent 进程（PID/状态）；动态读取 Codex `models_cache.json`、Gemini `--list-models`、DSH `--dump-config`、Ollama `/api/tags` 与直连 API `/models` |
+| **统一真机执行器** | `engine/providers.py` | 统一调用 Codex CLI、DeepSeek Harness（`--patch` 动态切换模型）、Gemini CLI、Ollama、直连 OpenAI 兼容 API（采集原生 `reasoning_content` + 精确 `usage`）、桌面 Handoff，以及真机 `PONG` 探测 |
+| **确定性规则核验** | `engine/verifier.py` | 跨平台纯 Python 事实探针抽取（固定 `F1..FN` + 跨文档冲突检测）与 7 类合规核验（`FACT_MISMATCH`、`CLAIM_TEXT_DRIFT`、`STYLE_LEAK`、`TONE_RISK`、`DISCLOSURE_MISSING` 等） |
+| **自由 N 步编排引擎** | `engine/workflow_engine.py` | 任意步数接力、自由指定 `input_from` 依赖、失败自动回跳重试（`on_fail_goto`）、SSE 实时推流、随时中止与 `acp.run/5` Token 账单落盘 |
+| **单页工作台** | `studio/server.py` + `studio/index.html` | 零前端构建、浅色/深色双编辑部主题、自定义员工池、运行配置 JSON 导入导出、实时 Token 成本看板 |
 
 ---
 
-## 真的接过模型吗？——分清三种模式
+## 4. 工程验证与确定性事实核验案例
 
-| 模式 | 命令 | 状态 |
-|---|---|---|
-| `local-simulate` | 不带 `-ExternalAgent` | ✅ 已跑通，CI 默认用它（不花钱、可复现） |
-| `external-agent` | `-ExternalAgent "powershell -File ..\adapters\replay-agent.ps1"` | ✅ 已跑通：外部进程契约、JSON 提取、打回闭环、`bot3` 仍本地 |
-| `external-agent`（真模型） | `-ExternalAgent "powershell -File ..\adapters\cli-agent.ps1 -Agent dsh"` | ⏳ 命令模板已内置，需在有 CLI 的机器上跑 |
+在示例知识库 `cases/bidblox/`（5 份真实交接文档，155 KB）上，内置 `rule_verifier` 稳定复现并拦截跨文档冲突与常见内容风险：
 
-我不把"本地模拟"包装成"接了大模型"——那正是这个项目要反对的事。
-把一条命令换成真模型，是 `adapters/` 里的事，不是重写流水线：
-
-```
-<命令> [预置参数] <stage> <in.json> <out.json>
-```
-
-`adapters/cli-agent.ps1` —— 全自动，内置 `dsh` / `gemini` / `custom` 三档，
-从模型 stdout 里抓第一个可解析 JSON（模型爱加的前后缀、```json 围栏都能吃）。
-
-`adapters/handoff.ps1` —— 半自动，给只有 GUI 的 Agent（Workbuddy / Antigravity / 网页版）：
-生成一段可直接粘贴的提示词，轮询等你保存 JSON。
-
-`adapters/replay-agent.ps1` —— 测试替身：第一次故意写错、第二次改对，用来证明闭环。
+- **抽取事实**：8 条核心参数，每条绑定 `文件:行号:原文`；
+- **跨文档冲突**：自动捕获 `UPGRADE_COST_MULTIPLIER` 在新旧文档中分别为 `1.45`（最新）与 `1.6`（旧版）；
+- **核心拦截能力**：数字错写（`FACT_MISMATCH`）、claims 写对但正文漏改的账实不符（`CLAIM_TEXT_DRIFT`）、内部变量名泄漏（`STYLE_LEAK`）、禁用词（`TONE_RISK`）与必选披露缺失（`DISCLOSURE_MISSING`）；
+- **CI 跨平台保障**：GitHub Actions 在 `ubuntu-latest` 与 `windows-latest` 双平台每次提交自动跑通单元测试与报表生成脚本。
 
 ---
 
-## 为什么 bot3 必须是代码
+## 5. 明确边界（不夸大、不伪造）
 
-如果审校也换成 LLM，"通过"就退化成"另一个模型觉得没问题"：
-
-- 同一个错误值，两个模型都可能"觉得合理"；
-- 判定不可复现：同样的输入，今天过、明天不过；
-- 无法定位：它只会说"有一点问题"，说不出 `docs/BidBlox-CODEX-交接文档.md:771`。
-
-而代码版审校的输出是：
-
-```
-FACT_MISMATCH @claim:C1 / community.body.p2
-  写的是 1.6，文档最新值是 1.45
-  evidence: docs/BidBlox-最终交接文档.md:442 "UPGRADE_COST_MULTIPLIER = 1.45"
-  另见冲突: docs/BidBlox-CODEX-交接文档.md:771 "UPGRADE_COST_MULTIPLIER = 1.6"
-```
-
-这句话本身就是"可交付物"——它既打回了稿子，也**顺带发现了文档本身不一致**。
-
----
-
-## 目录
-
-```
-agents/        四个角色的规格（bot1/bot2/bot3/bot4 的职责与输出 schema）
-adapters/      把本地 Agent 接进来的三种适配器 + 说明
-pipeline/      run_content_pipeline.ps1（主程序）、runs/（每次运行的产物）
-cases/bidblox/ 示例案例：5 份真实项目文档 + README（换成你的项目只要换这个目录）
-portfolio/     对外展示：架构图、真实日志、打回复盘、本文
-.github/       CI：每次 push 重跑流水线并校验产物
-```
-
----
-
-## 明确没做的事
-
-- 没接图像生成：`production_pack.json` 只产出提示词，出图是下游的事；
-- 没做平台发布：小红书/抖音的投放接口没有公开稳定 API，硬接会变成一堆逆向；
-- 事实探针是按这个案例写的正则（8 条），换项目要改 `$Probes`；
-- 审校只覆盖"数字 + 禁用词 + 泄漏"，不评文笔——文笔交给模型，也交给编辑。
+- **不伪造思维链与 Token**：仅当底层 API/CLI 返回原生思考流和精确 `usage` 时标注 `exact`；桌面端 Handoff 明确标注 `estimated`；
+- **不劫持桌面端 GUI**：Antigravity / WorkBuddy 无公开 Headless API，采用透明的进程状态监控 + 网页内 Handoff 交接；
+- **密钥永不出本机**：直连 API Key 仅存在 `.gitignore` 忽略的 `studio/.local_secrets.json` 中，不上传、不写死在代码里。

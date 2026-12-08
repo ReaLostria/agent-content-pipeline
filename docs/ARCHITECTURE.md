@@ -1,123 +1,102 @@
-# 架构与数据契约
+# 架构与数据契约（v5 纯 Python 统一引擎）
 
-本文档描述流水线的**真实判定逻辑与 JSON 契约**（与当前代码严格同步）。四个 Agent 的说明书在 `agents/`，主编排器在 `pipeline/run_content_pipeline.ps1`，多 Agent 路由与执行器在 `adapters/stage-router.ps1` + `adapters/agent_runner.py`。
+本文档描述 **Agent Content Pipeline v5** 的真实架构、执行引擎模块、合规核验规则与落盘 JSON 契约（与当前代码 100% 同步）。
 
-## 1. 四阶段职责与隔离原则
+---
 
-| 阶段 | 唯一职责 | 不可越界 |
-|---|---|---|
-| **Bot1 调研** | 从 `docs/*.md` 抽取可验证事实，固定探针编号 `F1..FN`，标出跨文档冲突 | 不写文案、不编造缺失值 |
-| **Bot2 撰稿** | 基于 `01_brief.json` 写社区图文与 60 秒竖屏口播，所有数字必须写入 `claims[]` | 不读 `docs/` 原文，不引入事实库外数字 |
-| **Bot3 核验** | 独立回到 `docs/*.md` 逐条核验 `claims[]`、**正文/口播账实一致性**、违禁词、变量泄漏与必选披露 | 永远为确定性代码，不外包给 LLM |
-| **Bot4 制作** | 仅在 `review.pass == true` 时打包配图提示词、分镜表与素材清单 | 审校未通过直接拒工（`exit 3`） |
+## 1. 架构总览
 
-**核心约束**：Bot2 与 Bot3 之间是**文件级契约**，Bot3 永远留在本地代码执行，不采信任何外部 Agent 返回的 `pass` 字段。
+v5 彻底移除了历史版本的 PowerShell 四阶段脚本与模拟/替身模式（`local-simulate` / `replay`），统一重构为**跨平台零第三方依赖的纯 Python 自由多 Agent 引擎**：
 
-## 2. 声明式案例配置（`case_profile.json`）与事实探针
-
-任意案例目录（`cases/<case_id>/`）可放置可选 `case_profile.json`，无需修改主程序即可切换业务域：
-
-- `probes[]`：每条探针包含 `key / label / unit / kind (int|float|range|triple) / pattern`，支持自定义 `triple_fields` 与 `triple_format`；
-- `mechanism_probes[]`：机制要点摘录探针；
-- `forbidden_words[]`：行业/平台违禁词列表；
-- `required_disclosures[]`：必选消费者风险披露规则（`{ code, label, any_of: [...] }`）。
-
-未提供 `case_profile.json` 时自动回退到内置示例探针（`cases/bidblox/`）。数字清洗支持千分位 `,`、下划线 `_` 与科学计数法 `1e9`，所有键名探针均带右边界保护 `(?!\w)`。
-
-## 3. 产物 Schema（与代码 100% 一致）
-
-### 3.1 `01_brief.json`（Bot1）
-```json
-{
-  "schema": "content.brief/1",
-  "run_id": "bidblox_demo_01",
-  "mode": "local-simulate",
-  "sources": [{ "file": "docs/...", "mtime": "...", "bytes": 0, "headings": [] }],
-  "facts": [
-    {
-      "id": "F3",
-      "key": "upgrade_multiplier",
-      "label": "升级倍率",
-      "unit": "x",
-      "value": 1.45,
-      "raw": "UPGRADE_COST_MULTIPLIER = 1.45",
-      "evidence": { "file": "docs/BidBlox-最终交接文档.md", "line": 442, "quote": "..." },
-      "conflicts": [{ "file": "docs/BidBlox-CODEX-交接文档.md", "line": 771, "value": 1.6, "quote": "..." }]
-    }
-  ],
-  "missing": [],
-  "mechanism_notes": [],
-  "constraints": { "tone": "...", "forbidden": [], "required_disclosures": [], "title_max": 20, "video_s": 60 },
-  "stats": { "facts": 8, "conflicts": 1, "missing": 0 }
-}
 ```
-- `id` 按探针表原始索引固定为 `F1..FN`，避免前序探针缺失导致下游核验错位。
-
-### 3.2 `02_draft_vN.json`（Bot2）
-```json
-{
-  "schema": "content.draft/1",
-  "attempt": 1,
-  "brief_ref": "01_brief.json",
-  "claims": [
-    { "claim_id": "C1", "fact_id": "F3", "asserted_value": 1.45, "asserted_text": "升级倍率 1.45", "location": "community.body.p2" }
-  ],
-  "community": { "title": "...", "body": "段落1\r\n\r\n段落2", "hashtags": [], "cover_hint": "..." },
-  "video": { "aspect": "9:16", "duration_s": 60, "segments": [{ "t_start": 0, "t_end": 5, "vo": "...", "caption": "...", "beat": "hook" }] },
-  "style": { "voice": "...", "forbidden_hits": [] }
-}
+repo/
+├── engine/
+│   ├── runtime_probe.py     # 运行中进程扫描 + 动态真实模型发现 + 本地密钥读写
+│   ├── providers.py         # 统一真机执行器（Codex/DSH/Gemini/Ollama/直连API/桌面Handoff）+ 真机 PONG 探测
+│   ├── verifier.py          # 确定性事实抽取（F1..FN + 冲突检测）+ 7类合规核验
+│   └── workflow_engine.py   # 自由 N 步编排引擎、回跳重试、SSE 推流、Token 账单与 acp.run/5 落盘
+├── studio/
+│   ├── server.py            # HTTP + SSE 本地服务端（acp-studio/5.0）
+│   ├── index.html           # 零构建单页可视化工作台（浅色/深色双主题）
+│   ├── employees.json       # 可自定义 AI 员工池
+│   ├── workflows.json       # 可自定义 N 步工作流模板
+│   └── .local_secrets.json  # gitignored，本地直连 API Key 与单价配置
+├── scripts/
+│   └── report.py            # 跨平台纯 Python 日/周复盘与 Token 账单报表生成器
+├── cases/                   # 知识库案例目录（docs/*.md + 可选 case_profile.json）
+└── pipeline/runs/<run_id>/  # 每轮运行的完整产物、步骤日志与 run_manifest.json
 ```
 
-### 3.3 `03_review_vN.json`（Bot3）
-```json
-{
-  "schema": "content.review/1",
-  "draft_ref": "02_draft_v1.json",
-  "attempt": 1,
-  "checks": [{ "claim_id": "C1", "fact_id": "F3", "asserted": 1.6, "expected": 1.45, "verdict": "mismatch", "evidence": { "file": "...", "line": 442, "quote": "..." } }],
-  "issues": [{ "issue_id": "I1", "severity": "blocker", "code": "FACT_MISMATCH", "where": "claim:C1 / community.body.p2", "message": "...", "expected": 1.45, "fix_hint": "..." }],
-  "pass": false,
-  "stats": { "claims": 5, "matched": 1, "mismatched": 4, "unverifiable": 0, "blockers": 5 }
-}
-```
+---
 
-### 3.4 `04_output/production_pack.json`（Bot4）
-```json
-{
-  "schema": "content.production/1",
-  "run_id": "bidblox_demo_01",
-  "approved_draft": "02_draft_v2.json",
-  "review_ref": "03_review_v2.json",
-  "publish": { "platform": "...", "title": "...", "description": "...", "hashtags": [], "cover_frame": { "at_s": 22, "why": "..." } },
-  "image_prompts": [{ "shot_id": "IMG-1", "purpose": "...", "prompt_en": "...", "prompt_zh": "...", "negative": "...", "aspect": "1:1", "ref_hint": "..." }],
-  "storyboard": [{ "t_start": 0, "t_end": 5, "visual": "...", "caption": "...", "on_screen_text": "...", "transition": "hard cut" }],
-  "asset_checklist": [],
-  "facts_used": []
-}
-```
+## 2. 运行时进程监控与动态真实模型发现（`engine/runtime_probe.py`）
 
-## 4. Issue 代码表（与 `New-Review` 一致）
+为解决「界面写死假模型列表与本机实际工具不符」的问题，`runtime_probe.py` 每次刷新实时执行两项探测：
+
+1. **正在运行的进程扫描**：Windows 使用 `tasklist /FO CSV /NH`（Unix 使用 `ps`），实时识别 `Antigravity`、`WorkBuddy`、`DeepSeek Harness`、`Gemini`、`Codex`、`Ollama` 的活跃进程名与 PID；
+2. **动态真实模型同步**：
+   - **Codex CLI**：通过 Windows 注册表（`AppModel\Repository\Packages\OpenAI.Codex_*`）或 `PATH` 定位 `codex.exe`，解析 `~/.codex/models_cache.json` 与 `~/.codex/config.toml` 获取真实可用模型，并检查 `~/.codex/auth.json` 或 `OPENAI_API_KEY`；
+   - **Gemini CLI**：定位 `gemini` 并执行 `gemini --list-models` 解析实时模型与上下文窗口，检查 `~/.gemini/oauth_creds.json` 或 `GEMINI_API_KEY`；
+   - **DeepSeek Harness (`dsh`)**：定位 `dsh` 并执行 `dsh --profile headless --dump-config` 解析默认模型与可用模型；运行时通过临时 `--patch <yml>` 动态覆写 `agent-default-model -> config.model`；
+   - **Ollama**：请求 `http://127.0.0.1:11434/api/tags` 读取本地已拉取模型；
+   - **直连 OpenAI 兼容 API（`api:<id>`）**：读取 `studio/.local_secrets.json` 配置并调用目标服务商 `/models` 拉取模型清单；
+   - **桌面 GUI（`antigravity` / `workbuddy`）**：提供进程运行态监控 + 网页内 Handoff 交接（不劫持桌面 GUI）；
+   - **内置规则引擎（`rule_verifier`）**：纯确定性 Python 代码执行，0 Token 消耗。
+
+---
+
+## 3. 自由 N 步编排与数据流（`engine/workflow_engine.py`）
+
+单次运行由任意数量的 `steps[]` 组成，每个步骤支持独立配置：
+
+- `id` / `name`：步骤唯一标识与展示名；
+- `employee_id` / `system_prompt` / `output_format`：绑定自定义员工与提示词；
+- `agent` / `model`：指定任意真机渠道（CLI / Ollama / `api:<id>` / 桌面 Handoff / `rule_verifier`）与该渠道下的真实模型；
+- `input_from`：自由连线输入依赖：
+  - `["input_files"]`：读取本轮导入的本地文件或选定案例的 `docs/*.md`；
+  - `["prev"]`：读取上一步输出；
+  - `["all_prev"]`：汇总所有已完成前序步骤的输出；
+  - `["step_1", "step_3"]`：精确引用任意指定前序步骤输出；
+- `verifier_mode`（仅 `rule_verifier`）：`extract`（抽取事实与跨文档冲突）或 `verify`（逐条核验稿件数字、账实一致性与合规红线）；
+- `on_fail_goto` / `max_retries`：当 `rule_verifier(verify)` 判定 `pass == false` 时，将 `issues[]` 与原文证据回传指定上游步骤并触发重写，达到上限自动止损。
+
+---
+
+## 4. 确定性核验规则与 Issue 代码表（`engine/verifier.py`）
+
+任意案例目录（`cases/<case_id>/`）可放置可选 `case_profile.json` 声明 `probes[]`、`mechanism_probes[]`、`forbidden_words[]`、`required_disclosures[]`（未提供时回退至内置 `bidblox` 探针）。
 
 | code | 严重度 | 触发条件 |
 |---|---|---|
-| `FACT_MISMATCH` | **blocker** | `claim.asserted_value` 与文档最新真值不符 |
-| `CLAIM_TEXT_DRIFT` | **blocker** | `claims` 写了真值但正文/口播中找不到对应数字（防止 LLM 账实不一致） |
-| `FACT_MISSING` | **blocker** | `fact_id` / `fact_key` 缺失或越界，无对应事实锚点 |
+| `FACT_MISMATCH` | **blocker** | `claim.asserted_value` 与知识库最新真值不符 |
+| `CLAIM_TEXT_DRIFT` | **blocker** | `claims` 写了真值但正文/口播文本中找不到对应数字（防止 LLM 账实不一致） |
+| `FACT_MISSING` | **blocker** | `fact_id` / `fact_key` 缺失或无对应事实锚点 |
 | `STYLE_LEAK` | **blocker** | 正文出现内部全大写变量名（如 `UPGRADE_COST_MULTIPLIER`） |
-| `TONE_RISK` | **blocker** | 标题、正文或口播出现禁用/夸大承诺词 |
-| `DISCLOSURE_MISSING` | **blocker** | 缺少 `case_profile.json` 要求的必选消费者风险披露 |
-| `MISSING_CLAIM` | major | 正文/口播出现未在 `claims` 声明且不在事实库中的可疑数字 |
-| `DURATION_OVERFLOW` | major | 口播总时长偏离目标 ±2s 或时间轴不连续 |
+| `TONE_RISK` | **blocker** | 标题、正文或口播命中违禁词或夸大承诺词 |
+| `DISCLOSURE_MISSING` | **blocker** | 缺少 `case_profile.json` 要求的必选风险披露词组 |
+| `DURATION_OVERFLOW` | major | 视频脚本总时长超出目标允许误差 |
 | `TITLE_TOO_LONG` | minor | 标题超过 `title_max` 字数限制 |
 
-`pass = (blockers == 0) and (unverifiable == 0)`。
+判定准则：`pass = (blockers == 0)`。
 
-## 5. 日志落盘、重试止损与退出码
+---
 
-- 每轮运行的日志会同时写入 `pipeline/runs/<run_id>/run.log`（供 Studio 历史回放）与 `pipeline/pipeline_run.log`；
-- 退出码：`0` 通过产出、`2` 重试耗尽止损不产出、`3` 制作缺必要事实拒工、`1` 运行或 Schema 校验错误。
+## 5. `acp.run/5` 运行契约与 Token 账单落盘
 
-## 6. 外部 Agent 路由与 Studio v4 扩展
+每轮运行完整持久化在 `pipeline/runs/<run_id>/`：
 
-- `adapters/stage-router.ps1` + `adapters/agent_runner.py` 支持按阶段分配不同 Agent（`codex` / `dsh` / `gemini` / `ollama` / `antigravity` / `workbuddy` / `replay`）、强 Schema 校验、自定义阶段附加指令与实时 JSONL 轨迹/Token 采集；
-- `studio/server.py` + `studio/index.html` 提供零依赖本地工作台、案例工坊（可视化编辑 `case_profile.json` 与 `docs/*.md`）、中止任务、跨模型横向评测与平台反馈录入。
+```
+pipeline/runs/<run_id>/
+├── run_manifest.json          # schema: "acp.run/5"，含步骤列表、状态、耗时、全量 Token 与费用汇总
+├── run.log                    # 本轮完整时间线执行日志
+└── steps/
+    ├── 01_step_1_v1.json      # 单步产物（text/parsed_json、reasoning、usage、duration_s）
+    └── ...
+```
+
+### Token 精确度标注原则（`usage.source`）
+- **`exact`**：来自直连 API `usage` 字段、Ollama `prompt_eval_count`/`eval_count` 或 CLI 实测统计；
+- **`estimated`**：来自桌面 GUI Handoff 或未返回精确 usage 的 CLI（按字符数保守估算并明确标记）；
+- **`none`**：确定性规则引擎 `rule_verifier`（0 Token）。
+
+`run_manifest.json` 同步记录 `tokens`（`input_tokens`、`output_tokens`、`total_tokens`、`exact_tokens`、`estimated_tokens`、`cost_usd`、`by_agent`），供 Studio 账单看板与 `scripts/report.py` 跨轮汇总。

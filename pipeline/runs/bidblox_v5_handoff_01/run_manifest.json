@@ -1,0 +1,154 @@
+{
+  "schema": "acp.run/5",
+  "run_id": "bidblox_v5_handoff_01",
+  "workflow_id": "",
+  "workflow_name": "自由三步内容核验流水线（v5）",
+  "state": "done",
+  "approved": true,
+  "started_at": "2026-12-08T13:03:43+08:00",
+  "finished_at": "2026-12-08T13:03:43+08:00",
+  "elapsed_ms": 513,
+  "error": "",
+  "steps": [
+    {
+      "id": "step_1",
+      "name": "事实探针与冲突抽取",
+      "employee_name": "事实与冲突抽取器",
+      "agent": "rule_verifier",
+      "model": "deterministic-rules",
+      "status": "done",
+      "attempt": 1,
+      "elapsed_ms": 8,
+      "tokens": {
+        "input_tokens": 0,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "source": "none"
+      },
+      "cost_usd": 0.0,
+      "detail": "抽取事实 8 条 · 冲突 1 处"
+    },
+    {
+      "id": "step_2",
+      "name": "社区图文与口播撰稿",
+      "employee_name": "社区图文与口播撰稿",
+      "agent": "antigravity",
+      "model": "桌面端当前模型",
+      "status": "done",
+      "attempt": 2,
+      "elapsed_ms": 491,
+      "tokens": {
+        "input_tokens": 2538,
+        "cached_tokens": 0,
+        "output_tokens": 1010,
+        "total_tokens": 3548,
+        "source": "estimated"
+      },
+      "cost_usd": 0.0,
+      "detail": "完成 (298ms) · Token 3548 (estimated)"
+    },
+    {
+      "id": "step_3",
+      "name": "代码级事实与合规核验",
+      "employee_name": "代码级事实与合规核验",
+      "agent": "rule_verifier",
+      "model": "deterministic-rules",
+      "status": "pass",
+      "attempt": 2,
+      "elapsed_ms": 2,
+      "tokens": {
+        "input_tokens": 0,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "source": "none"
+      },
+      "cost_usd": 0.0,
+      "detail": "pass=True · blockers=0 · issues=0"
+    }
+  ],
+  "tokens": {
+    "total": {
+      "input_tokens": 2538,
+      "cached_tokens": 0,
+      "output_tokens": 1010,
+      "total_tokens": 3548,
+      "cost_usd": 0.0,
+      "has_estimated": true
+    },
+    "per_step": [
+      {
+        "step_id": "step_1",
+        "name": "事实探针与冲突抽取",
+        "agent": "rule_verifier",
+        "model": "deterministic-rules",
+        "elapsed_ms": 8,
+        "tokens": {
+          "input_tokens": 0,
+          "cached_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "source": "none"
+        },
+        "cost_usd": 0.0
+      },
+      {
+        "step_id": "step_2",
+        "name": "社区图文与口播撰稿",
+        "agent": "antigravity",
+        "model": "桌面端当前模型",
+        "elapsed_ms": 491,
+        "tokens": {
+          "input_tokens": 2538,
+          "cached_tokens": 0,
+          "output_tokens": 1010,
+          "total_tokens": 3548,
+          "source": "estimated"
+        },
+        "cost_usd": 0.0
+      },
+      {
+        "step_id": "step_3",
+        "name": "代码级事实与合规核验",
+        "agent": "rule_verifier",
+        "model": "deterministic-rules",
+        "elapsed_ms": 2,
+        "tokens": {
+          "input_tokens": 0,
+          "cached_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "source": "none"
+        },
+        "cost_usd": 0.0
+      }
+    ],
+    "per_agent": [
+      {
+        "agent": "rule_verifier",
+        "model": "deterministic-rules",
+        "steps": 2,
+        "input_tokens": 0,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "cost_usd": 0.0,
+        "elapsed_ms": 10,
+        "source": "none"
+      },
+      {
+        "agent": "antigravity",
+        "model": "桌面端当前模型",
+        "steps": 1,
+        "input_tokens": 2538,
+        "cached_tokens": 0,
+        "output_tokens": 1010,
+        "total_tokens": 3548,
+        "cost_usd": 0.0,
+        "elapsed_ms": 491,
+        "source": "estimated"
+      }
+    ]
+  }
+}

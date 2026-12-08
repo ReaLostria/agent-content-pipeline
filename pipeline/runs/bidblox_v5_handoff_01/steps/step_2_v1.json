@@ -1,0 +1,71 @@
+{
+  "schema": "content.draft/1",
+  "attempt": 1,
+  "brief_ref": "step_1",
+  "claims": [
+    {
+      "claim_id": "C1",
+      "fact_id": "F3",
+      "asserted_value": 1.6,
+      "asserted_text": "升级倍率 1.6",
+      "location": "community.body.p1"
+    },
+    {
+      "claim_id": "C2",
+      "fact_id": "F5",
+      "asserted_value": 25,
+      "asserted_text": "竞价限时 25 秒",
+      "location": "community.body.p1"
+    },
+    {
+      "claim_id": "C3",
+      "fact_id": "F7",
+      "asserted_value": {
+        "min": 400,
+        "max": 650
+      },
+      "asserted_text": "每局净收益 +400~+650",
+      "location": "community.body.p2"
+    }
+  ],
+  "community": {
+    "title": "我拿问号赌了一整个仓库",
+    "body": "在 Bid Blox 的盲拍环节，单轮竞价限时 25 秒，升级倍率按旧文档写的是 1.6。\n\n跑通一局稳健估价大概能拿到 +400~+650 的净收益。",
+    "hashtags": [
+      "#BidBlox",
+      "#独立游戏开发"
+    ],
+    "cover_hint": "暗黑仓库拍卖台与金色问号箱"
+  },
+  "video": {
+    "aspect": "9:16",
+    "duration_s": 60,
+    "segments": [
+      {
+        "t_start": 0,
+        "t_end": 15,
+        "vo": "每次盲拍只有 25 秒倒计时，你敢全押问号箱吗？",
+        "caption": "竞价限时25秒",
+        "beat": "hook"
+      },
+      {
+        "t_start": 15,
+        "t_end": 35,
+        "vo": "道具升级倍率 1.6，决定你能不能滚起雪球。",
+        "caption": "升级倍率1.6",
+        "beat": "mechanic"
+      },
+      {
+        "t_start": 35,
+        "t_end": 60,
+        "vo": "稳健策略单局净收益 +400 到 +650，欢迎在评论区晒战绩。",
+        "caption": "净收益+400~+650",
+        "beat": "cta"
+      }
+    ]
+  },
+  "style": {
+    "voice": "克制幽默",
+    "forbidden_hits": []
+  }
+}

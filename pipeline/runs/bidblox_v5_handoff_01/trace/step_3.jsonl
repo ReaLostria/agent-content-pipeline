@@ -1,0 +1,2 @@
+{"t": "13:03:43.605", "step_id": "step_3", "attempt": 1, "agent": "rule_verifier", "model": "deterministic-rules", "kind": "risk", "source": "adapter", "text": "pass=False · blockers=1 · issues=1"}
+{"t": "13:03:43.909", "step_id": "step_3", "attempt": 2, "agent": "rule_verifier", "model": "deterministic-rules", "kind": "plan", "source": "adapter", "text": "pass=True · blockers=0 · issues=0"}

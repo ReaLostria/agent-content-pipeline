@@ -1,7 +1,8 @@
-# 凭证
+# 凭证与本地密钥（绝不提交到仓库）
 .token
 .token.txt
 .git-credentials
+studio/.local_secrets.json
 *.zip
 
 # 本地临时

@@ -1,0 +1,159 @@
+{
+  "schema": "content.brief/2",
+  "sources": [
+    {
+      "file": "docs/BidBlox-最终交接文档.md",
+      "chars": 35828
+    },
+    {
+      "file": "docs/BidBlox-ChatGPT審查交接-2026-10-26.md",
+      "chars": 13335
+    },
+    {
+      "file": "docs/BidBlox-UI审查交接-2026-10-26.md",
+      "chars": 14169
+    },
+    {
+      "file": "docs/BidBlox-CODEX-交接文档.md",
+      "chars": 21801
+    },
+    {
+      "file": "docs/BidBlox-Blender-MCP使用交接.md",
+      "chars": 21202
+    }
+  ],
+  "facts": [
+    {
+      "id": "F1",
+      "key": "max_coins",
+      "label": "金币上限",
+      "unit": "coin",
+      "value": 1000000000,
+      "raw": "MAX_COINS 1_000_000_000",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 440,
+        "quote": "MAX_COINS 1_000_000_000      STARTING_COINS 5_000      BID_INCREMENT 10"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F2",
+      "key": "starting_coins",
+      "label": "初始金币",
+      "unit": "coin",
+      "value": 5000,
+      "raw": "STARTING_COINS 5_000",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 440,
+        "quote": "MAX_COINS 1_000_000_000      STARTING_COINS 5_000      BID_INCREMENT 10"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F3",
+      "key": "upgrade_multiplier",
+      "label": "升级倍率",
+      "unit": "x",
+      "value": 1.45,
+      "raw": "UPGRADE_COST_MULTIPLIER 1.45",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 442,
+        "quote": "UPGRADE_BASE_COST 10_000     UPGRADE_COST_MULTIPLIER 1.45   MAX_UPGRADE_LEVEL 20"
+      },
+      "conflicts": [
+        {
+          "file": "docs/BidBlox-CODEX-交接文档.md",
+          "line": 771,
+          "value": 1.6,
+          "quote": "UPGRADE_COST_MULTIPLIER = 1.6"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "key": "upgrade_level_cap",
+      "label": "升级等级上限",
+      "unit": "level",
+      "value": 20,
+      "raw": "MAX_UPGRADE_LEVEL 20",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 442,
+        "quote": "UPGRADE_BASE_COST 10_000     UPGRADE_COST_MULTIPLIER 1.45   MAX_UPGRADE_LEVEL 20"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F5",
+      "key": "bidding_duration_s",
+      "label": "竞价时长",
+      "unit": "s",
+      "value": 25,
+      "raw": "BIDDING_DURATION 25",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 444,
+        "quote": "BIDDING_DURATION 25          HAUL_DURATION 45"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F6",
+      "key": "haul_duration_s",
+      "label": "清点时长",
+      "unit": "s",
+      "value": 45,
+      "raw": "HAUL_DURATION 45",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 444,
+        "quote": "BIDDING_DURATION 25          HAUL_DURATION 45"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F7",
+      "key": "net_per_run",
+      "label": "每局净收益",
+      "unit": "coin",
+      "value": {
+        "min": 400,
+        "max": 650
+      },
+      "raw": "每局净收益** | **约 +400 ~ +650",
+      "evidence": {
+        "file": "docs/BidBlox-最终交接文档.md",
+        "line": 794,
+        "quote": "| **每局净收益** | **约 +400 ~ +650** | Kimi 审查校准值（已计入 NPC 竞争抬价）；早期内部估算的 +2,200 是漏算竞争的高估值 |"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "F8",
+      "key": "icon_batch",
+      "label": "图标批量渲染",
+      "unit": "shot",
+      "value": {
+        "items": 60,
+        "angles": 3,
+        "shots": 180
+      },
+      "raw": "60 件 × 3 方位 = 180 张",
+      "evidence": {
+        "file": "docs/BidBlox-Blender-MCP使用交接.md",
+        "line": 391,
+        "quote": "本项目实测：60 件 × 3 方位 = 180 张，512² / 128spp，**约 3.5 分钟**（RTX 级别 GPU）。"
+      },
+      "conflicts": []
+    }
+  ],
+  "missing": [],
+  "stats": {
+    "facts": 8,
+    "conflicts": 1,
+    "missing": 0
+  }
+}

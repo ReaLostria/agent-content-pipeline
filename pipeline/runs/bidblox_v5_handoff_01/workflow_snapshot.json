@@ -1,0 +1,83 @@
+{
+  "workflow": {
+    "name": "自由三步内容核验流水线（v5）",
+    "steps": [
+      {
+        "id": "step_1",
+        "name": "事实探针与冲突抽取",
+        "employee_id": "emp_fact_extractor",
+        "employee_name": "事实与冲突抽取器",
+        "agent": "rule_verifier",
+        "model": "deterministic-rules",
+        "system_prompt": "本地确定性代码按探针扫描导入文档，输出带文件行号与新旧版本冲突的真值库。",
+        "output_format": "json",
+        "input_from": [
+          "input_files"
+        ],
+        "verifier_mode": "extract",
+        "verify_target": "",
+        "on_fail_goto": "",
+        "max_retries": 2
+      },
+      {
+        "id": "step_2",
+        "name": "社区图文与口播撰稿",
+        "employee_id": "emp_copywriter",
+        "employee_name": "社区图文与口播撰稿",
+        "agent": "antigravity",
+        "model": "桌面端当前模型",
+        "system_prompt": "",
+        "output_format": "json",
+        "input_from": [
+          "step_1"
+        ],
+        "verifier_mode": "verify",
+        "verify_target": "",
+        "on_fail_goto": "",
+        "max_retries": 2
+      },
+      {
+        "id": "step_3",
+        "name": "代码级事实与合规核验",
+        "employee_id": "emp_compliance_gate",
+        "employee_name": "代码级事实与合规核验",
+        "agent": "rule_verifier",
+        "model": "deterministic-rules",
+        "system_prompt": "",
+        "output_format": "markdown",
+        "input_from": [
+          "step_1",
+          "step_2"
+        ],
+        "verifier_mode": "verify",
+        "verify_target": "step_2",
+        "on_fail_goto": "step_2",
+        "max_retries": 2
+      }
+    ]
+  },
+  "task_prompt": "基于 BidBlox 知识库真实参数撰写一期社区图文与 60 秒竖屏短视频脚本，并通过代码核验门禁。",
+  "input_files": [
+    {
+      "name": "docs/BidBlox-最终交接文档.md",
+      "chars": 35828
+    },
+    {
+      "name": "docs/BidBlox-ChatGPT審查交接-2026-10-26.md",
+      "chars": 13335
+    },
+    {
+      "name": "docs/BidBlox-UI审查交接-2026-10-26.md",
+      "chars": 14169
+    },
+    {
+      "name": "docs/BidBlox-CODEX-交接文档.md",
+      "chars": 21801
+    },
+    {
+      "name": "docs/BidBlox-Blender-MCP使用交接.md",
+      "chars": 21202
+    }
+  ],
+  "rules": {}
+}

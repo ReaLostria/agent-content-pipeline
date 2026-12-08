@@ -1,24 +1,35 @@
-# Example Case: `bidblox`
+# Case Study: Turning Game Handoff Docs into Verified Marketing Content
 
-> **Language:** **English** | [中文](README.md)
+> **Language:** [中文](README.md) | **English**
 
-This directory contains a read-only snapshot of **5 real project handoff documents (155 KB)** from a Roblox auction game project (`BidBlox`), used as the ground-truth knowledge base for the public pipeline demo and CI assertions.
+## What Is This
 
-## Why This Case Is Worth Inspecting
+`docs/` contains a **read-only snapshot** of 5 real handoff documents (155 KB) from a Roblox game project (Bid Blox).
+The pipeline extracts grounded facts from these technical specs, drafts community copy + short-video scripts + storyboard prompts with real multi-agent workflows, and gates every number with deterministic code verification.
 
-1. **Real Cross-Document Numerical Conflict**:
-   - Latest handoff doc (`BidBlox-最终交接文档.md:442`): `UPGRADE_COST_MULTIPLIER = 1.45`
-   - Earlier Codex handoff doc (`BidBlox-CODEX-交接文档.md:771`): `UPGRADE_COST_MULTIPLIER = 1.6`
-   - Bot1 automatically picks the latest value (`1.45`) while preserving the outdated conflict (`1.6`) with exact `file:line` citations.
-2. **Proves the Rejection-and-Rewrite Loop**:
-   - In `-InjectFaults` or `replay-agent` mode, Draft v1 intentionally uses outdated numbers (`1.6`, `25`, `30`, `2200`) and leaks an internal variable name (`UPGRADE_COST_MULTIPLIER`).
-   - Bot3 blocks Draft v1 with **5 blockers** (`4 FACT_MISMATCH` + `1 STYLE_LEAK`), feeds exact locations back to Bot2, and only releases Bot4 after Draft v2 passes with **0 blockers**.
+Why this dataset? **It is intentionally "dirty"** — newer and older docs disagree on the same numeric parameter, making it an ideal benchmark for cross-document conflict detection and fact-checking.
 
-## Run Locally
+## Key Highlights
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File pipeline\run_content_pipeline.ps1 `
-  -RunId bidblox_demo -RepoRoot cases\bidblox -InjectFaults
+1. **A real numeric conflict**: `UPGRADE_COST_MULTIPLIER` is `1.45` in the latest handoff doc, but `1.6` in an older doc (`BidBlox-CODEX-交接文档.md:771`). `engine/verifier.py` picks the latest value and records the conflict with file + line number in `facts[].conflicts[]`.
+2. **Deterministic compliance gate**: Regardless of which real Agent writes the draft (Codex, DeepSeek Harness, Gemini, Ollama, Direct API, or desktop Handoff), `rule_verifier` catches `FACT_MISMATCH`, `CLAIM_TEXT_DRIFT`, `STYLE_LEAK`, and `TONE_RISK`, returning exact line citations and routing back for revision.
+
+## How to Run in Studio v5
+
+```bash
+python studio/server.py --port 8770
 ```
 
-To replace this with your own project, create `cases/<your_project>/docs/*.md` plus an optional `case_profile.json` and pass `-RepoRoot cases/<your_project>`.
+Open `http://127.0.0.1:8770/`:
+1. Select **`bidblox`** in the Case Knowledge Base dropdown on the **Free Workbench**;
+2. Choose a template or assemble custom steps (e.g., `rule_verifier(extract)` → your configured real Agent → `rule_verifier(verify)`);
+3. Click **Start Real Run** to inspect outputs, verification checks, and Token billing live.
+
+## Using Your Own Project
+
+- **Ad-hoc files**: Drag & drop or import local `.md / .txt / .json` files directly in Studio v5 Workbench;
+- **Reusable knowledge base**: Create `cases/<your_case>/docs/*.md` plus an optional `case_profile.json` for custom fact probes, forbidden words, and required disclosures.
+
+## License & Attribution
+
+`docs/` comes from the same author's repository and is included solely as a demonstration fact source; the full game source lives at [BidBlox](https://github.com/ReaLostria/BidBlox).

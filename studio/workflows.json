@@ -1,0 +1,126 @@
+{
+  "schema": "acp.workflows/5",
+  "note": "完全可自定义多 Agent 接力流水线模板：支持任意 N 步编排、自定义输入连线与可选审校打回回路。",
+  "workflows": [
+    {
+      "id": "wf_verified_content",
+      "name": "标准合规内容生产（4 步含确定性打回环）",
+      "description": "事实抽取 → 真模型撰稿 → 确定性合规核验（不通过打回重写）→ 视觉与分镜制作",
+      "steps": [
+        {
+          "id": "step_1",
+          "name": "事实与冲突抽取",
+          "employee_id": "emp_fact_extractor",
+          "agent": "rule_verifier",
+          "model": "deterministic-rules",
+          "verifier_mode": "extract",
+          "output_format": "json",
+          "input_from": ["input_files"]
+        },
+        {
+          "id": "step_2",
+          "name": "双端文案与口播撰稿",
+          "employee_id": "emp_writer",
+          "agent": "dsh",
+          "model": "deepseek-reasoner",
+          "output_format": "markdown",
+          "input_from": ["input_files", "step_1"]
+        },
+        {
+          "id": "step_3",
+          "name": "确定性合规核验",
+          "employee_id": "emp_verifier",
+          "agent": "rule_verifier",
+          "model": "deterministic-rules",
+          "verifier_mode": "verify",
+          "verify_target": "step_2",
+          "on_fail_goto": "step_2",
+          "max_retries": 2,
+          "output_format": "json",
+          "input_from": ["step_2"]
+        },
+        {
+          "id": "step_4",
+          "name": "视觉提示词与分镜",
+          "employee_id": "emp_producer",
+          "agent": "codex",
+          "model": "gpt-6.2-sol",
+          "output_format": "markdown",
+          "input_from": ["step_2", "step_3"]
+        }
+      ]
+    },
+    {
+      "id": "wf_free_3step",
+      "name": "自由 3 步深度创作（调研 → 撰稿 → 视觉）",
+      "description": "不限制固定结构，适合任意 B 站脚本、小红书图文、AI 短剧与深度文章",
+      "steps": [
+        {
+          "id": "step_1",
+          "name": "资料梳理与选题切入",
+          "employee_id": "emp_researcher",
+          "agent": "gemini",
+          "model": "gemini-2.5-pro",
+          "output_format": "markdown",
+          "input_from": ["input_files"]
+        },
+        {
+          "id": "step_2",
+          "name": "主笔撰稿",
+          "employee_id": "emp_writer",
+          "agent": "dsh",
+          "model": "deepseek-reasoner",
+          "output_format": "markdown",
+          "input_from": ["input_files", "step_1"]
+        },
+        {
+          "id": "step_3",
+          "name": "视觉与分镜导演",
+          "employee_id": "emp_producer",
+          "agent": "codex",
+          "model": "gpt-6.2-sol",
+          "output_format": "markdown",
+          "input_from": ["step_2"]
+        }
+      ]
+    },
+    {
+      "id": "wf_desktop_handoff",
+      "name": "桌面端混合接力（Antigravity + WorkBuddy + 代码核验）",
+      "description": "直接用正在运行的桌面端 App 配合网页 Handoff 完成真实多 Agent 接力",
+      "steps": [
+        {
+          "id": "step_1",
+          "name": "桌面端主笔（Antigravity）",
+          "employee_id": "emp_desktop_collab",
+          "agent": "antigravity",
+          "model": "桌面端当前模型",
+          "output_format": "markdown",
+          "input_from": ["input_files"]
+        },
+        {
+          "id": "step_2",
+          "name": "确定性合规核验",
+          "employee_id": "emp_verifier",
+          "agent": "rule_verifier",
+          "model": "deterministic-rules",
+          "verifier_mode": "verify",
+          "verify_target": "step_1",
+          "on_fail_goto": "step_1",
+          "max_retries": 2,
+          "output_format": "json",
+          "input_from": ["step_1"]
+        },
+        {
+          "id": "step_3",
+          "name": "桌面端视觉润色（WorkBuddy）",
+          "employee_id": "emp_desktop_collab",
+          "agent": "workbuddy",
+          "model": "桌面端当前模型",
+          "output_format": "markdown",
+          "input_from": ["step_1", "step_2"]
+        }
+      ]
+    }
+  ]
+}

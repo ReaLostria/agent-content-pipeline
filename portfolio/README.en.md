@@ -1,75 +1,79 @@
-# Multi-Agent Content Pipeline · One-Page Portfolio Showcase
+# Agent Content Pipeline v5 · One-Page Portfolio Brief
 
-> **Language:** **English** | [中文](README.md)
+> **Language:** [中文](README.md) | **English**
 
-> Four roles (Researcher / Writer / Verifier / Producer) collaborate to produce publish-ready content—but **the Verifier is deterministic code, not another LLM**. It verifies every single claim back to `file:line` in the source docs and rejects inaccurate drafts automatically.
+> **A zero-dependency pure-Python local free multi-agent engine & visual studio**:
+> No local simulation fakes, no rigid 4-role lock-in. Unify locally running **Codex / DeepSeek Harness / Gemini CLI / Ollama / Direct OpenAI-compatible APIs** and desktop **Antigravity / WorkBuddy** into customizable N-step relay pipelines — backed by **deterministic code-based fact verification** and **end-to-end Token billing**.
 
 ---
 
-## 1. Visual Showcase (Screenshots & Demo Video)
+## 0. Visual Screenshots & Demo Assets
 
-### Studio v4 Workbench: Editorial Light/Dark + 6-Agent Picker + Live Diff + Thinking Trace
-![Studio v4 Workbench](screenshots/studio_workbench.png)
+### 1. Free Workbench (Local File Import · Custom N-Step Pipeline · Live Output & Token Bar)
+![Studio v5 Workbench](screenshots/studio_workbench.png)
 
-### Custom Case Workshop: Visual Editor for Any Domain's Docs, Probes & Compliance Rules
-![Studio v4 Case Workshop](screenshots/studio_cases.png)
+### 2. Runtime & Models (Live Process Scanner · Real Model List Sync · Live PONG Probe)
+![Studio v5 Runtime & Models](screenshots/studio_runtime.png)
 
-### Quality Rollup & Cross-Agent Benchmark Dashboard
-![Studio v4 Metrics](screenshots/studio_metrics.png)
+### 3. Token Billing & Metrics (Per-Agent Billing · Exact vs Estimated · Platform Feedback)
+![Studio v5 Token Billing & Metrics](screenshots/studio_metrics.png)
 
-### Showcase Links & Demo Recording Appendix
-| Item | Link / Location | Notes |
+| Asset | Link / File | Description |
 |---|---|---|
-| **Demo Video (Screen Recording)** | `[Paste your Bilibili / Loom / Google Drive demo link here]` | 60s walkthrough: 5-Agent picker → live rejection & rewrite loop → Diff → Metrics |
-| **Live Architecture Diagram** | [`architecture.svg`](architecture.svg) | End-to-end data flow and feedback loop |
-| **Rejection & Rewrite Case Study** | [`rejection-case.md`](rejection-case.md) | Line-by-line postmortem of `1.6` vs `1.45` conflict catch |
-| **Raw Execution Transcript** | [`transcripts/demo_run.log.txt`](transcripts/demo_run.log.txt) | Unedited terminal log |
-| **Studio v3 User Guide** | [`../studio/README.en.md`](../studio/README.en.md) | Zero-dependency local console setup & step-by-step usage |
+| **Demo Video** | `[Insert your 60s demo recording link here]` | Live process/model probe → custom multi-agent run → rule rejection loop → Token dashboard |
+| **Architecture Diagram** | [`architecture.svg`](architecture.svg) | Fact verification & rejection feedback loop |
+| **Rejection Case Study** | [`rejection-case.md`](rejection-case.md) | Line-by-line walkthrough of the `1.6` vs `1.45` conflict catch |
+| **Engine Architecture** | [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) | Pure-Python `engine/`, `acp.run/5` manifest & compliance rules |
+| **Studio User Guide** | [`../studio/README.en.md`](../studio/README.en.md) | 30-second setup, custom pipelines & Direct API/CLI guide |
 
 ---
 
-## 2. Why This Project Exists
+## 1. Problem & Design Philosophy
 
-When using LLMs for product/domain content, the most expensive failure isn't "boring prose"—it's **confident, fluent numbers that are wrong**:
+Real-world multi-agent content production hits three recurring failure modes:
 
-- Writing `"upgrade multiplier 1.6x"` when the latest doc says **1.45x** (an older doc still had 1.6x).
-- Writing `"bidding lasts 30s"` when the actual value is **25s**.
-- Writing `"earn +2,200/run"` when the real range is **+400~+650**.
+1. **Fluently written wrong numbers**: Source docs drift across versions (e.g., `1.6` vs `1.45` in `cases/bidblox/`). LLMs quote stale numbers with confidence, and human review misses them.
+2. **Fragmented tools & stale model lists**: Developers run multiple local CLIs and desktop Agents simultaneously, with no live view of running processes, real installed models, or Token spend per step.
+3. **Rigid hardcoded pipelines**: Fixed 3–4 stage scripts break as soon as you switch domains or add custom roles.
 
-**Core principle:** *Delegate drafting to models; keep fact & compliance verification in deterministic code.*
+**v5 Principles**:
+- **Delegate drafting to freely orchestrated real models; gate facts & compliance with deterministic code (`rule_verifier`)**;
+- **Zero simulation**: `local-simulate` and `replay` are completely removed;
+- **Strict honesty**: Clearly label `exact` vs `estimated` tokens and never fabricate Chain-of-Thought.
 
 ---
 
-## 3. Four-Stage Architecture
+## 2. 30-Second Local Run
 
-![Architecture](architecture.svg)
+```bash
+# 1. Start zero-dependency Studio v5 (Windows / macOS / Linux)
+python studio/server.py --port 8770
 
-| Stage | Responsibility | Executor |
+# 2. Open http://127.0.0.1:8770/
+#    - Inspect running Agent processes & live model lists under Runtime & Models
+#    - Import local files or load cases/bidblox in Free Workbench and run custom steps
+
+# 3. Run pure-Python test suite & report rollup
+python -m unittest discover -s tests -v
+python scripts/report.py --period weekly
+```
+
+---
+
+## 3. Pure-Python v5 Architecture Highlights
+
+| Module | File | Responsibility |
 |---|---|---|
-| **Bot1 Researcher** | Scans `docs/*.md`, extracts facts with `file:line:quote` evidence, detects cross-doc version conflicts | Deterministic code (or pluggable Agent) |
-| **Bot2 Writer** | Writes community post + 60s short-video script with explicit `claims[]` | **Codex / DeepSeek Harness / Gemini / Antigravity / WorkBuddy / Replay** |
-| **Bot3 Verifier** | Verifies every claim against source docs; checks forbidden terms, internal variable leaks, and mandatory disclosures | **Deterministic code (permanently locked)** |
-| **Bot4 Producer** | Generates 3 image prompts, 5-shot storyboard, and asset checklist (runs only when `pass=true`) | Deterministic template or any external Agent |
+| **Runtime & Model Probe** | `engine/runtime_probe.py` | Scans active OS Agent processes (PIDs); dynamically reads Codex `models_cache.json`, Gemini `--list-models`, DSH `--dump-config`, Ollama `/api/tags`, and Direct API `/models` |
+| **Unified Provider Runner** | `engine/providers.py` | Executes Codex CLI, DeepSeek Harness (`--patch` model override), Gemini CLI, Ollama, Direct OpenAI-compatible APIs (native `reasoning_content` + exact `usage`), desktop Handoff, and live `PONG` probes |
+| **Deterministic Verifier** | `engine/verifier.py` | Cross-platform fact extraction (`F1..FN` + cross-doc conflicts) and 7 compliance checks (`FACT_MISMATCH`, `CLAIM_TEXT_DRIFT`, `STYLE_LEAK`, `TONE_RISK`, `DISCLOSURE_MISSING`, etc.) |
+| **Free N-Step Orchestrator** | `engine/workflow_engine.py` | Arbitrary step chains, custom `input_from` wiring, `on_fail_goto` loop-back retries, SSE streaming, cancellation, and `acp.run/5` manifest & Token billing |
+| **Editorial Studio UI** | `studio/server.py` + `studio/index.html` | Zero-build SPA, light/dark editorial themes, custom employee pool, JSON config import/export, live Token dashboard |
 
 ---
 
-## 4. Verified CI Evidence (`cases/bidblox`)
+## 4. Explicit Boundaries
 
-Every push runs this loop automatically in GitHub Actions:
-
-| Metric | Verified Result |
-|---|---|
-| Extracted Facts | `8` facts, each citing `docs/...:line` |
-| Cross-Doc Conflicts Detected | `1` conflict (`upgrade_multiplier`: `1.45` latest vs `1.6` outdated) |
-| Draft v1 Review | `pass=false`, **5 blockers** (4 numeric mismatches + 1 internal variable leak) |
-| Draft v2 Review | `pass=true`, **0 blockers** after automatic issue feedback |
-| External-Agent Replay Run (`bidblox_replay_01`) | `mode=external-agent`, 2 attempts, 8 recorded trace steps, `approved=true` |
-| Final Output Pack | 3 image prompts + 5-shot 60s storyboard + asset checklist |
-
----
-
-## 5. Honest Engineering Boundaries
-
-- **No fabricated Chain-of-Thought**: Thinking traces only display real provider reasoning/events (`codex exec --json`, `dsh --json`, `gemini -o stream-json`), adapter actions, or replay decision steps—explicitly labeled by source.
-- **No brittle GUI click-bot automation**: CLI-capable agents run fully automatically; GUI-only desktop apps (`Antigravity` / `WorkBuddy`) use clean in-browser Handoff cards.
-- **Declarative Domain Switching**: Adding a new domain requires only a `docs/` folder and an optional `case_profile.json` (custom probes, forbidden terms, mandatory disclosures)—no core pipeline edits needed.
+- **No fabricated reasoning or tokens**: Only native API/CLI usage is marked `exact`; desktop Handoff is explicitly labeled `estimated`.
+- **No GUI hijacking**: Desktop-only tools (`Antigravity`, `WorkBuddy`) integrate via transparent process monitoring + in-browser Handoff.
+- **Local-only secrets**: Direct API keys live strictly in gitignored `studio/.local_secrets.json`.
