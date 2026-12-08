@@ -37,13 +37,18 @@ param(
 
     [int]$WatchDebounceSeconds = 30,
 
+    [string]$CaseRoot = "",
+
     [switch]$InjectFaults
 )
 
 $ErrorActionPreference = "Stop"
 
 $ContentDir = $PSScriptRoot
-$RepoRoot   = Split-Path -Parent $ContentDir
+if ([string]::IsNullOrWhiteSpace($CaseRoot)) {
+    $CaseRoot = Join-Path (Split-Path -Parent $ContentDir) "cases\bidblox"
+}
+$RepoRoot   = (Resolve-Path -LiteralPath $CaseRoot).Path
 $DocsDir    = Join-Path $RepoRoot "docs"
 $Pipeline   = Join-Path $ContentDir "run_content_pipeline.ps1"
 $LogPath    = Join-Path $ContentDir "schedule.log"
@@ -69,7 +74,8 @@ function Invoke-PipelineOnce {
         "-NoProfile",
         "-ExecutionPolicy", "Bypass",
         "-File", ('"' + $Pipeline + '"'),
-        "-RunId", $runId
+        "-RunId", $runId,
+        "-RepoRoot", ('"' + $RepoRoot + '"')
     )
     if ($WithFaults) { $psArgs += "-InjectFaults" }
 
@@ -126,7 +132,7 @@ switch ($Action) {
             throw ("-Time 格式必须是 HH:mm（24 小时制），收到：" + $Time)
         }
 
-        $argString = '-NoProfile -ExecutionPolicy Bypass -File "' + $Pipeline + '" -RunId auto_scheduled'
+        $argString = '-NoProfile -ExecutionPolicy Bypass -File "' + $Pipeline + '" -RunId auto_scheduled -RepoRoot "' + $RepoRoot + '"'
         $taskAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argString -WorkingDirectory $ContentDir
         $trigger    = New-ScheduledTaskTrigger -Daily -At $Time
         $settings   = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)

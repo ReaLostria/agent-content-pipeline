@@ -4,8 +4,7 @@
 # 因为 content-tools 承诺不写到本目录之外，所以这里只保存模板。
 #
 # 启用方式（维护者手动执行一次）：
-#   mkdir .github\workflows
-#   copy content-tools\content_sync.workflow.yml .github\workflows\content_sync.yml
+#   copy pipeline\content_sync.workflow.yml .github\workflows\content_sync.yml
 #
 # 触发条件：
 #   - 手动 dispatch
@@ -27,7 +26,7 @@ on:
     - cron: "30 19 * * *"
   push:
     paths:
-      - "docs/**"
+      - "cases/**/docs/**"
 
 permissions:
   contents: read
@@ -46,8 +45,9 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $files = @(
-            "content-tools\run_content_pipeline.ps1",
-            "content-tools\register_schedule.ps1"
+            "pipeline\run_content_pipeline.ps1",
+            "pipeline\register_schedule.ps1",
+            "pipeline\report.ps1"
           )
           foreach ($f in $files) {
             $tokens = $null; $errors = $null
@@ -64,7 +64,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $runId = "ci_" + (Get-Date).ToString("yyyyMMdd_HHmmss")
-          $args = @("-ExecutionPolicy", "Bypass", "-File", "content-tools\run_content_pipeline.ps1", "-RunId", $runId)
+          $args = @("-ExecutionPolicy", "Bypass", "-File", "pipeline\run_content_pipeline.ps1", "-RunId", $runId, "-RepoRoot", "cases\bidblox")
           if ("${{ github.event.inputs.inject_faults }}" -eq "true") { $args += "-InjectFaults" }
           & powershell @args
           $code = $LASTEXITCODE
@@ -81,5 +81,5 @@ jobs:
           name: content-run
           retention-days: 14
           path: |
-            content-tools/runs/**
-            content-tools/pipeline_run.log
+            pipeline/runs/**
+            pipeline/pipeline_run.log

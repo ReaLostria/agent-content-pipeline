@@ -1,0 +1,110 @@
+{
+  "schema": "content.draft/1",
+  "attempt": 1,
+  "brief_ref": "01_brief.json",
+  "claims": [
+    {
+      "claim_id": "C1",
+      "fact_id": "F3",
+      "fact_key": "upgrade_multiplier",
+      "asserted_value": 1.45,
+      "asserted_text": "升级倍率 1.45",
+      "location": "community.body.p2"
+    },
+    {
+      "claim_id": "C2",
+      "fact_id": "F4",
+      "fact_key": "upgrade_level_cap",
+      "asserted_value": 20,
+      "asserted_text": "上限 20 级",
+      "location": "community.body.p2"
+    },
+    {
+      "claim_id": "C3",
+      "fact_id": "F5",
+      "fact_key": "bidding_duration_s",
+      "asserted_value": 25,
+      "asserted_text": "竞价 25 秒",
+      "location": "video.segments[2].vo"
+    },
+    {
+      "claim_id": "C4",
+      "fact_id": "F7",
+      "fact_key": "net_per_run",
+      "asserted_value": {
+        "min": 400,
+        "max": 650
+      },
+      "asserted_text": "每局净收益 +400~+650",
+      "location": "community.body.p3"
+    },
+    {
+      "claim_id": "C5",
+      "fact_id": "F8",
+      "fact_key": "icon_batch",
+      "asserted_value": {
+        "items": 60,
+        "angles": 3,
+        "shots": 180
+      },
+      "asserted_text": "60 件 × 3 方位 = 180 张",
+      "location": "community.body.p3"
+    }
+  ],
+  "community": {
+    "title": "5000金币盲拍仓库：新版数值实测账本",
+    "body": "第一次进仓库盲拍，我手心全是汗。场上只能看到格子品质边框和满屏问号，里面到底是皇冠还是破旧靴子，拍下来清点完才知道。\n\n开局给 5,000 金币，千万别照着老攻略乱升级：最新版本的升级倍率是 1.45，升级上限 20 级，越往后越吃现金流；每轮竞价只有 25 秒，环形倒计时一走完就定锤，NPC 还会轮流抬价试探。\n\n拍下之后有 45 秒清点时间，我按正常节奏算了笔实账：单局净收益大致落在 +400~+650 金币区间，波动比想象大，绝不是乱点就能赢。顺便夸一句美术细节，仓库里那批物品图标是 60 件 × 3 方位 = 180 张逐一渲出来的，翻卡瞬间的质感很抓人。",
+    "hashtags": [
+      "#Roblox",
+      "#BidBlox",
+      "#盲拍仓库",
+      "#独立游戏"
+    ],
+    "cover_hint": "深蓝仓库问号格子墙，中央一枚翻开的金色皇冠与倒计时环"
+  },
+  "video": {
+    "aspect": "9:16",
+    "duration_s": 60,
+    "segments": [
+      {
+        "t_start": 0,
+        "t_end": 5,
+        "vo": "开局五千金币，我对着一墙问号按下了加价键。",
+        "caption": "5,000 金币盲拍开局",
+        "beat": "hook"
+      },
+      {
+        "t_start": 5,
+        "t_end": 18,
+        "vo": "这游戏最上头的是盲拍机制：竞价时只能看格子品质边框，里面是宝还是坑全靠赌。",
+        "caption": "盲拍只看品质边框",
+        "beat": "setup"
+      },
+      {
+        "t_start": 18,
+        "t_end": 38,
+        "vo": "每轮竞价 25 秒，环形倒计时一圈圈缩紧，升级倍率 1.45、上限 20 级，梭哈前得先算好钱包。",
+        "caption": "竞价25秒 · 倍率1.45",
+        "beat": "play"
+      },
+      {
+        "t_start": 38,
+        "t_end": 50,
+        "vo": "清点 45 秒翻牌结账，一局净收益大多在 +400~+650 金币，那批 60 件 × 3 方位 = 180 张图标翻开真解压。",
+        "caption": "清点45秒 · +400~+650",
+        "beat": "proof"
+      },
+      {
+        "t_start": 50,
+        "t_end": 60,
+        "vo": "想试水的新手别一上来就追高价仓，先稳着摸清节奏再冲。",
+        "caption": "先稳节奏再冲高仓",
+        "beat": "cta"
+      }
+    ]
+  },
+  "style": {
+    "voice": "第一人称玩家实测口吻",
+    "forbidden_hits": []
+  }
+}

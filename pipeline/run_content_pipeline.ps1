@@ -51,6 +51,7 @@ $DocsDir    = Join-Path $RepoRoot "docs"
 $RunDir     = Join-Path (Join-Path $ContentDir "runs") $RunId
 $OutDir     = Join-Path $RunDir "04_output"
 $LogPath    = Join-Path $ContentDir "pipeline_run.log"
+$RunLogPath = Join-Path $RunDir "run.log"
 
 if (-not (Test-Path -LiteralPath $DocsDir)) {
     throw "docs 目录不存在：$DocsDir"
@@ -66,6 +67,9 @@ function Write-Log {
     $ts = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss.fffK")
     $line = "$ts [$Level] $Message"
     Add-Content -LiteralPath $LogPath -Value $line -Encoding UTF8
+    if (-not [string]::IsNullOrWhiteSpace($RunLogPath)) {
+        Add-Content -LiteralPath $RunLogPath -Value $line -Encoding UTF8
+    }
     Write-Host $line
 }
 
@@ -325,16 +329,16 @@ function New-Brief {
     $facts = @()
     $conflicts = @()
     $missing = @()
-    $idx = 0
 
-    foreach ($probe in $script:Probes) {
+    for ($pIdx = 0; $pIdx -lt $script:Probes.Count; $pIdx++) {
+        $probe = $script:Probes[$pIdx]
+        $fixedId = "F" + ($pIdx + 1)
         $hit = Find-FactLine -Docs $Docs -Pattern $probe.pattern
         if (-not $hit.ok) {
             $missing += $probe.key
             Write-Log "WARN" ("bot1 missing fact: " + $probe.key)
             continue
         }
-        $idx++
         $value = Get-FactValue -Probe $probe -Match $hit.match
 
         # 冲突扫描：同一探针在其它文档里出现不同值
@@ -356,7 +360,7 @@ function New-Brief {
         }
 
         $facts += [ordered]@{
-            id       = "F$idx"
+            id       = $fixedId
             key      = $probe.key
             label    = $probe.label
             unit     = $probe.unit
@@ -587,12 +591,24 @@ function New-Review {
     $unver    = 0
     $issueSeq = 0
 
+    $body = [string]$Draft.community.body
+    $allText = [string]$Draft.community.title + " " + $body
+    foreach ($s in $Draft.video.segments) { $allText += " " + $s.vo + " " + $s.caption }
+    $cleanAllText = $allText.Replace(",", "").Replace("_", "")
+
+    $claimedNumTokens = New-Object System.Collections.Generic.HashSet[string]
+
     foreach ($claim in $Draft.claims) {
-        # fact_id 形如 "F3"，数字部分是 facts 的顺序号，直接映射到探针表。
-        # 上游没抽到该事实时 fact_id 会缺失或越界 —— 这里不崩溃，按「不可核验」处理。
+        # 优先按 fact_key 精确匹配探针，其次按固定编号 F1..FN 匹配（彻底避免前序缺失导致下标错位）
         $probe = $null
+        $fkey = ""
+        if ($claim -is [System.Collections.IDictionary] -and $claim.Contains("fact_key")) { $fkey = [string]$claim["fact_key"] }
+        elseif ($claim.PSObject.Properties["fact_key"]) { $fkey = [string]$claim.fact_key }
+        if (-not [string]::IsNullOrWhiteSpace($fkey)) {
+            foreach ($p in $script:Probes) { if ([string]$p.key -eq $fkey) { $probe = $p; break } }
+        }
         $fid = [string]$claim.fact_id
-        if ($fid -match '^F(\d+)$') {
+        if ($null -eq $probe -and $fid -match '^F(\d+)$') {
             $idx = [int]$Matches[1] - 1
             if ($idx -ge 0 -and $idx -lt $script:Probes.Count) { $probe = $script:Probes[$idx] }
         }
@@ -634,10 +650,37 @@ function New-Review {
             }
         }
 
+        # 账实一致性检查：防止模型在 claims 填真值，但正文/口播里仍写错数字或根本没写
+        $tokensToFind = @()
+        if ($asserted -is [System.Collections.IDictionary]) {
+            foreach ($v in $asserted.Values) { $tokensToFind += ([string]$v) }
+        } else {
+            $tok = ([string]$asserted -replace '[,_\s%天年元倍级秒xX种]', '').Trim()
+            if ($tok -ne "") { $tokensToFind += $tok }
+        }
+        $missingInText = @()
+        foreach ($tk in $tokensToFind) {
+            [void]$claimedNumTokens.Add($tk)
+            if ($tk -match '^\d+(?:\.\d+)?$' -and -not $cleanAllText.Contains($tk)) {
+                $missingInText += $tk
+            }
+        }
+
         $evidence = [ordered]@{ file = $hit.file; line = $hit.line; quote = $hit.quote }
-        if ($ok) {
+        if ($ok -and $missingInText.Count -eq 0) {
             $matched++
             $checks += [ordered]@{ claim_id = $claim.claim_id; fact_id = $claim.fact_id; asserted = $claim.asserted_value; expected = $expected; verdict = "match"; evidence = $evidence }
+        } elseif ($ok -and $missingInText.Count -gt 0) {
+            $mismatch++
+            $issueSeq++
+            $issues += [ordered]@{
+                issue_id = "I$issueSeq"; severity = "blocker"; code = "CLAIM_TEXT_DRIFT"
+                where    = ("claim:" + $claim.claim_id + " / " + $claim.location)
+                message  = ($probe.label + " 在 claims 中声明为 " + (Format-FactValue -Probe $probe -Value $asserted) + "，但正文与口播中找不到对应数字（" + ($missingInText -join ", ") + "），疑似账实不一致")
+                expected = $expected
+                fix_hint = "同步更新正文与口播中的数字，使其与 claims 保持完全一致"
+            }
+            $checks += [ordered]@{ claim_id = $claim.claim_id; fact_id = $claim.fact_id; asserted = $claim.asserted_value; expected = $expected; verdict = "drift"; evidence = $evidence }
         } else {
             $mismatch++
             $issueSeq++
@@ -654,8 +697,37 @@ function New-Review {
         }
     }
 
+    # 检查正文中出现但未在 claims 中声明的可疑大数字（major 提示，不误杀小序号/常见口语数字）
+    $docKnownTokens = New-Object System.Collections.Generic.HashSet[string]
+    foreach ($p in $script:Probes) {
+        $dh = Find-FactLine -Docs $Docs -Pattern $p.pattern
+        if ($dh.ok) {
+            $dv = ConvertTo-PlainValue (Get-FactValue -Probe $p -Match $dh.match)
+            if ($dv -is [System.Collections.IDictionary]) { foreach ($v in $dv.Values) { [void]$docKnownTokens.Add([string]$v) } }
+            else { [void]$docKnownTokens.Add([string]$dv) }
+        }
+    }
+    $unclaimed = @()
+    foreach ($nm in [regex]::Matches($cleanAllText, '(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])')) {
+        $valStr = $nm.Value
+        $numVal = 0.0
+        if ([double]::TryParse($valStr, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$numVal)) {
+            if ($numVal -le 12 -or $valStr -eq "60" -or $valStr -eq "2025" -or $valStr -eq "2026") { continue }
+            if (-not $claimedNumTokens.Contains($valStr) -and -not $docKnownTokens.Contains($valStr)) {
+                if ($unclaimed -notcontains $valStr) { $unclaimed += $valStr }
+            }
+        }
+    }
+    if ($unclaimed.Count -gt 0) {
+        $issueSeq++
+        $issues += [ordered]@{
+            issue_id = "I$issueSeq"; severity = "major"; code = "MISSING_CLAIM"
+            where = "community.body / video.segments"; message = ("正文/口播中出现未在 claims 声明且未在事实库命中的数字：" + ($unclaimed -join ", "))
+            expected = $null; fix_hint = "确认这些数字有文档依据并补入 claims，或删去未核实数字"
+        }
+    }
+
     # 表达规范
-    $body = [string]$Draft.community.body
     $leak = [regex]::Match($body, '[A-Z][A-Z0-9_]{6,}')
     if ($leak.Success) {
         $issueSeq++
@@ -667,8 +739,6 @@ function New-Review {
     }
 
     $tone = $script:ForbiddenWords
-    $allText = [string]$Draft.community.title + " " + $body
-    foreach ($s in $Draft.video.segments) { $allText += " " + $s.vo + " " + $s.caption }
     foreach ($w in $tone) {
         if ($allText.Contains($w)) {
             $issueSeq++
@@ -973,6 +1043,7 @@ function Invoke-Stage {
 if ($ExternalAgent -ne "") { $script:Mode = "external-agent" } else { $script:Mode = "local-simulate" }
 
 Set-Content -LiteralPath $LogPath -Value "" -Encoding UTF8
+Set-Content -LiteralPath $RunLogPath -Value "" -Encoding UTF8
 Write-Log "RUN" ("run_id=" + $RunId + " mode=" + $script:Mode + " top_docs=" + $TopDocs + " max_retries=" + $MaxRetries + " inject_faults=" + [bool]$InjectFaults)
 Write-Log "RUN" ("repo=" + $RepoRoot)
 

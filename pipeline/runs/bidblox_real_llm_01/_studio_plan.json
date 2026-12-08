@@ -1,0 +1,30 @@
+{
+    "schema":  "acp.studio/plan@4",
+    "run_id":  "bidblox_real_llm_01",
+    "repo_root":  "..\\cases\\bidblox",
+    "inject_faults":  false,
+    "max_retries":  2,
+    "top_docs":  4,
+    "timeout_seconds":  600,
+    "stages":  {
+                   "bot1":  {
+                                "agent":  "local",
+                                "model":  "deterministic",
+                                "timeout":  600
+                            },
+                   "bot2":  {
+                                "agent":  "antigravity",
+                                "model":  "gemini-3.1-pro",
+                                "timeout":  600
+                            },
+                   "bot3":  {
+                                "agent":  "local",
+                                "model":  "deterministic"
+                            },
+                   "bot4":  {
+                                "agent":  "antigravity",
+                                "model":  "gemini-3.1-pro",
+                                "timeout":  600
+                            }
+               }
+}

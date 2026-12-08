@@ -55,6 +55,9 @@ $pyArgs = @($runner, '--stage', $stage, '--agent', $agent, '--in', $InFile, '--o
 if (-not [string]::IsNullOrWhiteSpace($model)) {
     $pyArgs += @('--model', $model)
 }
+if ($null -ne $cfg.extra_prompt_file -and -not [string]::IsNullOrWhiteSpace([string]$cfg.extra_prompt_file)) {
+    $pyArgs += @('--extra-prompt-file', [string]$cfg.extra_prompt_file)
+}
 
 $pyExe = 'python'
 if ($null -ne $plan.python_exe -and -not [string]::IsNullOrWhiteSpace([string]$plan.python_exe)) {

@@ -1,0 +1,22 @@
+{
+  "schema": "content.run/1",
+  "run_id": "bidblox_real_llm_01",
+  "mode": "external-agent",
+  "started_at": "2026-12-08T12:17:13+08:00",
+  "finished_at": "2026-12-08T12:17:57+08:00",
+  "elapsed_ms": 43667,
+  "attempts": 1,
+  "approved": true,
+  "inject_faults": false,
+  "artifacts": [
+    "01_brief.json",
+    "02_draft_v1.json",
+    "03_review_v1.json",
+    "run.log",
+    "_extra_prompt_bot2.txt",
+    "_studio_plan.json",
+    "04_output/production_pack.json",
+    "trace/bot2.jsonl",
+    "trace/bot4.jsonl"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "schema": "content.production/1",
+  "run_id": "bidblox_real_llm_01",
+  "approved_draft": "02_draft_v1.json",
+  "review_ref": "03_review_v1.json",
+  "publish": {
+    "platform": "B站 + 小红书 + 短视频",
+    "title": "5000金币盲拍仓库：新版数值实测账本",
+    "description": "用最新版本文档逐条核验的 BidBlox 盲拍实测账本：升级倍率 1.45、竞价 25 秒、清点 45 秒与单局真实收益区间。",
+    "hashtags": [
+      "#Roblox",
+      "#BidBlox",
+      "#盲拍仓库",
+      "#独立游戏"
+    ],
+    "cover_frame": {
+      "at_s": 24,
+      "why": "环形倒计时与翻牌瞬间同时同框，视觉冲突感最强"
+    }
+  },
+  "image_prompts": [
+    {
+      "shot_id": "IMG-1",
+      "purpose": "封面首图：仓库问号格子墙与翻开的金色皇冠",
+      "prompt_en": "isometric low-poly Roblox warehouse auction room, 12x5 grid of glowing mystery tiles with white blue purple and gold rarity borders, one center tile flipping open to reveal a gleaming golden crown, warm spotlight over deep slate navy floor, crisp stylized game art, clean composition, no text",
+      "prompt_zh": "等距低多边形 Roblox 仓库拍卖厅，12x5 发光问号格子墙配白蓝紫金品质边框，中央一格翻转露出金色皇冠，深海军蓝底暖光聚焦，无文字",
+      "negative": "text, watermark, logo, blurry, photorealistic human face, cluttered UI",
+      "aspect": "1:1",
+      "ref_hint": "突出盲拍悬念与品质边框视觉锚点"
+    },
+    {
+      "shot_id": "IMG-2",
+      "purpose": "竞价特写：25 秒环形倒计时与抬价对抗",
+      "prompt_en": "stylized stylized auction UI closeup on dark navy background, glowing segmented circular timer ring on the left, bold golden coin counter in center, five small cartoon rival bidder portraits along the bottom, crisp flat vector game HUD aesthetic, no text",
+      "prompt_zh": "深蓝游戏 UI 竞价页特写：左侧分段环形倒计时，中央金色金币计数，底部五个卡通对手头像，简洁矢量风，无文字",
+      "negative": "text, letters, watermark, blurry, low contrast",
+      "aspect": "9:16",
+      "ref_hint": "对应 25 秒竞价紧迫感与 NPC 抬价机制"
+    },
+    {
+      "shot_id": "IMG-3",
+      "purpose": "清点高潮：格子卡半翻转揭示物品图标",
+      "prompt_en": "dramatic macro shot of a square game tile mid-flip in dark warehouse lighting, half glowing mystery question mark and half revealed stylized vintage leather boot asset with golden rim burst, shallow depth of field, clean Roblox stylized render, no text",
+      "prompt_zh": "仓库暗光下格子卡半翻转特写：一半问号、一半露出旧皮靴物品图标，边缘暖金光晕，浅景深风格化渲染，无文字",
+      "negative": "text, watermark, photorealistic, extra artifacts",
+      "aspect": "9:16",
+      "ref_hint": "呼应 60 件 × 3 方位 = 180 张物品图标翻牌体验"
+    }
+  ],
+  "storyboard": [
+    {
+      "t_start": 0,
+      "t_end": 5,
+      "visual": "暗场金币数字跳动到 5,000，镜头快推至满屏问号格子墙",
+      "caption": "5,000 金币盲拍开局",
+      "on_screen_text": "5,000 金币起手",
+      "transition": "hard cut"
+    },
+    {
+      "t_start": 5,
+      "t_end": 18,
+      "visual": "特写白/蓝/紫/金四种品质边框依次亮起，格子悬停微抖",
+      "caption": "盲拍只看品质边框",
+      "on_screen_text": "只看边框 · 拍完才翻",
+      "transition": "whip pan"
+    },
+    {
+      "t_start": 18,
+      "t_end": 38,
+      "visual": "切竞价页环形倒计时加速收缩，右侧压入 1.45 倍率与 20 级上限提示条",
+      "caption": "竞价25秒 · 倍率1.45",
+      "on_screen_text": "竞价 25s | 倍率 1.45 | 上限 20 级",
+      "transition": "hard cut"
+    },
+    {
+      "t_start": 38,
+      "t_end": 50,
+      "visual": "连续快剪 4 次翻牌动画，结算卡片弹出 +400~+650 收益区间",
+      "caption": "清点45秒 · +400~+650",
+      "on_screen_text": "净收益 +400~+650 / 局",
+      "transition": "hard cut"
+    },
+    {
+      "t_start": 50,
+      "t_end": 60,
+      "visual": "定格余额结算画面与新手建议条，淡出收尾",
+      "caption": "先稳节奏再冲高仓",
+      "on_screen_text": "先摸清节奏再冲高仓",
+      "transition": "fade"
+    }
+  ],
+  "asset_checklist": [
+    "实机录屏：12x5 盲拍仓库问号墙（3s）",
+    "实机录屏：25 秒环形倒计时与 NPC 抬价片段（6s）",
+    "实机录屏：45 秒清点连续翻牌高光（5s）",
+    "图标贴片：180 张三方位渲染物品素材裁切（供剪映/PR 叠层）"
+  ],
+  "facts_used": [
+    {
+      "claim_id": "C1",
+      "fact_id": "F3",
+      "value": 1.45
+    },
+    {
+      "claim_id": "C2",
+      "fact_id": "F4",
+      "value": 20
+    },
+    {
+      "claim_id": "C3",
+      "fact_id": "F5",
+      "value": 25
+    },
+    {
+      "claim_id": "C4",
+      "fact_id": "F7",
+      "value": {
+        "min": 400,
+        "max": 650
+      }
+    },
+    {
+      "claim_id": "C5",
+      "fact_id": "F8",
+      "value": {
+        "items": 60,
+        "angles": 3,
+        "shots": 180
+      }
+    }
+  ]
+}

@@ -8,14 +8,14 @@
 
 ## 1. Visual Showcase (Screenshots & Demo Video)
 
-### Studio v3 Workbench: 5-Agent Picker + 4-Stage Pipeline + v1→v2 Diff + Thinking Trace
-![Studio v3 Workbench](screenshots/studio_workbench.png)
+### Studio v4 Workbench: Editorial Light/Dark + 6-Agent Picker + Live Diff + Thinking Trace
+![Studio v4 Workbench](screenshots/studio_workbench.png)
 
-### Built-in Metrics Rollup Dashboard (First-Pass Rate, Final Approval, Blocker Distribution)
-![Studio v3 Metrics](screenshots/studio_metrics.png)
+### Custom Case Workshop: Visual Editor for Any Domain's Docs, Probes & Compliance Rules
+![Studio v4 Case Workshop](screenshots/studio_cases.png)
 
-### Built-in 30-Second Onboarding Guide Modal
-![Studio v3 Tutorial](screenshots/studio_guide.png)
+### Quality Rollup & Cross-Agent Benchmark Dashboard
+![Studio v4 Metrics](screenshots/studio_metrics.png)
 
 ### Showcase Links & Demo Recording Appendix
 | Item | Link / Location | Notes |

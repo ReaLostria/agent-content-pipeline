@@ -9,14 +9,14 @@
 
 ## 0. 可视化截图与演示录屏附录
 
-### 多 Agent 协作台 v3（自选 5 家 Agent 与模型 + 改稿 Diff + 思考轨迹）
-![Studio v3 工作台](screenshots/studio_workbench.png)
+### 多 Agent 协作台 v4（浅色/深色双主题 · 自由编排 · 改稿对比 · 思考轨迹）
+![Studio v4 工作台](screenshots/studio_workbench.png)
 
-### 内置质量与平台复盘看板
-![Studio v3 复盘看板](screenshots/studio_metrics.png)
+### 自由案例工坊（自定义任意题材知识库、探针与合规红线）
+![Studio v4 案例工坊](screenshots/studio_cases.png)
 
-### 内置 30 秒新手引导弹窗
-![Studio v3 新手引导](screenshots/studio_guide.png)
+### 质量复盘与多 Agent 横向评测看板
+![Studio v4 复盘看板](screenshots/studio_metrics.png)
 
 | 展示项 | 链接 / 文件 | 说明 |
 |---|---|---|

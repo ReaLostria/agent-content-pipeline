@@ -1,6 +1,11 @@
 {
-  "schema": "acp.studio/agents@3",
-  "note": "多 Agent 协作台 v3 配置：每个岗位可独立自选 AI 员工（Agent 厂商）与该员工下的具体模型；bot3 核验固定为本地确定性代码。",
+  "schema": "acp.studio/agents@4",
+  "note": "多 Agent 协作台 v4 配置：支持自定义模型列表、Ollama 本地模型与各阶段自由混编；bot3 核验固定为本地确定性代码。",
+  "defaults": {
+    "max_retries": 2,
+    "top_docs": 4,
+    "timeout_seconds": 600
+  },
   "providers": [
     {
       "id": "local",
@@ -8,7 +13,7 @@
       "short": "Local",
       "badge": "零模型 · 可复现",
       "kind": "builtin",
-      "color": "#38d39f",
+      "color": "#16a34a",
       "models": [
         { "id": "deterministic", "label": "deterministic（代码引擎）" }
       ]
@@ -19,9 +24,9 @@
       "short": "Replay",
       "badge": "闭环演示 · 零额度",
       "kind": "builtin-test",
-      "color": "#ffb020",
+      "color": "#d97706",
       "models": [
-        { "id": "replay-v1-fault-v2-fix", "label": "v1 注入错误 → v2 自动纠错" }
+        { "id": "replay-v1-fault-v2-fix", "label": "v1 埋错 → v2 自动纠错" }
       ]
     },
     {
@@ -30,7 +35,7 @@
       "short": "Codex",
       "badge": "CLI 全自动 · 真实思考流",
       "kind": "cli",
-      "color": "#4aa8ff",
+      "color": "#2563eb",
       "models": [
         { "id": "default", "label": "默认配置 (~/.codex/config.toml)" },
         { "id": "gpt-5.4", "label": "gpt-5.4" },
@@ -43,13 +48,14 @@
       "id": "dsh",
       "name": "DeepSeek Harness",
       "short": "DeepSeek",
-      "badge": "CLI 全自动 · headless --json",
+      "badge": "CLI 全自动 · --patch 切模型",
       "kind": "cli",
-      "color": "#6e8efb",
+      "color": "#4f46e5",
       "models": [
-        { "id": "default", "label": "headless 默认模型" },
-        { "id": "deepseek-reasoner", "label": "deepseek-reasoner（推理偏好）" },
-        { "id": "deepseek-chat", "label": "deepseek-chat（对话偏好）" }
+        { "id": "default", "label": "默认配置 (headless)" },
+        { "id": "deepseek-reasoner", "label": "deepseek-reasoner（推理）" },
+        { "id": "deepseek-chat", "label": "deepseek-chat（对话）" },
+        { "id": "deepseek-flash", "label": "deepseek-flash（快速）" }
       ]
     },
     {
@@ -58,7 +64,7 @@
       "short": "Gemini",
       "badge": "CLI 全自动 · stream-json",
       "kind": "cli",
-      "color": "#b980ff",
+      "color": "#7c3aed",
       "models": [
         { "id": "default", "label": "CLI 默认模型" },
         { "id": "gemini-2.5-pro", "label": "gemini-2.5-pro" },
@@ -67,12 +73,25 @@
       ]
     },
     {
+      "id": "ollama",
+      "name": "Ollama 本地模型",
+      "short": "Ollama",
+      "badge": "离线本地 API · 零费用",
+      "kind": "api",
+      "color": "#0d9488",
+      "models": [
+        { "id": "default", "label": "自动选用已拉取模型" },
+        { "id": "qwen2.5:7b", "label": "qwen2.5:7b" },
+        { "id": "deepseek-r1:8b", "label": "deepseek-r1:8b" }
+      ]
+    },
+    {
       "id": "antigravity",
       "name": "Antigravity",
       "short": "Antigravity",
-      "badge": "桌面端 · 网页内 Handoff",
+      "badge": "桌面端 · 网页内交接",
       "kind": "handoff",
-      "color": "#ff7ab6",
+      "color": "#db2777",
       "models": [
         { "id": "gemini-3.1-pro", "label": "Gemini 3.1 Pro" },
         { "id": "claude-sonnet-4.6", "label": "Claude Sonnet 4.6" },
@@ -84,9 +103,9 @@
       "id": "workbuddy",
       "name": "WorkBuddy AI",
       "short": "WorkBuddy",
-      "badge": "桌面端 · 网页内 Handoff",
+      "badge": "桌面端 · 网页内交接",
       "kind": "handoff",
-      "color": "#26d0ce",
+      "color": "#0284c7",
       "models": [
         { "id": "default", "label": "当前默认模型" },
         { "id": "deepseek-v3", "label": "DeepSeek V3" },
@@ -102,7 +121,7 @@
       "cn": "调研员",
       "default_agent": "local",
       "default_model": "deterministic",
-      "allowed_agents": ["local", "codex", "dsh", "gemini", "antigravity", "workbuddy"],
+      "allowed_agents": ["local", "codex", "dsh", "gemini", "ollama", "antigravity", "workbuddy"],
       "lock": false,
       "why": "扫描知识库、抽取关键事实与新旧文档冲突。推荐用本地确定性引擎保证证据行号 100% 可复核，也可切换外部 Agent。"
     },
@@ -112,9 +131,9 @@
       "cn": "撰稿员",
       "default_agent": "replay",
       "default_model": "replay-v1-fault-v2-fix",
-      "allowed_agents": ["replay", "local", "codex", "dsh", "gemini", "antigravity", "workbuddy"],
+      "allowed_agents": ["replay", "local", "codex", "dsh", "gemini", "ollama", "antigravity", "workbuddy"],
       "lock": false,
-      "why": "核心内容创作与打回改稿岗位：可任选 Codex / DeepSeek Harness / Gemini / Antigravity / WorkBuddy 或测试替身。"
+      "why": "核心内容创作与打回改稿岗位：可任选 Codex / DeepSeek / Gemini / Ollama / Antigravity / WorkBuddy 或测试替身。"
     },
     {
       "stage": "bot3",
@@ -124,7 +143,7 @@
       "default_model": "deterministic",
       "allowed_agents": ["local"],
       "lock": true,
-      "why": "逐条回原文核验数值、拦截违禁词与内部变量泄漏。审校必须是确定性代码，不外包给模型。"
+      "why": "逐条回原文核验数值与账实一致性、拦截违禁词、变量泄漏与缺失披露。审校必须是确定性代码，不外包给模型。"
     },
     {
       "stage": "bot4",
@@ -132,9 +151,9 @@
       "cn": "视觉与分镜制作",
       "default_agent": "local",
       "default_model": "deterministic",
-      "allowed_agents": ["local", "codex", "dsh", "gemini", "antigravity", "workbuddy"],
+      "allowed_agents": ["local", "codex", "dsh", "gemini", "ollama", "antigravity", "workbuddy"],
       "lock": false,
-      "why": "把通过审校的稿件转成封面/配图提示词、短视频分镜表与素材清单，可自由指定另一家 Agent 接力协作。"
+      "why": "把通过审校的稿件转成配图提示词、短视频分镜表与素材清单，可自由指定另一家 Agent 接力协作。"
     }
   ]
 }

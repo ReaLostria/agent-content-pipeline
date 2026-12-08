@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Multi-Agent 统一执行器（仅用 Python 标准库）。
+Multi-Agent 统一执行器 v4（零第三方依赖，仅用 Python 标准库）。
 
-支持：
-  - codex        : OpenAI Codex CLI (`codex exec --json ... -`)，捕获真实 reasoning / tool / usage 事件
-  - dsh          : DeepSeek Harness (`dsh --profile headless --json -`)，捕获真实事件流
-  - gemini       : Gemini CLI (`gemini -p ... -o stream-json`)，捕获真实流式事件
-  - antigravity  : 交互式 Web UI Handoff（生成任务包，网页一键复制/粘贴提交后自动续跑）
-  - workbuddy    : 交互式 Web UI Handoff
-  - handoff      : 通用人工交接
+支持 6 家本地 Agent / 模型后端：
+  - codex       : OpenAI Codex CLI (`codex exec --json ... -`)，真实 reasoning / tool / usage 流
+  - dsh         : DeepSeek Harness (`dsh --profile headless [--patch model.yml] --json -`)，真实模型切换与事件流
+  - gemini      : Gemini CLI (`gemini -p ... -o stream-json [-m model]`)
+  - ollama      : 本地 Ollama HTTP API (`http://127.0.0.1:11434/api/chat`)，支持离线开源模型与原生 thinking
+  - antigravity : 交互式 Web UI Handoff
+  - workbuddy   : 交互式 Web UI Handoff
 
-诚实性原则：
-  所有写入 `runs/<run_id>/trace/<stage>.jsonl` 的记录都必须标明 `source`：
-    - provider-thinking : 底层 Agent 真实吐出的思考/推理内容
-    - provider-event    : 底层 Agent 真实吐出的工具调用、模型元信息、Token 用量
-    - adapter           : 适配器执行的真实步骤（读入、发包、退出码、JSON 抽取）
-    - manual-handoff    : 人工在桌面端 Agent 完成并回传的过程记录
-  绝不伪造模型思维链。
+包含：
+  - 严格的阶段输出 Schema 校验（防模型漏字段导致主流水线隐性崩溃）
+  - 自定义阶段附加指令注入（`--extra-prompt-file`）
+  - 标准化 Token 用量记录（供复盘看板做跨模型横向评测）
 """
 from __future__ import annotations
 
@@ -29,7 +26,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -51,24 +50,32 @@ STAGE_EXPECTED_KEYS = {
 
 
 # ---------------------------------------------------------------------------
-# 本机 5 家 Agent 路径自动探测（可供 studio/server.py 复用）
+# 本机 Agent 路径自动探测
 # ---------------------------------------------------------------------------
 
+def list_ollama_models() -> list[str]:
+    """查询本机 Ollama 已拉取的本地模型列表（未运行则返回空列表）。"""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=0.6) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+            return [str(m.get("name")) for m in (data.get("models") or []) if m.get("name")]
+    except Exception:
+        return []
+
+
 def discover_agents() -> dict[str, dict]:
-    """探测本机 5 家 Agent 的真实安装路径与自动化能力。"""
     local_app = os.environ.get("LOCALAPPDATA", "")
     app_data = os.environ.get("APPDATA", "")
     user_home = os.environ.get("USERPROFILE", str(Path.home()))
 
-    # 1. Codex CLI（含 Microsoft Store MSIX 安装路径探测：WindowsApps 禁止列目录，需通过注册表/Appx 定位）
+    # 1. Codex CLI（含 WindowsApps MSIX 注册表定位）
     codex_path = shutil.which("codex") or shutil.which("codex.exe")
     if not codex_path:
-        patterns = [
+        for pat in (
             os.path.join(local_app, "Programs", "Codex", "codex.exe"),
             os.path.join(app_data, "npm", "codex.cmd"),
             r"C:\Program Files\WindowsApps\OpenAI.Codex_*\app\resources\codex.exe",
-        ]
-        for pat in patterns:
+        ):
             matches = sorted(glob.glob(pat), reverse=True)
             if matches and os.path.isfile(matches[0]):
                 codex_path = matches[0]
@@ -81,7 +88,7 @@ def discover_agents() -> dict[str, dict]:
                 try:
                     with winreg.OpenKey(hive, reg_path) as key:
                         i = 0
-                        found_pkgs = []
+                        pkgs = []
                         while True:
                             try:
                                 sub = winreg.EnumKey(key, i)
@@ -89,8 +96,8 @@ def discover_agents() -> dict[str, dict]:
                             except OSError:
                                 break
                             if sub.startswith("OpenAI.Codex_"):
-                                found_pkgs.append(sub)
-                        for sub in sorted(found_pkgs, reverse=True):
+                                pkgs.append(sub)
+                        for sub in sorted(pkgs, reverse=True):
                             try:
                                 with winreg.OpenKey(key, sub) as sk:
                                     root_dir, _ = winreg.QueryValueEx(sk, "PackageRootFolder")
@@ -106,19 +113,6 @@ def discover_agents() -> dict[str, dict]:
                     break
         except Exception:
             pass
-    if not codex_path and os.name == "nt":
-        try:
-            out = subprocess.check_output(
-                ["powershell", "-NoProfile", "-Command",
-                 "(Get-AppxPackage -Name 'OpenAI.Codex' | Sort-Object Version -Descending | Select-Object -First 1).InstallLocation"],
-                text=True, encoding="utf-8", errors="replace", timeout=4,
-            ).strip()
-            if out:
-                cand = os.path.join(out, "app", "resources", "codex.exe")
-                if os.path.isfile(cand):
-                    codex_path = cand
-        except Exception:
-            pass
 
     # 2. DeepSeek Harness (dsh)
     dsh_path = shutil.which("dsh") or shutil.which("dsh.cmd")
@@ -132,7 +126,7 @@ def discover_agents() -> dict[str, dict]:
                 dsh_path = cand
                 break
 
-    # 3. Gemini CLI (+ Desktop fallback info)
+    # 3. Gemini CLI (+ Desktop fallback)
     gemini_cli = shutil.which("gemini.cmd") or shutil.which("gemini")
     if not gemini_cli:
         for cand in (
@@ -145,11 +139,19 @@ def discover_agents() -> dict[str, dict]:
     gemini_gui = os.path.join(local_app, "Google", "Gemini", "Gemini.exe")
     gemini_gui_exists = os.path.isfile(gemini_gui)
 
-    # 4. Antigravity Desktop
+    # 4. Ollama local runtime
+    ollama_path = shutil.which("ollama") or shutil.which("ollama.exe")
+    if not ollama_path:
+        cand = os.path.join(local_app, "Programs", "Ollama", "ollama.exe")
+        if os.path.isfile(cand):
+            ollama_path = cand
+    ollama_models = list_ollama_models() if ollama_path else []
+
+    # 5. Antigravity Desktop
     agy_gui = os.path.join(local_app, "Programs", "antigravity", "Antigravity.exe")
     agy_exists = os.path.isfile(agy_gui)
 
-    # 5. WorkBuddy AI Desktop
+    # 6. WorkBuddy AI Desktop
     wb_gui = None
     for cand in (
         r"D:\AI\Workbuddy\WorkBuddyAI\WorkBuddyAI.exe",
@@ -165,45 +167,53 @@ def discover_agents() -> dict[str, dict]:
             "mode": "cli" if codex_path else "unavailable",
             "auto": bool(codex_path),
             "path": codex_path,
-            "note": "支持 codex exec --json 全自动无头执行与真实思考/工具事件流" if codex_path else "未找到 codex.exe",
+            "note": "支持 codex exec --json 全自动执行与真实推理/工具流" if codex_path else "未找到 codex.exe",
         },
         "dsh": {
             "installed": bool(dsh_path),
             "mode": "cli" if dsh_path else "unavailable",
             "auto": bool(dsh_path),
             "path": dsh_path,
-            "note": "支持 dsh --profile headless --json 全自动无头执行" if dsh_path else "未找到 dsh.cmd",
+            "note": "支持 dsh headless --patch 真切模型与 --json 事件流" if dsh_path else "未找到 dsh.cmd",
         },
         "gemini": {
             "installed": bool(gemini_cli) or gemini_gui_exists,
             "mode": "cli" if gemini_cli else ("handoff" if gemini_gui_exists else "unavailable"),
             "auto": bool(gemini_cli),
             "path": gemini_cli or (gemini_gui if gemini_gui_exists else None),
-            "gui_path": gemini_gui if gemini_gui_exists else None,
-            "note": "支持 gemini -p -o stream-json 全自动无头执行" if gemini_cli else (
-                "仅检测到 Gemini 桌面端（走网页端 Handoff）" if gemini_gui_exists else "未安装 Gemini CLI"
+            "note": "支持 gemini -p -o stream-json 全自动执行" if gemini_cli else (
+                "仅检测到 Gemini 桌面端（走网页交接）" if gemini_gui_exists else "未安装 Gemini CLI"
             ),
+        },
+        "ollama": {
+            "installed": bool(ollama_path),
+            "mode": "api" if ollama_path else "unavailable",
+            "auto": bool(ollama_path),
+            "path": ollama_path,
+            "local_models": ollama_models,
+            "note": (f"已安装 Ollama，当前在线模型：{', '.join(ollama_models[:5])}" if ollama_models
+                     else ("已安装 Ollama（服务未启动或尚未拉取模型）" if ollama_path else "未安装 Ollama")),
         },
         "antigravity": {
             "installed": agy_exists,
             "mode": "handoff",
             "auto": False,
             "path": agy_gui if agy_exists else None,
-            "note": "已安装桌面端；通过协作台内置 Handoff 卡片一键复制/回传无缝接力" if agy_exists else "未检测到默认安装路径，仍可用通用 Handoff",
+            "note": "已安装桌面端；通过网页内交互式 Handoff 卡片无缝接力" if agy_exists else "可用通用网页 Handoff",
         },
         "workbuddy": {
             "installed": bool(wb_gui),
             "mode": "handoff",
             "auto": False,
             "path": wb_gui,
-            "note": "已安装桌面端；通过协作台内置 Handoff 卡片一键复制/回传无缝接力" if wb_gui else "未检测到默认安装路径，仍可用通用 Handoff",
+            "note": "已安装桌面端；通过网页内交互式 Handoff 卡片无缝接力" if wb_gui else "可用通用网页 Handoff",
         },
         "replay": {
             "installed": True,
             "mode": "builtin-test",
             "auto": True,
             "path": str(HERE / "replay-agent.ps1"),
-            "note": "零成本测试替身：第 1 稿注入错误、第 2 稿按打回意见修正",
+            "note": "零成本测试替身：首稿埋错、二稿纠错，用于回归测试与演示",
         },
         "local": {
             "installed": True,
@@ -216,7 +226,7 @@ def discover_agents() -> dict[str, dict]:
 
 
 # ---------------------------------------------------------------------------
-# Trace & Prompt 工具
+# Trace / Prompt / Schema 校验
 # ---------------------------------------------------------------------------
 
 def now_hms() -> str:
@@ -252,7 +262,7 @@ class TraceWriter:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
-def build_prompt(stage: str, in_file: Path) -> tuple[str, dict]:
+def build_prompt(stage: str, in_file: Path, extra_prompt: str = "") -> tuple[str, dict]:
     spec_name = STAGE_SPEC.get(stage)
     if not spec_name:
         raise ValueError(f"agent_runner 不接受 stage={stage}（bot3 必须留在本地做确定性核验）")
@@ -263,17 +273,20 @@ def build_prompt(stage: str, in_file: Path) -> tuple[str, dict]:
     raw_payload = in_file.read_text(encoding="utf-8-sig")
     payload_obj = json.loads(raw_payload)
 
-    extra_hint = ""
+    extra_sections = []
     if stage == "bot2" and payload_obj.get("issues"):
-        extra_hint = (
-            "\n注意：本轮是审校打回后的重写（attempt="
-            + str(payload_obj.get("attempt", 2))
-            + "）。请务必逐条修正输入里 `issues` 列出的每一项 blocker，不要漏改，也不要保留内部变量名。\n"
+        extra_sections.append(
+            f"【重写指令】本轮为审校打回后的第 {payload_obj.get('attempt', 2)} 稿。"
+            "必须逐条修正输入 `issues` 中的每一项问题，并同步修正 `claims` 与正文/口播中的对应数字，严禁账实不一致。"
         )
+    if extra_prompt.strip():
+        extra_sections.append(f"===== 用户自定义工作流指令（请在不违反事实与合规红线的前提下严格落实） =====\n{extra_prompt.strip()}")
+
+    extra_block = ("\n\n" + "\n\n".join(extra_sections) + "\n") if extra_sections else ""
 
     prompt = (
         f"你是这条多 Agent 内容流水线里的「{stage}」阶段员工。请严格按以下规格执行。\n"
-        f"{extra_hint}\n"
+        f"{extra_block}\n"
         f"===== 你的岗位规格（唯一权威） =====\n"
         f"{spec}\n\n"
         f"===== 本轮输入数据（JSON） =====\n"
@@ -281,7 +294,7 @@ def build_prompt(stage: str, in_file: Path) -> tuple[str, dict]:
         f"===== 严格输出要求 =====\n"
         f"1. 只输出一个合法 JSON 对象，不要使用 Markdown 代码块，不要加任何前后缀解释。\n"
         f"2. 顶层字段必须严格符合岗位规格中的输出 JSON Schema。\n"
-        f"3. 所有数值必须严格来自输入 `brief.facts` 给出的最新值，严禁编造数字或泄漏内部变量名。\n"
+        f"3. 所有数值必须严格来自输入 `brief.facts` 给出的最新值，严禁编造数字、账实不一致或泄漏内部变量名。\n"
     )
     return prompt, payload_obj
 
@@ -344,19 +357,47 @@ def extract_json_object(text: str, stage: str) -> dict | None:
     return candidates[-1]
 
 
+def validate_stage_schema(obj: dict, stage: str) -> list[str]:
+    """强校验阶段产物结构，返回错误描述列表（空列表表示合格）。"""
+    errs: list[str] = []
+    if not isinstance(obj, dict):
+        return ["顶层必须是 JSON 对象"]
+
+    if stage == "bot1":
+        if not isinstance(obj.get("facts"), list):
+            errs.append("缺少数组字段 facts")
+        if not isinstance(obj.get("stats"), dict):
+            errs.append("缺少对象字段 stats")
+    elif stage == "bot2":
+        if not isinstance(obj.get("claims"), list):
+            errs.append("缺少数组字段 claims")
+        comm = obj.get("community")
+        if not isinstance(comm, dict):
+            errs.append("缺少对象字段 community")
+        else:
+            if not isinstance(comm.get("title"), str) or not comm.get("title").strip():
+                errs.append("community.title 必须是非空字符串")
+            if not isinstance(comm.get("body"), str) or not comm.get("body").strip():
+                errs.append("community.body 必须是非空字符串")
+        vid = obj.get("video")
+        if not isinstance(vid, dict) or not isinstance(vid.get("segments"), list) or not vid.get("segments"):
+            errs.append("缺少非空数组 video.segments")
+    elif stage == "bot4":
+        if not isinstance(obj.get("publish"), dict):
+            errs.append("缺少对象字段 publish")
+        if not isinstance(obj.get("image_prompts"), list) or not obj.get("image_prompts"):
+            errs.append("缺少非空数组 image_prompts")
+        if not isinstance(obj.get("storyboard"), list) or not obj.get("storyboard"):
+            errs.append("缺少非空数组 storyboard")
+    return errs
+
+
 # ---------------------------------------------------------------------------
 # 各家 Agent 执行实现
 # ---------------------------------------------------------------------------
 
 def run_codex(binary: str, prompt: str, model: str, trace: TraceWriter, timeout: int) -> str:
-    cmd = [
-        binary,
-        "exec",
-        "--json",
-        "--skip-git-repo-check",
-        "--ephemeral",
-        "-s", "read-only",
-    ]
+    cmd = [binary, "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"]
     if model and model != "default":
         cmd += ["-m", model]
     cmd.append("-")
@@ -365,16 +406,10 @@ def run_codex(binary: str, prompt: str, model: str, trace: TraceWriter, timeout:
     print(f"[agent:codex] exec model={model or 'default'} prompt_chars={len(prompt)}", flush=True)
 
     proc = subprocess.Popen(
-        cmd,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        cwd=str(REPO),
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8", errors="replace", cwd=str(REPO),
     )
-    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
+    assert proc.stdin and proc.stdout and proc.stderr
     proc.stdin.write(prompt)
     proc.stdin.close()
 
@@ -397,22 +432,20 @@ def run_codex(binary: str, prompt: str, model: str, trace: TraceWriter, timeout:
 
         etype = ev.get("type", "")
         if etype == "thread.started":
-            tid = ev.get("thread_id", "")
-            trace.write("plan", f"Codex 会话已建立 (thread={tid[:12]})", source="provider-event")
+            trace.write("plan", f"Codex 会话已建立 (thread={str(ev.get('thread_id', ''))[:12]})", source="provider-event")
         elif etype in ("item.completed", "item.updated"):
             item = ev.get("item") or {}
             itype = item.get("type", "")
-            if itype == "reasoning":
+            if itype == "reasoning" and etype == "item.completed":
                 txt = item.get("text") or ""
                 if not txt and isinstance(item.get("summary"), list):
                     txt = "\n".join(str(x.get("text", x) if isinstance(x, dict) else x) for x in item["summary"])
-                if txt and etype == "item.completed":
+                if txt:
                     trace.write("thinking", txt.strip(), source="provider-thinking")
                     print(f"[agent:codex][thinking] {txt.strip()[:160]}", flush=True)
-            elif itype in ("command_execution", "mcp_tool_call", "web_search", "file_change"):
-                if etype == "item.completed":
-                    desc = item.get("command") or item.get("tool") or item.get("query") or itype
-                    trace.write("tool", f"[{itype}] {str(desc)[:240]}", source="provider-event")
+            elif itype in ("command_execution", "mcp_tool_call", "web_search", "file_change") and etype == "item.completed":
+                desc = item.get("command") or item.get("tool") or item.get("query") or itype
+                trace.write("tool", f"[{itype}] {str(desc)[:240]}", source="provider-event")
             elif itype == "agent_message" and etype == "item.completed":
                 txt = item.get("text") or ""
                 if txt:
@@ -421,10 +454,13 @@ def run_codex(binary: str, prompt: str, model: str, trace: TraceWriter, timeout:
         elif etype == "turn.completed":
             usage = ev.get("usage") or {}
             if usage:
+                in_tok = int(usage.get("input_tokens") or 0)
+                out_tok = int(usage.get("output_tokens") or 0)
                 trace.write(
                     "plan",
-                    f"本轮完成 · input={usage.get('input_tokens', '?')} / cached={usage.get('cached_input_tokens', 0)} / output={usage.get('output_tokens', '?')}",
+                    f"本轮完成 · input={in_tok} / cached={usage.get('cached_input_tokens', 0)} / output={out_tok}",
                     source="provider-event",
+                    extra={"usage": {"input_tokens": in_tok, "output_tokens": out_tok}},
                 )
         elif etype in ("error", "turn.failed"):
             msg = ev.get("message") or json.dumps(ev, ensure_ascii=False)[:300]
@@ -441,111 +477,109 @@ def run_codex(binary: str, prompt: str, model: str, trace: TraceWriter, timeout:
 
 
 def run_dsh(binary: str, prompt: str, model: str, trace: TraceWriter, timeout: int) -> str:
-    # 实测 dsh headless 不接受 --model，使用 --profile headless --json - 从 stdin 读入
-    profile = "headless"
-    if model and model not in ("default", "deepseek-chat", "deepseek-reasoner"):
-        # 若用户填了自定义 profile 名
-        profile = model
-
-    cmd = [binary, "--profile", profile, "--json", "-"]
-    model_note = (
-        f"提示：dsh headless 由 profile 控制模型，当前以 profile={profile} 运行（偏好模型：{model or 'default'}）"
-    )
-    trace.write("read", f"启动 DeepSeek Harness：dsh --profile {profile} --json - <stdin({len(prompt)} 字符)>", source="adapter")
+    cmd = [binary, "--profile", "headless"]
+    patch_file: Path | None = None
     if model and model != "default":
-        trace.write("plan", model_note, source="adapter")
-    print(f"[agent:dsh] profile={profile} preferred_model={model or 'default'} prompt_chars={len(prompt)}", flush=True)
+        # 利用实测得到的 dsh --patch 覆盖 agent-default-model 真正切换底层模型
+        fd, ppath = tempfile.mkstemp(prefix="dsh_model_", suffix=".yml")
+        os.close(fd)
+        patch_file = Path(ppath)
+        patch_file.write_text(
+            f"- id: agent-default-model\n  config:\n    model: {model}\n",
+            encoding="utf-8",
+        )
+        cmd += ["--patch", str(patch_file)]
+    cmd += ["--json", "-"]
 
-    proc = subprocess.Popen(
-        cmd,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        cwd=str(REPO),
+    trace.write(
+        "read",
+        f"启动 DeepSeek Harness：dsh --profile headless{' --patch(model=' + model + ')' if patch_file else ''} --json - <stdin({len(prompt)} 字符)>",
+        source="adapter",
     )
-    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
-    proc.stdin.write(prompt)
-    proc.stdin.close()
+    print(f"[agent:dsh] model={model or 'default'} prompt_chars={len(prompt)}", flush=True)
 
-    thinking_chunks: list[str] = []
-    answer_chunks: list[str] = []
-    raw_lines: list[str] = []
-    deadline = time.time() + timeout
+    try:
+        proc = subprocess.Popen(
+            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace", cwd=str(REPO),
+        )
+        assert proc.stdin and proc.stdout and proc.stderr
+        proc.stdin.write(prompt)
+        proc.stdin.close()
 
-    for line in proc.stdout:
-        if time.time() > deadline:
-            proc.kill()
-            raise TimeoutError(f"DeepSeek Harness 执行超时（>{timeout}s）")
-        s = line.strip()
-        if not s:
-            continue
-        raw_lines.append(s)
-        try:
-            ev = json.loads(s)
-        except Exception:
-            answer_chunks.append(s)
-            continue
+        thinking_chunks: list[str] = []
+        answer_chunks: list[str] = []
+        raw_lines: list[str] = []
+        deadline = time.time() + timeout
 
-        if not isinstance(ev, dict):
-            continue
-        etype = str(ev.get("type") or ev.get("event") or ev.get("kind") or "").lower()
+        for line in proc.stdout:
+            if time.time() > deadline:
+                proc.kill()
+                raise TimeoutError(f"DeepSeek Harness 执行超时（>{timeout}s）")
+            s = line.strip()
+            if not s:
+                continue
+            raw_lines.append(s)
+            try:
+                ev = json.loads(s)
+            except Exception:
+                answer_chunks.append(s)
+                continue
 
-        # 精确适配实测 dsh --profile headless --json 事件结构
-        if etype == "session":
-            trace.write("plan", f"DeepSeek Harness 会话已建立 ({ev.get('sessionId', '')[:20]})", source="provider-event")
-            continue
-        if etype == "status":
-            phase = ev.get("phase", "")
-            reason = ev.get("reason") or {}
-            if isinstance(reason, dict) and reason.get("kind") == "error":
-                err = reason.get("error") or {}
-                trace.write("error", f"dsh 报错 [{err.get('code', 'ERROR')}]：{err.get('message', '')}", source="provider-event")
-            elif phase:
-                trace.write("plan", f"dsh 状态：{phase} (turn={ev.get('turn', 1)})", source="provider-event")
-            continue
-        if etype == "final":
-            ftxt = ev.get("text") or ""
-            if ftxt:
-                answer_chunks.append(str(ftxt))
-            continue
+            if not isinstance(ev, dict):
+                continue
+            etype = str(ev.get("type") or ev.get("event") or ev.get("kind") or "").lower()
 
-        # 兼容常见 reasoning / thinking / message / tool 事件结构
-        reasoning = ev.get("reasoning") or ev.get("reasoning_content") or ev.get("thinking") or ev.get("thought")
-        if reasoning:
-            thinking_chunks.append(str(reasoning))
-        elif "reason" in etype or "think" in etype:
-            t = ev.get("text") or ev.get("delta") or ev.get("content") or ""
-            if t:
-                thinking_chunks.append(str(t))
-        elif "tool" in etype:
-            name = ev.get("name") or ev.get("tool") or etype
-            trace.write("tool", f"[{etype}] {name}", source="provider-event")
-        elif "error" in etype or "fail" in etype:
-            trace.write("error", str(ev.get("message") or ev.get("error") or ev)[:300], source="provider-event")
-        else:
-            # 抽取最终或增量回答
-            for k in ("result", "output", "message", "text", "delta", "content"):
-                val = ev.get(k)
-                if isinstance(val, str) and val:
-                    answer_chunks.append(val)
-                    break
-                if isinstance(val, dict):
-                    inner = val.get("content") or val.get("text")
-                    if isinstance(inner, str) and inner:
-                        answer_chunks.append(inner)
+            if etype == "session":
+                trace.write("plan", f"DeepSeek Harness 会话已建立 ({str(ev.get('sessionId', ''))[:20]})", source="provider-event")
+                continue
+            if etype == "status":
+                phase = ev.get("phase", "")
+                reason = ev.get("reason") or {}
+                if isinstance(reason, dict) and reason.get("kind") == "error":
+                    err = reason.get("error") or {}
+                    trace.write("error", f"dsh 报错 [{err.get('code', 'ERROR')}]：{err.get('message', '')}", source="provider-event")
+                elif phase:
+                    trace.write("plan", f"dsh 状态：{phase} (turn={ev.get('turn', 1)})", source="provider-event")
+                continue
+            if etype == "final":
+                ftxt = ev.get("text") or ""
+                if ftxt:
+                    answer_chunks.append(str(ftxt))
+                continue
+
+            reasoning = ev.get("reasoning") or ev.get("reasoning_content") or ev.get("thinking") or ev.get("thought")
+            if reasoning:
+                thinking_chunks.append(str(reasoning))
+            elif "reason" in etype or "think" in etype:
+                t = ev.get("text") or ev.get("delta") or ev.get("content") or ""
+                if t:
+                    thinking_chunks.append(str(t))
+            elif "tool" in etype:
+                trace.write("tool", f"[{etype}] {ev.get('name') or ev.get('tool') or etype}", source="provider-event")
+            elif "error" in etype or "fail" in etype:
+                trace.write("error", str(ev.get("message") or ev.get("error") or ev)[:300], source="provider-event")
+            else:
+                for k in ("result", "output", "message", "text", "delta", "content"):
+                    val = ev.get(k)
+                    if isinstance(val, str) and val:
+                        answer_chunks.append(val)
                         break
 
-    stderr_txt = proc.stderr.read().strip()
-    rc = proc.wait(timeout=max(5, int(deadline - time.time())))
+        stderr_txt = proc.stderr.read().strip()
+        rc = proc.wait(timeout=max(5, int(deadline - time.time())))
+    finally:
+        if patch_file and patch_file.exists():
+            try:
+                patch_file.unlink()
+            except OSError:
+                pass
 
     if thinking_chunks:
-        merged_think = "".join(thinking_chunks).strip()
-        if merged_think:
-            trace.write("thinking", merged_think[:4000], source="provider-thinking")
-            print(f"[agent:dsh][thinking] {merged_think[:160]}", flush=True)
+        merged = "".join(thinking_chunks).strip()
+        if merged:
+            trace.write("thinking", merged[:4000], source="provider-thinking")
+            print(f"[agent:dsh][thinking] {merged[:160]}", flush=True)
 
     if rc != 0:
         tail = stderr_txt[-500:] if stderr_txt else "\n".join(raw_lines[-5:])
@@ -566,16 +600,10 @@ def run_gemini(binary: str, prompt: str, model: str, trace: TraceWriter, timeout
     print(f"[agent:gemini] model={model or 'default'} prompt_chars={len(prompt)}", flush=True)
 
     proc = subprocess.Popen(
-        cmd,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        cwd=str(REPO),
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8", errors="replace", cwd=str(REPO),
     )
-    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
+    assert proc.stdin and proc.stdout and proc.stderr
     proc.stdin.write(prompt)
     proc.stdin.close()
 
@@ -605,19 +633,26 @@ def run_gemini(binary: str, prompt: str, model: str, trace: TraceWriter, timeout
             if txt:
                 thinking_parts.append(str(txt))
         elif etype == "message":
-            role = ev.get("role", "")
-            content = ev.get("content") or ""
-            if role == "assistant" and content:
-                assistant_parts.append(str(content))
+            if ev.get("role") == "assistant" and ev.get("content"):
+                assistant_parts.append(str(ev["content"]))
             if ev.get("thought"):
                 thinking_parts.append(str(ev["thought"]))
         elif etype in ("tool_use", "tool_result"):
-            tname = ev.get("tool_name") or ev.get("name") or etype
-            trace.write("tool", f"[{etype}] {tname}", source="provider-event")
+            trace.write("tool", f"[{etype}] {ev.get('tool_name') or ev.get('name') or etype}", source="provider-event")
         elif etype == "result":
             stats = ev.get("stats") or {}
-            if stats:
-                trace.write("plan", f"Gemini 执行完成 · stats={json.dumps(stats, ensure_ascii=False)[:220]}", source="provider-event")
+            usage = {}
+            if isinstance(stats, dict):
+                in_t = stats.get("input_tokens") or stats.get("promptTokenCount")
+                out_t = stats.get("output_tokens") or stats.get("candidatesTokenCount")
+                if in_t is not None or out_t is not None:
+                    usage = {"input_tokens": int(in_t or 0), "output_tokens": int(out_t or 0)}
+            trace.write(
+                "plan",
+                f"Gemini 执行完成 · stats={json.dumps(stats, ensure_ascii=False)[:200]}",
+                source="provider-event",
+                extra={"usage": usage} if usage else None,
+            )
         elif etype == "error":
             trace.write("error", str(ev.get("message") or ev)[:300], source="provider-event")
 
@@ -625,22 +660,65 @@ def run_gemini(binary: str, prompt: str, model: str, trace: TraceWriter, timeout
     rc = proc.wait(timeout=max(5, int(deadline - time.time())))
 
     if thinking_parts:
-        merged_think = "".join(thinking_parts).strip()
-        if merged_think:
-            trace.write("thinking", merged_think[:4000], source="provider-thinking")
-            print(f"[agent:gemini][thinking] {merged_think[:160]}", flush=True)
+        merged = "".join(thinking_parts).strip()
+        if merged:
+            trace.write("thinking", merged[:4000], source="provider-thinking")
+            print(f"[agent:gemini][thinking] {merged[:160]}", flush=True)
 
     if rc != 0:
         tail = stderr_txt[-600:] if stderr_txt else "\n".join(raw_lines[-5:])
-        hint = ""
-        if re.search(r"auth|login|api.?key|credential|oauth", tail, re.I):
-            hint = "（请先在终端运行一次 `gemini` 完成 Google 登录，或设置环境变量 GEMINI_API_KEY）"
+        hint = "（请先在终端运行一次 `gemini` 完成 Google 登录，或设置环境变量 GEMINI_API_KEY）" if re.search(r"auth|login|api.?key|credential|oauth", tail, re.I) else ""
         trace.write("error", f"Gemini CLI 退出码 {rc}：{tail}{hint}", source="adapter")
         raise RuntimeError(f"Gemini CLI 退出码 {rc}：{tail}{hint}")
 
     final_text = "".join(assistant_parts).strip() if assistant_parts else "\n".join(raw_lines)
     trace.write("output", f"收到 Gemini CLI 答复（{len(final_text)} 字符）", source="provider-event")
     return final_text
+
+
+def run_ollama(prompt: str, model: str, trace: TraceWriter, timeout: int) -> str:
+    chosen = model if (model and model != "default") else ""
+    if not chosen:
+        avail = list_ollama_models()
+        if not avail:
+            raise RuntimeError("Ollama 未运行或没有已拉取的本地模型（请先执行 `ollama pull qwen2.5` 等）")
+        chosen = avail[0]
+
+    trace.write("read", f"调用本地 Ollama API (model={chosen}, prompt={len(prompt)} 字符)", source="adapter")
+    print(f"[agent:ollama] model={chosen} prompt_chars={len(prompt)}", flush=True)
+
+    payload = json.dumps({
+        "model": chosen,
+        "stream": False,
+        "format": "json",
+        "messages": [{"role": "user", "content": prompt}],
+    }, ensure_ascii=False).encode("utf-8")
+
+    req = urllib.request.Request(
+        "http://127.0.0.1:11434/api/chat",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8", "replace"))
+
+    msg = data.get("message") or {}
+    thinking = msg.get("thinking") or ""
+    content = msg.get("content") or ""
+    if thinking:
+        trace.write("thinking", str(thinking)[:4000], source="provider-thinking")
+    in_tok = int(data.get("prompt_eval_count") or 0)
+    out_tok = int(data.get("eval_count") or 0)
+    if in_tok or out_tok:
+        trace.write(
+            "plan",
+            f"Ollama 完成 · input={in_tok} / output={out_tok}",
+            source="provider-event",
+            extra={"usage": {"input_tokens": in_tok, "output_tokens": out_tok}},
+        )
+    trace.write("output", f"收到 Ollama 本地模型答复（{len(content)} 字符）", source="provider-event")
+    return content
 
 
 def run_handoff(stage: str, agent: str, model: str, prompt: str, in_file: Path, out_file: Path,
@@ -696,24 +774,30 @@ def run_handoff(stage: str, agent: str, model: str, prompt: str, in_file: Path, 
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Multi-Agent 统一执行器")
+    ap = argparse.ArgumentParser(description="Multi-Agent 统一执行器 v4")
     ap.add_argument("--stage", required=True, choices=["bot1", "bot2", "bot4"])
-    ap.add_argument("--agent", required=True, choices=["codex", "dsh", "gemini", "antigravity", "workbuddy", "handoff"])
+    ap.add_argument("--agent", required=True, choices=["codex", "dsh", "gemini", "ollama", "antigravity", "workbuddy", "handoff"])
     ap.add_argument("--model", default="")
     ap.add_argument("--in", dest="in_file", required=True)
     ap.add_argument("--out", dest="out_file", required=True)
     ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--extra-prompt-file", default="")
     args = ap.parse_args()
 
     in_path = Path(args.in_file).resolve()
     out_path = Path(args.out_file).resolve()
-    prompt, payload_obj = build_prompt(args.stage, in_path)
+    extra_prompt = ""
+    if args.extra_prompt_file and Path(args.extra_prompt_file).is_file():
+        extra_prompt = Path(args.extra_prompt_file).read_text(encoding="utf-8-sig")
+
+    prompt, payload_obj = build_prompt(args.stage, in_path, extra_prompt=extra_prompt)
     attempt = int(payload_obj.get("attempt") or 1)
 
     trace = TraceWriter(out_path, args.stage, attempt, args.agent, args.model)
     trace.write(
         "read",
-        f"[attempt {attempt}] 读入 {in_path.name}（{in_path.stat().st_size} 字节），加载规格 {STAGE_SPEC[args.stage]}",
+        f"[attempt {attempt}] 读入 {in_path.name}（{in_path.stat().st_size} 字节），加载规格 {STAGE_SPEC[args.stage]}"
+        + ("（附带用户自定义指令）" if extra_prompt.strip() else ""),
         source="adapter",
     )
 
@@ -732,8 +816,10 @@ def main() -> int:
         raw_reply = run_dsh(info["path"], prompt, args.model, trace, args.timeout)
     elif args.agent == "gemini":
         if not info.get("auto") or not info.get("path"):
-            raise RuntimeError("本机未检测到 Gemini CLI，请运行 npm install -g @google/gemini-cli 或改用 Handoff 模式")
+            raise RuntimeError("本机未检测到 Gemini CLI，请先运行 npm install -g @google/gemini-cli")
         raw_reply = run_gemini(info["path"], prompt, args.model, trace, args.timeout)
+    elif args.agent == "ollama":
+        raw_reply = run_ollama(prompt, args.model, trace, args.timeout)
     else:
         raise ValueError(f"不支持的 agent：{args.agent}")
 
@@ -746,9 +832,15 @@ def main() -> int:
     if args.stage == "bot2" and "attempt" not in parsed:
         parsed["attempt"] = attempt
 
+    schema_errs = validate_stage_schema(parsed, args.stage)
+    if schema_errs:
+        msg = f"{args.stage} 输出不符合 Schema：" + "；".join(schema_errs)
+        trace.write("error", msg, source="adapter")
+        raise RuntimeError(msg)
+
     out_text = json.dumps(parsed, ensure_ascii=False, indent=2) + "\n"
     out_path.write_text(out_text, encoding="utf-8")
-    trace.write("write", f"成功提取并写出 {out_path.name}（{len(out_text)} 字符，顶层字段：{', '.join(list(parsed.keys())[:8])}）", source="adapter")
+    trace.write("write", f"Schema 校验通过，写出 {out_path.name}（{len(out_text)} 字符）", source="adapter")
     print(f"[agent:{args.agent}] wrote {out_path.name} ({len(out_text)} chars)", flush=True)
     return 0
 

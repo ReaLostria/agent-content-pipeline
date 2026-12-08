@@ -13,15 +13,18 @@
 
 ## 0. 可视化展示与录屏附录
 
-### 本地多 Agent 协作台 v3（5 家 Agent 自由混编 + 改稿对比 + 思考轨迹）
-![Multi-Agent Studio v3 工作台](portfolio/screenshots/studio_workbench.png)
+### 本地多 Agent 协作台 v4（去 AI 感浅色/深色双主题 · 自由案例工坊 · 改稿对比 · 思考轨迹）
+![Content Pipeline Studio v4 工作台](portfolio/screenshots/studio_workbench.png)
 
-### 内置质量与数据复盘看板
+### 自由案例工坊（可视化自定义任意题材知识库、文档与合规规则）
+![案例工坊](portfolio/screenshots/studio_cases.png)
+
+### 质量复盘与多 Agent 横向评测看板
 ![数据复盘看板](portfolio/screenshots/studio_metrics.png)
 
 ### 案例、截图与录屏索引
-- **演示录屏链接**：`[在此填入你的 B站 / 腾讯微云 / 网盘 60 秒演示录屏链接]`（建议录制动线：5 家 Agent 探测 → 1 秒闭环打回重做 → 改稿对比 Diff → 思考轨迹 → 数据复盘看板）
-- **高清界面截图**：[协作工作台](portfolio/screenshots/studio_workbench.png) · [数据复盘看板](portfolio/screenshots/studio_metrics.png) · [内置新手教程弹窗](portfolio/screenshots/studio_guide.png)
+- **演示录屏链接**：`[在此填入你的 B站 / 腾讯微云 / 网盘 60 秒演示录屏链接]`（建议录制动线：5 家 Agent 探测 → 案例工坊自定义 → 1 秒闭环打回重做 → 改稿对比 Diff → 跨模型复盘看板）
+- **高清界面截图**：[协作工作台](portfolio/screenshots/studio_workbench.png) · [自由案例工坊](portfolio/screenshots/studio_cases.png) · [复盘与横向评测](portfolio/screenshots/studio_metrics.png)
 - **公开展示案例**：[`cases/bidblox/`](cases/bidblox/README.md)（5 份真实交接文档 155 KB，含跨文档数值冲突与打回重做实录）
 - **一页作品集说明**：[`portfolio/README.md`](portfolio/README.md)（[English](portfolio/README.en.md)）
 - **Studio 详细新手教程**：[`studio/README.md`](studio/README.md)（[English](studio/README.en.md)）

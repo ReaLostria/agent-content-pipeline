@@ -13,15 +13,18 @@
 
 ## 1. Visual Showcase & Demo Appendix
 
-### Multi-Agent Studio v3 Workbench (5-Agent Routing + Live Diff + Thinking Trace)
-![Multi-Agent Studio v3 Workbench](portfolio/screenshots/studio_workbench.png)
+### Content Pipeline Studio v4 Workbench (Editorial Light/Dark · Custom Prompts · Live Diff · Trace)
+![Content Pipeline Studio v4 Workbench](portfolio/screenshots/studio_workbench.png)
 
-### Built-in Quality & Rollup Metrics Dashboard
+### Custom Case & Workflow Workshop (Any Domain / Docs / Probes / Compliance Rules)
+![Custom Case Workshop](portfolio/screenshots/studio_cases.png)
+
+### Quality Rollup & Cross-Agent Benchmark Dashboard
 ![Metrics Rollup Dashboard](portfolio/screenshots/studio_metrics.png)
 
 ### Interactive Showcase & Video Appendix
-- **Demo Video / Screen Recording**: `[Add your Bilibili / Loom / Drive demo video link here]` (Recommended: 60s walkthrough showing 5-Agent picker → 1-click rejection-and-rewrite loop → v1→v2 Diff → Metrics rollup)
-- **Live Screenshots**: [`studio_workbench.png`](portfolio/screenshots/studio_workbench.png) · [`studio_metrics.png`](portfolio/screenshots/studio_metrics.png) · [`studio_guide.png`](portfolio/screenshots/studio_guide.png)
+- **Demo Video / Screen Recording**: `[Add your Bilibili / Loom / Drive demo video link here]` (Recommended: 60s walkthrough showing 5-Agent picker → custom case workshop → rejection-and-rewrite loop → Diff → Cross-Agent benchmarks)
+- **Live Screenshots**: [`studio_workbench.png`](portfolio/screenshots/studio_workbench.png) · [`studio_cases.png`](portfolio/screenshots/studio_cases.png) · [`studio_metrics.png`](portfolio/screenshots/studio_metrics.png)
 - **Architecture Diagram**: [`portfolio/architecture.svg`](portfolio/architecture.svg)
 - **Full Rejection Case Study**: [`portfolio/rejection-case.md`](portfolio/rejection-case.md)
 - **Public Case Study (`cases/bidblox`)**: [`cases/bidblox/README.en.md`](cases/bidblox/README.en.md)

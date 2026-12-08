@@ -74,6 +74,22 @@ jobs:
           if (-not $pk.image_prompts -or $pk.image_prompts.Count -lt 1) { throw "production pack missing image_prompts" }
           Write-Host "ALL ASSERTIONS PASSED"
 
+      - name: Assert stop-loss exit code 2 (no pack produced when retries exhausted)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File pipeline\run_content_pipeline.ps1 `
+            -RunId ci_stoploss -RepoRoot cases\bidblox -InjectFaults -MaxRetries 0
+          if ($LASTEXITCODE -ne 2) { throw "expected stop-loss exit code 2, got $LASTEXITCODE" }
+          if (Test-Path 'pipeline\runs\ci_stoploss\04_output\production_pack.json') {
+            throw "stop-loss run must NOT produce production_pack.json"
+          }
+          Write-Host "STOP-LOSS ASSERTION PASSED (exit=2, no pack)"
+
+      - name: Run Python unit tests (agent_runner + studio server)
+        shell: powershell
+        run: |
+          python -m unittest discover -s tests -v
+
       - name: Upload run artifacts
         uses: actions/upload-artifact@v4
         with:

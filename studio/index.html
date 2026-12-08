@@ -3,515 +3,694 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Multi-Agent Studio v3 · 多 Agent 可视化协作台</title>
+<title>Content Pipeline Studio · 多 Agent 内容协作台</title>
 <style>
   :root{
-    --bg:#080c14; --panel:#101725; --panel2:#162033; --panel3:#0c121e; --line:#22304a;
-    --text:#ecf2fc; --dim:#8ba0c0; --muted:#5d7294;
-    --accent:#38d39f; --warn:#ffb020; --bad:#ff5f6d;
-    --blue:#4aa8ff; --purple:#b980ff; --pink:#ff7ab6; --cyan:#26d0ce;
+    /* Editorial Light Paper Palette (Default — Restraint, Clarity, Zero Neon) */
+    --bg:#f6f6f3;
+    --surface:#ffffff;
+    --surface-2:#f1f1ed;
+    --surface-3:#fafaf8;
+    --border:#e4e4de;
+    --border-strong:#cfcfc7;
+    --ink:#18181b;
+    --ink-2:#52525b;
+    --ink-3:#8a8a93;
+    --primary:#18181b;
+    --primary-fg:#ffffff;
+    --ok:#15803d;
+    --ok-bg:#ecfdf3;
+    --ok-bd:#bbf7d0;
+    --warn:#b45309;
+    --warn-bg:#fffbeb;
+    --warn-bd:#fde68a;
+    --bad:#b91c1c;
+    --bad-bg:#fef2f2;
+    --bad-bd:#fecaca;
+    --info:#1d4ed8;
+    --info-bg:#eff6ff;
+    --info-bd:#bfdbfe;
+    --think:#6d28d9;
+    --think-bg:#f5f3ff;
+    --think-bd:#ddd6fe;
+    --code-bg:#f4f4f0;
+    --shadow:0 1px 2px rgba(24,24,27,.04);
     --mono:"Cascadia Mono","JetBrains Mono","Consolas",ui-monospace,monospace;
+    --sans:"Inter","PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
   }
+  [data-theme="dark"]{
+    --bg:#111214;
+    --surface:#18191d;
+    --surface-2:#202227;
+    --surface-3:#141519;
+    --border:#2a2c33;
+    --border-strong:#3a3d47;
+    --ink:#f1f2f4;
+    --ink-2:#a1a5b0;
+    --ink-3:#6e7380;
+    --primary:#f1f2f4;
+    --primary-fg:#111214;
+    --ok:#4ade80;
+    --ok-bg:rgba(34,197,94,.11);
+    --ok-bd:rgba(74,222,128,.28);
+    --warn:#fbbf24;
+    --warn-bg:rgba(245,158,11,.11);
+    --warn-bd:rgba(251,191,36,.28);
+    --bad:#f87171;
+    --bad-bg:rgba(239,68,68,.12);
+    --bad-bd:rgba(248,113,113,.3);
+    --info:#60a5fa;
+    --info-bg:rgba(59,130,246,.12);
+    --info-bd:rgba(96,165,250,.3);
+    --think:#c4b5fd;
+    --think-bg:rgba(139,92,246,.13);
+    --think-bd:rgba(196,181,253,.3);
+    --code-bg:#131418;
+    --shadow:0 1px 2px rgba(0,0,0,.28);
+  }
+
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
-    font:13px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:13px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  body{display:flex;flex-direction:column;overflow:hidden}
   ::-webkit-scrollbar{width:7px;height:7px}
   ::-webkit-scrollbar-track{background:transparent}
-  ::-webkit-scrollbar-thumb{background:#23314c;border-radius:99px}
-  ::-webkit-scrollbar-thumb:hover{background:#344a72}
+  ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:99px}
 
   /* Header */
   header{
-    display:flex;align-items:center;gap:12px;padding:10px 16px;height:56px;
-    border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg,#141e31,#0a0f18);
+    height:54px;flex:0 0 54px;padding:0 18px;
+    background:var(--surface);border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:16px;
   }
   .brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
-  .logo{
-    width:31px;height:31px;border-radius:9px;display:grid;place-items:center;
-    background:linear-gradient(135deg,#38d39f,#4aa8ff);color:#041411;font-weight:900;font-size:13px;
-    box-shadow:0 4px 14px rgba(56,211,159,.28);
+  .mark{
+    width:26px;height:26px;border-radius:6px;background:var(--primary);color:var(--primary-fg);
+    display:grid;place-items:center;font-weight:800;font-size:11px;letter-spacing:-.03em;font-family:var(--mono);
   }
-  h1{margin:0;font-size:14.5px;letter-spacing:.02em}
-  .sub{color:var(--dim);font-size:11px}
+  .brand-title{font-size:14px;font-weight:700;letter-spacing:-.01em}
+  .brand-sub{font-size:11px;color:var(--ink-3)}
 
-  .nav{display:flex;gap:4px;background:var(--panel3);padding:3px;border-radius:9px;border:1px solid var(--line);flex-shrink:0}
-  .nav button{
-    border:0;background:transparent;color:var(--dim);padding:5px 12px;border-radius:6px;
-    cursor:pointer;font-size:12px;font-weight:600;
+  nav{display:flex;gap:2px;background:var(--surface-2);padding:3px;border-radius:8px;border:1px solid var(--border)}
+  nav button{
+    border:0;background:transparent;color:var(--ink-2);padding:5px 12px;border-radius:6px;
+    cursor:pointer;font-size:12px;font-weight:600;transition:.12s;display:inline-flex;align-items:center;gap:6px;
   }
-  .nav button.on{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  nav button:hover{color:var(--ink)}
+  nav button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 
-  .btn-help{
-    border:1px solid rgba(74,168,255,.45);background:rgba(74,168,255,.12);color:#9cd0ff;
-    padding:5px 11px;border-radius:999px;cursor:pointer;font-size:11.5px;font-weight:700;flex-shrink:0;
+  .hdr-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .agent-strip{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+    background:var(--surface-3);border:1px solid var(--border);color:var(--ink-2);
+    font-size:11px;font-weight:500;cursor:pointer;transition:.12s;user-select:none;
   }
-  .btn-help:hover{background:rgba(74,168,255,.22);color:#fff}
-
-  .badges{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
-  .badge{
-    display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);
-    background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3.5px 9px;
-    cursor:pointer;transition:.15s;user-select:none;
-  }
-  .badge:hover{border-color:var(--blue);color:var(--text)}
-  .dot{width:7px;height:7px;border-radius:50%;background:#4a5870;flex:0 0 7px}
-  .dot.ok{background:var(--accent);box-shadow:0 0 8px rgba(56,211,159,.75)}
-  .dot.handoff{background:var(--warn);box-shadow:0 0 6px rgba(255,176,32,.55)}
+  .chip:hover{border-color:var(--border-strong);color:var(--ink)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:0 0 6px}
+  .dot.ok{background:var(--ok)}
+  .dot.warn{background:var(--warn)}
   .dot.bad{background:var(--bad)}
 
-  /* 3-Step Onboarding Strip */
+  .icon-btn{
+    height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);
+    color:var(--ink-2);cursor:pointer;font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;gap:5px;transition:.12s;
+  }
+  .icon-btn:hover{border-color:var(--border-strong);color:var(--ink);background:var(--surface-2)}
+
+  /* Guide Strip */
   #guideBar{
-    display:flex;align-items:center;gap:12px;padding:7px 16px;
-    background:linear-gradient(90deg,rgba(56,211,159,.08),rgba(74,168,255,.08),rgba(185,128,255,.08));
-    border-bottom:1px solid var(--line);font-size:12px;color:#cfe0f7;
+    flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:7px 18px;
+    background:var(--surface-3);border-bottom:1px solid var(--border);font-size:12px;color:var(--ink-2);
   }
   #guideBar.hide{display:none}
-  .gstep{display:flex;align-items:center;gap:6px}
-  .gnum{
-    width:18px;height:18px;border-radius:50%;background:var(--blue);color:#041220;
-    font-weight:800;font-size:11px;display:grid;place-items:center;flex:0 0 18px;
+  .g-step{display:inline-flex;align-items:center;gap:6px}
+  .g-num{
+    width:17px;height:17px;border-radius:50%;border:1px solid var(--border-strong);
+    font-size:10.5px;font-weight:700;font-family:var(--mono);display:grid;place-items:center;color:var(--ink);
   }
-  .garrow{color:var(--muted);font-weight:700}
-  .gclose{
-    margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--dim);
-    border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;
-  }
-  .gclose:hover{color:var(--text);border-color:var(--blue)}
+  .g-sep{color:var(--border-strong)}
 
-  /* Toast */
-  #toast{
-    position:fixed;top:64px;right:18px;z-index:120;max-width:460px;
-    background:#152236;border:1px solid var(--blue);border-radius:10px;padding:10px 14px;
-    font-size:12px;color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.55);
-    display:none;line-height:1.55;
-  }
-
-  /* Modal Tutorial */
-  .modal-bg{
-    position:fixed;inset:0;background:rgba(4,7,12,.72);backdrop-filter:blur(4px);
-    z-index:110;display:none;place-items:center;padding:20px;
-  }
-  .modal-bg.open{display:grid}
-  .modal{
-    width:min(760px,95vw);max-height:86vh;overflow:auto;
-    background:var(--panel);border:1px solid #304569;border-radius:14px;padding:20px 24px;
-    box-shadow:0 24px 60px rgba(0,0,0,.65);
-  }
-  .modal h2{margin:0 0 6px;font-size:17px}
-  .modal h3{margin:16px 0 6px;font-size:13.5px;color:#9cd0ff}
-  .modal p,.modal li{font-size:12.5px;color:#cbd9ee;line-height:1.65}
-  .modal code{background:var(--panel3);border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11.5px;color:#6ef0c2}
-  .mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
-  .mode-box{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px}
-  .mode-box b{display:block;font-size:12.5px;margin-bottom:4px}
-
-  /* Main Views */
-  .view{display:none;height:calc(100vh - 91px)}
-  body.guide-hidden .view{height:calc(100vh - 56px)}
+  /* Views */
+  .view{display:none;flex:1;min-height:0;overflow:hidden}
   .view.on{display:grid}
-  #view-work{grid-template-columns:395px 1fr 445px}
-  #view-metrics{grid-template-columns:1fr;overflow:auto;padding:18px 26px}
+  #view-work{grid-template-columns:380px minmax(420px,1fr) 430px}
+  #view-cases{grid-template-columns:280px 1fr}
+  #view-metrics{grid-template-columns:1fr;overflow:auto;padding:20px 28px}
+  #view-settings{grid-template-columns:1fr;overflow:auto;padding:20px 28px}
 
-  .col{overflow:auto;padding:13px}
-  .col.mid{border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  .col.right{display:flex;flex-direction:column;padding:0;overflow:hidden}
-
-  .card{
-    background:var(--panel);border:1px solid var(--line);border-radius:11px;
-    padding:12px 13px;margin-bottom:12px;
+  @media (max-width:1180px){
+    body{overflow:auto}
+    .view{overflow:visible;height:auto}
+    #view-work{grid-template-columns:1fr}
+    #view-cases{grid-template-columns:1fr}
+    .col.mid{border:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .col.right{height:520px}
+    .agent-strip{display:none}
   }
-  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:8px}
-  .card h2{margin:0;font-size:11.5px;color:var(--dim);font-weight:700;letter-spacing:.05em}
+
+  .col{overflow:auto;padding:14px}
+  .col.mid{border-left:1px solid var(--border);border-right:1px solid var(--border)}
+  .col.right{display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--surface-3)}
+
+  /* Cards & Section Headers */
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:13px 14px;margin-bottom:12px;box-shadow:var(--shadow);
+  }
+  .chead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+  .chead h2{margin:0;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+  .chead .meta{font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+
+  /* Buttons */
+  .btn{
+    padding:6px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);
+    color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;transition:.12s;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn:hover{border-color:var(--border-strong);background:var(--surface-2)}
+  .btn.primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .btn.primary:hover{opacity:.9}
+  .btn.primary:disabled{opacity:.42;cursor:not-allowed}
+  .btn.danger{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-bd)}
+  .btn.danger:hover{filter:brightness(.97)}
+  .btn.sm{padding:4px 9px;font-size:11.5px}
+  .btn.block{width:100%;padding:9px 12px;font-size:12.5px}
 
   /* Presets */
   .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
   .preset{
-    font-size:11.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
-    background:var(--panel3);color:#c3d4ee;cursor:pointer;transition:.15s;text-align:left;
+    padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-3);
+    text-align:left;cursor:pointer;transition:.12s;color:var(--ink);
   }
-  .preset:hover{border-color:var(--blue);background:var(--panel2);color:#fff}
-  .preset small{display:block;font-size:10px;color:var(--muted);margin-top:1px}
-  .preset.rec{border-color:rgba(56,211,159,.45);background:rgba(56,211,159,.07)}
+  .preset:hover{border-color:var(--border-strong);background:var(--surface-2)}
+  .preset.active{border-color:var(--ink);background:var(--surface)}
+  .preset b{display:block;font-size:12px;font-weight:600}
+  .preset small{display:block;font-size:10.5px;color:var(--ink-3);margin-top:1px}
 
-  /* Staff Cards */
+  /* Staff Rows */
   .staff{
-    display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;
-    background:var(--panel2);margin-bottom:8px;cursor:pointer;transition:.15s;
+    border:1px solid var(--border);border-radius:9px;padding:10px 11px;margin-bottom:8px;
+    background:var(--surface-3);cursor:pointer;transition:.12s;
   }
-  .staff:hover{border-color:#3a5278}
-  .staff.on{border-color:var(--blue);background:#152339;box-shadow:inset 0 0 0 1px rgba(74,168,255,.2)}
-  .avatar{
-    width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
-    font-size:12px;font-weight:900;color:#051412;flex:0 0 32px;margin-top:2px;font-family:var(--mono);
+  .staff:hover{border-color:var(--border-strong)}
+  .staff.on{border-color:var(--ink);background:var(--surface)}
+  .s-top{display:flex;align-items:center;gap:8px}
+  .s-idx{
+    width:22px;height:22px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);
+    font-family:var(--mono);font-size:10.5px;font-weight:700;display:grid;place-items:center;color:var(--ink-2);flex:0 0 22px;
   }
-  .a1{background:#5ad1a8}.a2{background:#66b2ff}.a3{background:#c59dff}.a4{background:#ffcf6b}
-  .sinfo{flex:1;min-width:0}
-  .sname{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .stag{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:var(--mono)}
-  .lock{font-size:10px;color:var(--warn);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:4px;padding:0 5px}
-  .srole{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.4}
-  .pickers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
-  .picker-lbl{font-size:10px;color:var(--muted);margin-bottom:2px}
-  .staff select{
-    width:100%;background:var(--panel3);color:var(--text);
-    border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11px;
-    font-family:var(--mono);outline:none;
+  .staff.on .s-idx{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .s-name{font-weight:700;font-size:12.5px}
+  .s-tag{font-size:10px;font-family:var(--mono);color:var(--ink-3);border:1px solid var(--border);border-radius:4px;padding:0 5px}
+  .s-lock{margin-left:auto;font-size:10.5px;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:4px;padding:1px 6px;font-weight:600}
+  .s-why{font-size:11px;color:var(--ink-2);margin:4px 0 8px 30px;line-height:1.45}
+  .pickers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-left:30px}
+  .plbl{font-size:10px;color:var(--ink-3);margin-bottom:2px}
+  .extra-toggle{
+    margin:6px 0 0 30px;font-size:11px;color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;gap:4px;
+    border:0;background:transparent;padding:0;
   }
-  .staff select:focus{border-color:var(--blue)}
-  .staff select:disabled{opacity:.55;cursor:not-allowed}
+  .extra-toggle:hover{color:var(--ink)}
+  .extra-box{margin:6px 0 0 30px;display:none}
+  .extra-box.open{display:block}
+  .extra-box textarea{min-height:54px;font-size:11.5px}
 
-  /* Controls */
-  label.fld{display:block;font-size:11px;color:var(--dim);margin:8px 0 3px}
-  input[type=text],select.ctrl,textarea{
-    width:100%;background:var(--panel3);color:var(--text);
-    border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12px;outline:none;
-    font-family:var(--mono);
+  /* Form Controls */
+  label.fld{display:block;font-size:11px;color:var(--ink-2);font-weight:600;margin:9px 0 4px}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;background:var(--surface);color:var(--ink);
+    border:1px solid var(--border);border-radius:6px;padding:6px 8px;
+    font-size:12px;font-family:var(--sans);outline:none;transition:border-color .12s;
   }
-  input[type=text]:focus,select.ctrl:focus,textarea:focus{border-color:var(--blue)}
-  .row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px;color:var(--dim)}
-  .btn-primary{
-    width:100%;margin-top:11px;padding:10px 12px;border:0;border-radius:9px;cursor:pointer;
-    background:linear-gradient(90deg,#38d39f,#2cc4b5);color:#041510;font-weight:800;font-size:13.5px;
-    transition:.15s;box-shadow:0 4px 16px rgba(56,211,159,.2);
-  }
-  .btn-primary:hover{filter:brightness(1.07)}
-  .btn-primary:disabled{background:#253249;color:#6c7d99;cursor:not-allowed;filter:none;box-shadow:none}
-  .btn-sm{
-    padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);
-    color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600;
-  }
-  .btn-sm:hover{border-color:var(--blue)}
-  .btn-sm.accent{background:var(--accent);color:#041510;border-color:transparent}
-  .hint{font-size:11.5px;color:#8aa1c5;margin-top:9px;line-height:1.5;background:var(--panel3);padding:8px 10px;border-radius:7px;border:1px solid #1b273d}
+  select.mono,input.mono,textarea.mono{font-family:var(--mono);font-size:11.5px}
+  input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+  select:disabled,input:disabled{opacity:.55;cursor:not-allowed;background:var(--surface-2)}
+  .row-check{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px;color:var(--ink-2)}
+  .row-check input{width:auto}
+  .action-pair{display:flex;gap:8px;margin-top:11px}
+  .adv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+  details summary{cursor:pointer;font-size:11.5px;color:var(--ink-2);font-weight:600;margin-top:10px;user-select:none}
 
-  /* Visual Pipeline Timeline */
-  .phase-wrap{position:relative}
-  .phase-conn{text-align:center;font-size:11px;color:var(--muted);line-height:1;margin:-3px 0 5px;font-family:var(--mono)}
-  .phase{
-    display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);
-    border-radius:10px;background:var(--panel3);margin-bottom:7px;cursor:pointer;transition:.15s;
+  /* Timeline */
+  .tl-item{
+    display:flex;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;
+    background:var(--surface-3);cursor:pointer;transition:.12s;
   }
-  .phase:hover{border-color:#3a5278}
-  .phase.on{border-color:var(--blue);background:#121f33}
-  .pdot{
-    width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);
-    flex:0 0 22px;display:grid;place-items:center;font-size:10.5px;color:var(--dim);margin-top:1px;font-weight:800;
+  .tl-item:hover{border-color:var(--border-strong)}
+  .tl-item.on{border-color:var(--ink);background:var(--surface)}
+  .tl-conn{height:16px;display:flex;align-items:center;gap:8px;padding-left:21px;font-size:10.5px;color:var(--ink-3);font-family:var(--mono)}
+  .tl-line{width:1px;height:16px;background:var(--border-strong)}
+  .tl-dot{
+    width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-strong);background:var(--surface);
+    display:grid;place-items:center;font-size:10px;font-weight:700;font-family:var(--mono);color:var(--ink-2);flex:0 0 20px;margin-top:1px;
   }
-  .phase[data-status=running] .pdot{border-color:var(--blue);color:var(--blue);animation:pulse 1.2s infinite}
-  .phase[data-status=waiting_handoff] .pdot{border-color:var(--warn);color:var(--warn);animation:pulse 1.2s infinite}
-  .phase[data-status=retry] .pdot{border-color:var(--warn);color:var(--warn)}
-  .phase[data-status=done] .pdot{border-color:var(--accent);color:var(--accent)}
-  .phase[data-status=pass] .pdot{border-color:var(--accent);background:var(--accent);color:#04150f}
-  .phase[data-status=reject] .pdot{border-color:var(--bad);background:rgba(255,95,109,.16);color:var(--bad)}
-  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(74,168,255,.15)}}
-  .pbody{flex:1;min-width:0}
-  .ptop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .ptitle{font-size:13px;font-weight:700}
+  .tl-item[data-status=running] .tl-dot{border-color:var(--info);color:var(--info);background:var(--info-bg)}
+  .tl-item[data-status=waiting_handoff] .tl-dot{border-color:var(--warn);color:var(--warn);background:var(--warn-bg)}
+  .tl-item[data-status=done] .tl-dot,.tl-item[data-status=pass] .tl-dot{border-color:var(--ok);background:var(--ok);color:#fff}
+  .tl-item[data-status=reject] .tl-dot{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+  .tl-item[data-status=retry] .tl-dot{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+  .tl-body{flex:1;min-width:0}
+  .tl-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tl-title{font-weight:700;font-size:12.5px}
   .pill{
-    font-size:10.5px;padding:1px 7px;border-radius:999px;font-family:var(--mono);
-    border:1px solid var(--line);color:var(--dim);background:var(--panel2);
+    font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--border);
+    background:var(--surface);color:var(--ink-2);font-family:var(--mono);font-variant-numeric:tabular-nums;
   }
-  .pill.retry{border-color:rgba(255,176,32,.45);color:var(--warn);background:rgba(255,176,32,.12)}
-  .pill.auto{border-color:rgba(56,211,159,.4);color:var(--accent)}
-  .pill.handoff{border-color:rgba(255,176,32,.4);color:var(--warn)}
-  .pdetail{font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:3px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-bd)}
+  .pill.warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-bd)}
+  .pill.bad{color:var(--bad);background:var(--bad-bg);border-color:var(--bad-bd)}
+  .pill.think{color:var(--think);background:var(--think-bg);border-color:var(--think-bd)}
+  .tl-detail{font-size:11.5px;color:var(--ink-2);font-family:var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* Interactive Handoff Card */
-  #handoffCard{display:none;border:1px solid var(--warn);background:linear-gradient(180deg,#251d10,#15141a)}
+  /* Handoff Card */
+  #handoffCard{display:none;border-color:var(--warn-bd);background:var(--warn-bg)}
   #handoffCard.show{display:block}
-  #handoffPrompt{max-height:140px;margin:8px 0;font-size:11px;display:none}
-  #handoffInput{min-height:110px;resize:vertical;margin-top:8px}
-  .h-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  #handoffPrompt{display:none;max-height:150px;margin:8px 0}
+  #handoffInput{min-height:105px;margin-top:8px}
 
-  /* Tabs & Artifact Viewer */
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  /* Tabs & Code Viewer */
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}
   .tab{
-    padding:4.5px 10px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;
-    color:var(--dim);cursor:pointer;background:var(--panel3);user-select:none;transition:.12s;
+    padding:4px 10px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;
+    color:var(--ink-2);cursor:pointer;background:var(--surface-3);user-select:none;font-weight:500;
   }
-  .tab:hover{border-color:#3a5278;color:var(--text)}
-  .tab.on{background:var(--panel2);color:var(--text);border-color:var(--blue);font-weight:600}
-  .tab.diff-tab{border-color:rgba(56,211,159,.4);color:#7ff0c6}
-  .art-desc{font-size:11.5px;color:var(--dim);margin-bottom:8px;padding:6px 9px;background:var(--panel3);border-radius:6px;border-left:3px solid var(--blue)}
+  .tab:hover{color:var(--ink);border-color:var(--border-strong)}
+  .tab.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary);font-weight:600}
+  .art-note{font-size:11.5px;color:var(--ink-2);margin-bottom:8px;padding:6px 9px;background:var(--surface-2);border-radius:6px}
   pre{
-    margin:0;background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;
-    font-family:var(--mono);font-size:11.5px;line-height:1.6;max-height:330px;overflow:auto;
-    color:#c8d8ef;white-space:pre-wrap;word-break:break-word;
+    margin:0;background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:11px;
+    font-family:var(--mono);font-size:11.5px;line-height:1.6;max-height:340px;overflow:auto;
+    color:var(--ink);white-space:pre-wrap;word-break:break-word;
   }
 
-  /* Diff Viewer */
-  .diff-box{background:#070a10;border:1px solid var(--line);border-radius:8px;padding:11px;max-height:330px;overflow:auto}
-  .diff-row{
-    display:grid;grid-template-columns:72px 1fr 1fr;gap:8px;padding:7px 8px;
-    border-bottom:1px dashed #1c2638;font-family:var(--mono);font-size:11.5px;align-items:center;
-  }
-  .diff-row.head{color:var(--dim);font-weight:700;border-bottom:1px solid var(--line)}
-  .diff-old{color:#ff8a95;background:rgba(255,95,109,.12);padding:3px 7px;border-radius:5px}
-  .diff-new{color:#5ef0bc;background:rgba(56,211,159,.12);padding:3px 7px;border-radius:5px}
-  .diff-same{color:var(--dim)}
+  /* Diff */
+  .diff-box{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;overflow:hidden;max-height:340px;overflow-y:auto}
+  .diff-row{display:grid;grid-template-columns:68px 1fr 1fr;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11.5px;align-items:center}
+  .diff-row.head{background:var(--surface-2);font-family:var(--sans);font-weight:700;color:var(--ink-2);font-size:11px}
+  .diff-old{color:var(--bad);background:var(--bad-bg);border:1px solid var(--bad-bd);padding:2px 7px;border-radius:5px}
+  .diff-new{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-bd);padding:2px 7px;border-radius:5px}
+  .diff-same{color:var(--ink-3)}
+  .diff-issues{padding:9px 11px;background:var(--surface);font-size:11.5px}
 
   /* Right Pane */
   .rhead{
-    padding:11px 14px;border-bottom:1px solid var(--line);
-    display:flex;align-items:center;gap:8px;background:var(--panel);
+    padding:11px 14px;border-bottom:1px solid var(--border);background:var(--surface);
+    display:flex;align-items:center;gap:8px;
   }
   .rhead b{font-size:13px}
-  .src{
-    font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
-    color:var(--dim);margin-left:auto;background:var(--panel2);
-  }
-  .src.real{border-color:rgba(185,128,255,.5);color:var(--purple);background:rgba(185,128,255,.12)}
-  .rtabs{padding:9px 14px 0;background:var(--panel);border-bottom:1px solid var(--line);margin-bottom:0}
-  .rtabs .tab{margin-bottom:9px}
-  #pane{flex:1;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.65;background:var(--bg)}
+  .rtabs{padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);margin-bottom:0}
+  #pane{flex:1;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.65}
 
-  .ln{white-space:pre-wrap;word-break:break-word;color:#9eb0ca;padding:1px 0}
-  .ln.bot{color:#e1ebfb;font-weight:600}
+  .ln{white-space:pre-wrap;word-break:break-word;color:var(--ink-2);padding:1px 0}
+  .ln.bot{color:var(--ink);font-weight:600}
   .ln.issue{color:var(--bad)}
-  .ln.pass{color:var(--accent)}
+  .ln.pass{color:var(--ok);font-weight:600}
   .ln.handoff{color:var(--warn)}
-  .ln.studio{color:#6e83a8;font-style:italic}
+  .ln.studio{color:var(--ink-3);font-style:italic}
 
   .step{
-    border-left:3px solid var(--line);padding:8px 10px;margin-bottom:8px;
-    background:var(--panel);border-radius:0 8px 8px 0;
+    border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:7px;
+    padding:8px 10px;margin-bottom:8px;background:var(--surface);
   }
-  .step[data-k=thinking]{border-color:var(--purple);background:rgba(185,128,255,.09)}
-  .step[data-k=tool]{border-color:var(--cyan);background:rgba(38,208,206,.07)}
-  .step[data-k=plan]{border-color:var(--blue)}
-  .step[data-k=read]{border-color:#7d8fb3}
-  .step[data-k=risk]{border-color:var(--warn);background:rgba(255,176,32,.08)}
-  .step[data-k=error]{border-color:var(--bad);background:rgba(255,95,109,.12)}
-  .step[data-k=write],.step[data-k=output]{border-color:var(--accent)}
-  .step[data-k=handoff]{border-color:var(--warn);background:rgba(255,176,32,.09)}
-  .step-meta{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:10.5px;color:var(--dim)}
-  .step-kind{font-weight:800;text-transform:uppercase;letter-spacing:.05em}
-  .step-src{margin-left:auto;padding:0 6px;border-radius:4px;border:1px solid var(--line);font-size:9.5px}
-  .step-src.provider-thinking{color:var(--purple);border-color:rgba(185,128,255,.45)}
-  .step-src.provider-event{color:var(--blue);border-color:rgba(74,168,255,.45)}
-  .step-body{color:#dce7f7;white-space:pre-wrap;word-break:break-word}
+  .step[data-k=thinking]{border-left-color:var(--think);background:var(--think-bg)}
+  .step[data-k=tool]{border-left-color:var(--info)}
+  .step[data-k=plan]{border-left-color:var(--ink)}
+  .step[data-k=risk]{border-left-color:var(--warn);background:var(--warn-bg)}
+  .step[data-k=error]{border-left-color:var(--bad);background:var(--bad-bg)}
+  .step[data-k=write],.step[data-k=output]{border-left-color:var(--ok)}
+  .step[data-k=handoff]{border-left-color:var(--warn);background:var(--warn-bg)}
+  .step-meta{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:10.5px;color:var(--ink-3)}
+  .step-kind{font-weight:700;text-transform:uppercase;color:var(--ink)}
+  .step-src{margin-left:auto;padding:0 5px;border-radius:4px;border:1px solid var(--border);font-size:9.5px}
+  .step-body{color:var(--ink);white-space:pre-wrap;word-break:break-word}
 
   /* History */
-  .hitem{
-    padding:7px 8px;border:1px solid transparent;border-bottom:1px dashed #1c2638;cursor:pointer;
-    border-radius:7px;transition:.12s;
-  }
-  .hitem:hover{background:var(--panel2);border-color:var(--line)}
-  .hitem.on{background:#152339;border-color:var(--blue)}
-  .htop{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--text)}
-  .hsub{font-size:10.5px;color:var(--dim);margin-top:2px;font-family:var(--mono)}
-  .empty{color:var(--muted);font-size:12px;padding:20px 10px;text-align:center;line-height:1.7}
+  .hitem{padding:7px 9px;border:1px solid transparent;border-bottom:1px solid var(--border);cursor:pointer;border-radius:6px;transition:.1s}
+  .hitem:hover{background:var(--surface-2)}
+  .hitem.on{background:var(--surface-2);border-color:var(--border-strong)}
+  .htop{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11.5px;font-weight:600}
+  .hsub{font-size:10.5px;color:var(--ink-3);margin-top:2px;font-family:var(--mono)}
+  .empty{color:var(--ink-3);font-size:12px;padding:20px 10px;text-align:center;line-height:1.7}
 
-  /* Metrics View */
-  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px}
-  .kpi .kval{font-size:24px;font-weight:800;font-family:var(--mono);margin-top:4px;color:var(--text)}
-  .kpi .kval.good{color:var(--accent)}
-  .kpi .kval.warn{color:var(--warn)}
-  .kpi .klbl{font-size:11px;color:var(--dim)}
-  .mgrid{display:grid;grid-template-columns:1fr 1.5fr;gap:14px}
-  .bar-row{display:grid;grid-template-columns:160px 1fr 54px;gap:10px;align-items:center;margin-bottom:9px;font-family:var(--mono);font-size:12px}
-  .bar-track{height:10px;background:var(--panel3);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
-  .bar-fill{height:100%;background:linear-gradient(90deg,var(--bad),var(--warn));border-radius:99px}
-  table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
-  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #1c2638}
-  th{color:var(--dim);font-size:11px;font-weight:700}
+  /* Analytics & Settings & Case Workshop */
+  .page-wrap{max-width:1240px;margin:0 auto;width:100%}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+  @media (max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+  .kpi .klbl{font-size:11px;color:var(--ink-2);font-weight:600}
+  .kpi .kval{font-size:24px;font-weight:800;font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:4px}
+  .kpi .kval.ok{color:var(--ok)}.kpi .kval.warn{color:var(--warn)}
+  .two-col{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+  @media (max-width:980px){.two-col{grid-template-columns:1fr}}
+  .bar-row{display:grid;grid-template-columns:165px 1fr 48px;gap:10px;align-items:center;margin-bottom:9px;font-family:var(--mono);font-size:12px}
+  .bar-track{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--ink);border-radius:99px}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+  th{color:var(--ink-2);font-size:11px;font-weight:700;background:var(--surface-3)}
+  td.mono{font-family:var(--mono);font-size:11.5px}
+
+  .form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media (max-width:900px){.form-grid{grid-template-columns:repeat(2,1fr)}}
+
+  /* Case Workshop */
+  .case-list-col{border-right:1px solid var(--border);background:var(--surface);padding:14px;overflow:auto}
+  .case-ed-col{padding:18px 24px;overflow:auto}
+  .case-card{padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;cursor:pointer;background:var(--surface-3)}
+  .case-card:hover{border-color:var(--border-strong)}
+  .case-card.on{border-color:var(--ink);background:var(--surface)}
+  .doc-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface-3);font-family:var(--mono);font-size:11.5px;cursor:pointer;margin:0 6px 6px 0}
+  .doc-pill.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+
+  /* Toast & Modal */
+  #toast{
+    position:fixed;bottom:18px;right:18px;z-index:130;max-width:440px;
+    background:var(--ink);color:var(--surface);border-radius:9px;padding:10px 14px;
+    font-size:12px;box-shadow:0 12px 30px rgba(0,0,0,.22);display:none;line-height:1.55;
+  }
+  .modal-bg{position:fixed;inset:0;background:rgba(24,24,27,.48);backdrop-filter:blur(3px);z-index:120;display:none;place-items:center;padding:20px}
+  .modal-bg.open{display:grid}
+  .modal{width:min(740px,95vw);max-height:85vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 26px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .modal h2{margin:0 0 6px;font-size:16px}
+  .modal h3{margin:16px 0 6px;font-size:13px}
+  .modal p,.modal li{font-size:12.5px;color:var(--ink-2);line-height:1.65}
+  .modal code{background:var(--code-bg);border:1px solid var(--border);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+  .mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .mode-box{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:10px}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="logo">MA</div>
+    <div class="mark">CP</div>
     <div>
-      <h1>Multi-Agent 协作台 v3</h1>
-      <div class="sub">自选 5 家 AI 员工与模型 · 真实输出与思考轨迹可视化 · 确定性合规核验</div>
+      <div class="brand-title">Content Pipeline Studio</div>
+      <div class="brand-sub">多 Agent 编排 · 确定性事实核验 · 自由案例工坊</div>
     </div>
   </div>
-  <div class="nav">
-    <button class="on" data-view="work">协作工作台</button>
-    <button data-view="metrics">数据复盘看板</button>
+
+  <nav>
+    <button class="on" data-view="work">工作台</button>
+    <button data-view="cases">案例工坊</button>
+    <button data-view="metrics">复盘与评测</button>
+    <button data-view="settings">设置与模型</button>
+  </nav>
+
+  <div class="hdr-right">
+    <div class="agent-strip" id="badges"></div>
+    <button class="icon-btn" id="btnHelp" title="查看使用指南">指南</button>
+    <button class="icon-btn" id="btnTheme" title="切换浅色 / 深色主题">深色</button>
   </div>
-  <button class="btn-help" id="btnHelp">? 新手使用教程</button>
-  <div class="badges" id="badges"></div>
 </header>
 
-<!-- 新手 3 步引导条 -->
 <div id="guideBar">
-  <div class="gstep"><span class="gnum">1</span><span>左侧选「知识库案例」与每个岗位的 <b>AI 员工 + 模型</b>（新手先点「1 秒闭环体验」）</span></div>
-  <span class="garrow">→</span>
-  <div class="gstep"><span class="gnum">2</span><span>点绿色 <b>「启动多 Agent 协作」</b>，看中间 4 步自动接力与审校打回重做</span></div>
-  <span class="garrow">→</span>
-  <div class="gstep"><span class="gnum">3</span><span>点中间任意岗位看右侧 <b>输出 / 思考记录</b>，点 <b>「✨ 改稿对比」</b> 看数字纠错</span></div>
-  <button class="gclose" id="btnHideGuide">收起指引</button>
+  <span class="g-step"><span class="g-num">1</span><span>在左侧选知识库、编排 4 个岗位的 AI 员工与模型（支持填写自定义指令）</span></span>
+  <span class="g-sep">/</span>
+  <span class="g-step"><span class="g-num">2</span><span>点击「启动协作」，随时可点击「停止」中止任务</span></span>
+  <span class="g-sep">/</span>
+  <span class="g-step"><span class="g-num">3</span><span>在「案例工坊」可直接新建自己的任意题材知识库与合规规则</span></span>
+  <button class="btn sm" id="btnHideGuide" style="margin-left:auto">收起</button>
 </div>
 
 <div id="toast"></div>
 
-<!-- 内置新手使用教程弹窗 -->
+<!-- 指南弹窗 -->
 <div class="modal-bg" id="helpModal">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between">
-      <h2>Multi-Agent 协作台 · 30 秒上手教程</h2>
-      <button class="btn-sm" id="btnCloseHelp">关闭</button>
+      <h2>Content Pipeline Studio · 快速使用指南</h2>
+      <button class="btn sm" id="btnCloseHelp">关闭</button>
     </div>
-    <p>这个页面用来<strong>可视化编排并监控 4 个 AI 岗位接力生产内容</strong>：先从项目文档抽真值，再写图文/短视频稿，再由确定性代码逐条核验数字与合规红线（不通过就打回重写），最后产出视觉提示词与分镜。</p>
-
-    <h3>一、三种运行模式怎么选？</h3>
+    <p>这是一个运行在本地的多 Agent 内容生产与核验工具：将任意 Markdown 知识库交给 4 个协作角色，自动完成「抽事实 → 写内容 → 确定性核验与打回重写 → 视觉分镜打包」，所有数据保存在本地。</p>
+    <h3>三种运行模式</h3>
     <div class="mode-grid">
-      <div class="mode-box">
-        <b style="color:var(--accent)">① 1 秒闭环体验（推荐先试）</b>
-        <p style="margin:0;font-size:11.5px">点左侧预设「<b>1 秒闭环体验</b>」，不花任何模型额度。测试替身首稿故意写错数字，让你立刻看到「被 Bot3 审校打回 → 二稿自动修正 → 通过产出」全过程。</p>
-      </div>
-      <div class="mode-box">
-        <b style="color:var(--blue)">② 全自动 CLI 协作</b>
-        <p style="margin:0;font-size:11.5px">顶部亮绿灯的 Agent（<code>Codex</code> / <code>DeepSeek</code> / <code>Gemini</code>）可全自动跑通，并实时抓取真实思考/事件流。首次使用前请先在终端完成对应 CLI 登录或配 Key。</p>
-      </div>
-      <div class="mode-box">
-        <b style="color:var(--warn)">③ 桌面端网页交接（Handoff）</b>
-        <p style="margin:0;font-size:11.5px">选 <code>Antigravity</code> 或 <code>WorkBuddy</code> 时，运行到该阶段会在中间弹出黄色交接卡片：点「一键复制提示词」发给桌面端，把回复粘回输入框点提交，流水线自动续跑。</p>
-      </div>
+      <div class="mode-box"><b>1. 零额度闭环测试</b><p style="margin:4px 0 0;font-size:11.5px">选「闭环演示」预设，1 秒跑通首稿埋错 → 审校打回 → 二稿修正全过程。</p></div>
+      <div class="mode-box"><b>2. 全自动本地 CLI / Ollama</b><p style="margin:4px 0 0;font-size:11.5px"><code>Codex</code>、<code>DeepSeek Harness</code>、<code>Gemini CLI</code>、<code>Ollama</code> 全自动运行并流式采集思考与 Token 用量。</p></div>
+      <div class="mode-box"><b>3. 桌面端网页交接</b><p style="margin:4px 0 0;font-size:11.5px">选 <code>Antigravity</code> 或 <code>WorkBuddy</code> 时，页面弹出交接卡，复制提示词 → 粘贴回复提交即可继续。</p></div>
     </div>
-
-    <h3>二、界面三栏分别看什么？</h3>
-    <ul>
-      <li><b>左栏（团队编排 + 启动 + 历史）</b>：给 4 个岗位分别指定 AI 员工和模型（第 3 步「合规核验员」故意锁定为代码，防止模型自己审自己放水）；底部「历史轮次」保存在磁盘里，重启也不丢，点任意一条可完整回放。</li>
-      <li><b>中栏（流水线时间线 + 产物 / 对比）</b>：看 4 步实时状态与打回次数（琥珀色 <code>attempt 2</code>）；下方切 <code>✨ 改稿对比 (Diff)</code> 可以一眼看清首稿错在哪、二稿改成了什么。</li>
-      <li><b>右栏（输出记录 vs 思考轨迹）</b>：点左侧或中间任意岗位，右侧自动切换到该员工的记录。<code>思考 / 决策轨迹</code> 会如实标注来源（<code>provider-thinking</code> / <code>provider-event</code> / <code>derived</code> / <code>manual-handoff</code>），绝不编造思维链。</li>
-    </ul>
-
-    <h3>三、给面试官/HR 演示的标准 1 分钟动线</h3>
-    <p>1) 先指顶部 5 家 Agent 探测徽章（点一下还能现场自检连通性） → 2) 选「1 秒闭环体验」点启动，演示首稿 5~7 处错误被代码审校瞬间拦截并打回重写 → 3) 点开「✨ 改稿对比」和右侧「思考/决策轨迹」 → 4) 切到顶部「数据复盘看板」展示一次通过率与 Blocker 分布。</p>
+    <h3>如何跑你自己的其他内容？</h3>
+    <ol>
+      <li>切到顶部 <b>「案例工坊」</b>，点「新建案例」，填写题材名称、文案语气、违禁词与自定义探针，粘贴或新增你的参考资料（Markdown）。</li>
+      <li>回到 <b>「工作台」</b>，在知识库下拉框选择刚建好的案例，展开撰稿员的「附加指令」可临时微调平台风格（如小红书 / B 站 / 公众号）。</li>
+      <li>在 <b>「设置与模型」</b> 可添加任意新模型名（如 <code>o4-mini</code>、<code>deepseek-reasoner</code> 或本地 Ollama 模型）并调整默认重试次数与超时。</li>
+    </ol>
   </div>
 </div>
 
-<!-- ==================== 协作工作台视图 ==================== -->
+<!-- ==================== 1. 工作台 ==================== -->
 <main class="view on" id="view-work">
-  <!-- 左列：AI 员工编排 + 任务启动 + 历史 -->
   <div class="col left">
     <div class="card">
-      <div class="card-head">
-        <h2>① 选择 AI 员工与模型（一键预设或自由混编）</h2>
+      <div class="chead">
+        <h2>团队编排（AI 员工与模型）</h2>
+        <span class="meta">4 阶段</span>
       </div>
       <div class="presets">
-        <button class="preset rec" data-preset="replay"><b>⚡ 1 秒闭环体验</b><small>零额度 · 看打回重做全过程</small></button>
-        <button class="preset" data-preset="dsh_codex"><b>🤖 DeepSeek + Codex</b><small>全自动双 CLI 跨模型接力</small></button>
-        <button class="preset" data-preset="codex_gemini"><b>✨ Codex + Gemini</b><small>写稿与视觉分镜双强混编</small></button>
-        <button class="preset" data-preset="gui_handoff"><b>📋 桌面端 Handoff</b><small>Antigravity / WorkBuddy 协同</small></button>
+        <button class="preset active" data-preset="replay"><b>闭环演示</b><small>零额度 · 验证打回重写</small></button>
+        <button class="preset" data-preset="dsh_codex"><b>DeepSeek + Codex</b><small>双 CLI 全自动协作</small></button>
+        <button class="preset" data-preset="codex_gemini"><b>Codex + Gemini</b><small>写稿与视觉双模型</small></button>
+        <button class="preset" data-preset="gui_handoff"><b>桌面端交接</b><small>Antigravity / WorkBuddy</small></button>
       </div>
-      <div id="staff"><div class="empty">正在探测本机 5 家 Agent…</div></div>
+      <div id="staff"><div class="empty">加载配置中…</div></div>
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <h2>② 选知识库并启动协作</h2>
-        <button class="btn-sm" id="btnRefreshProbe" title="重新探测本机 5 家 Agent 与案例">刷新环境</button>
+      <div class="chead">
+        <h2>运行配置</h2>
+        <button class="btn sm" id="btnRefreshProbe">刷新探测</button>
       </div>
-      <label class="fld">知识库案例（docs/*.md 来源目录）</label>
-      <select class="ctrl" id="caseSelect"></select>
-      <label class="fld">本次运行名称（Run ID，留空自动按时间命名）</label>
-      <input id="runId" type="text" placeholder="例如 demo_show_01">
-      <div class="row">
+      <label class="fld">知识库案例</label>
+      <select id="caseSelect" class="mono"></select>
+      <label class="fld">运行 ID（留空自动生成）</label>
+      <input id="runId" class="mono" type="text" placeholder="例如 bilibili_ep01">
+      <div class="row-check">
         <input id="inject" type="checkbox" checked>
-        <span>演示模式首稿故意埋错（便于验证审校打回重做）</span>
+        <span>演示模式首稿注入错误（用于验证审校拦截）</span>
       </div>
-      <button class="btn-primary" id="go">▶ 启动多 Agent 协作</button>
-      <div class="hint" id="hint">小提示：点击顶部任意 Agent 状态徽章可一键测试连通性。</div>
+      <details>
+        <summary>高级运行参数（重试次数 / 文档数 / 超时）</summary>
+        <div class="adv-grid">
+          <div><label class="fld">最大重试</label><input id="optRetries" type="number" min="0" max="5" value="2"></div>
+          <div><label class="fld">扫描文档数</label><input id="optTopDocs" type="number" min="1" max="20" value="4"></div>
+          <div><label class="fld">超时 (秒)</label><input id="optTimeout" type="number" min="30" max="1800" value="600"></div>
+        </div>
+      </details>
+      <div class="action-pair">
+        <button class="btn primary block" id="go">启动协作</button>
+        <button class="btn danger" id="btnCancel" style="display:none;flex:0 0 88px">停止</button>
+      </div>
+      <div id="hint" style="font-size:11.5px;color:var(--ink-2);margin-top:9px;line-height:1.5"></div>
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <h2>历史运行记录（点选即可完整回放）</h2>
-        <button class="btn-sm" id="btnRefreshRuns">刷新</button>
+      <div class="chead">
+        <h2>历史运行（持久化）</h2>
+        <button class="btn sm" id="btnRefreshRuns">刷新</button>
       </div>
-      <div id="history"><div class="empty">加载历史记录中…</div></div>
+      <div id="history"><div class="empty">加载中…</div></div>
     </div>
   </div>
 
-  <!-- 中列：阶段时间线 + 交互式 Handoff + 产物/Diff -->
   <div class="col mid">
     <div class="card">
-      <div class="card-head">
-        <h2>多 Agent 实时接力流水线（点击节点查看右侧记录）</h2>
+      <div class="chead">
+        <h2>接力流水线</h2>
         <span class="pill" id="runStatusBadge">待命</span>
       </div>
       <div id="timeline"></div>
     </div>
 
-    <!-- 桌面端 Agent 交互式 Handoff 卡片 -->
     <div class="card" id="handoffCard">
-      <div class="card-head">
-        <h2 style="color:var(--warn)">⏳ 等待桌面端 Agent 交接回复（Handoff）</h2>
-        <span class="pill handoff" id="handoffMeta">—</span>
+      <div class="chead">
+        <h2 style="color:var(--warn)">等待桌面端 Agent 交接回复</h2>
+        <span class="pill warn" id="handoffMeta">—</span>
       </div>
-      <div style="font-size:12px;color:#ead9bc;line-height:1.6">
-        <b>操作只需两步：</b>① 点下方绿色按钮复制完整任务提示词，粘贴发给桌面端（Antigravity / WorkBuddy / Gemini）；
-        ② 把它生成的完整回复粘到下面输入框，点提交即可自动抽 JSON 并继续下一阶段。
+      <div style="font-size:12px;color:var(--ink-2);line-height:1.6">
+        1. 复制下方完整提示词发给目标桌面端 Agent；2. 将返回内容粘贴到输入框提交，系统自动校验 JSON Schema 并继续后续阶段。
       </div>
-      <div class="h-actions">
-        <button class="btn-sm accent" id="btnCopyPrompt">1. 一键复制完整提示词</button>
-        <button class="btn-sm" id="btnTogglePrompt">预览提示词原文</button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn primary sm" id="btnCopyPrompt">复制完整提示词</button>
+        <button class="btn sm" id="btnTogglePrompt">展开 / 收起原文</button>
       </div>
       <pre id="handoffPrompt"></pre>
-      <textarea id="handoffInput" placeholder="2. 把 Agent 回复（纯 JSON 或带 ```json 代码块均可）粘贴到这里…"></textarea>
-      <div class="h-actions">
-        <button class="btn-sm accent" id="btnSubmitHandoff">3. 提交回复并继续流水线</button>
+      <textarea id="handoffInput" class="mono" placeholder="粘贴 Agent 回复（纯 JSON 或包含 ```json 代码块均可）…"></textarea>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+        <button class="btn primary sm" id="btnSubmitHandoff">提交并继续</button>
         <span id="handoffErr" style="font-size:11.5px;color:var(--bad)"></span>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <h2>③ 各阶段落盘产物 & 改稿前后对比</h2>
-        <span class="pill" id="artRunLabel">未选择运行</span>
+      <div class="chead">
+        <h2>阶段产物与改稿对比</h2>
+        <span class="pill" id="artRunLabel">未选择</span>
       </div>
       <div class="tabs" id="tabs"></div>
-      <div class="art-desc" id="artDesc">选择上方页签查看各阶段产物或改稿前后数字对比。</div>
-      <div id="viewerWrap"><pre id="viewer">点击左侧「▶ 启动多 Agent 协作」或任意历史轮次即可在此查看完整产物。</pre></div>
+      <div class="art-note" id="artDesc">选择上方页签查看各阶段产物或改稿前后数字对比。</div>
+      <div id="viewerWrap"><pre id="viewer">启动一轮协作或点选左侧历史运行即可查看完整产物。</pre></div>
     </div>
   </div>
 
-  <!-- 右列：选中员工的输出与思考记录 -->
   <div class="col right">
     <div class="rhead">
       <b id="paneTitle">员工记录</b>
       <span class="pill" id="paneBinding">—</span>
-      <span class="src" id="paneSrc">—</span>
+      <span class="pill" id="paneSrc" style="margin-left:auto">—</span>
     </div>
     <div class="tabs rtabs" id="paneTabs">
       <div class="tab on" data-mode="output" id="tabOutput">输出记录</div>
-      <div class="tab" data-mode="trace" id="tabTrace">思考 / 决策轨迹</div>
-      <div class="tab" data-mode="all" id="tabAll">全局日志</div>
+      <div class="tab" data-mode="trace" id="tabTrace">思考 / 决策</div>
+      <div class="tab" data-mode="all" id="tabAll">完整日志</div>
     </div>
-    <div id="pane"><div class="empty">点击左侧任意 AI 员工或中间节点，即可查看该员工的输出与思考记录</div></div>
+    <div id="pane"><div class="empty">点击左侧或中间任意岗位，查看该员工的输出、思考轨迹与完整运行日志。</div></div>
   </div>
 </main>
 
-<!-- ==================== 数据复盘看板视图 ==================== -->
+<!-- ==================== 2. 案例工坊 ==================== -->
+<section class="view" id="view-cases">
+  <div class="case-list-col">
+    <div class="chead">
+      <h2>知识库案例列表</h2>
+      <button class="btn primary sm" id="btnNewCase">+ 新建</button>
+    </div>
+    <div id="caseCards"></div>
+  </div>
+  <div class="case-ed-col">
+    <div class="page-wrap">
+      <div class="card">
+        <div class="chead">
+          <h2 id="caseEdTitle">编辑案例配置（case_profile.json）</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm" id="btnUseInWork">去工作台运行此案例</button>
+            <button class="btn primary sm" id="btnSaveCase">保存配置与文档</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div><label class="fld">案例 ID（文件夹名）</label><input id="cId" class="mono" type="text" placeholder="my_bilibili_topic"></div>
+          <div><label class="fld">业务领域 / 主题</label><input id="cDomain" type="text" placeholder="例如：B 站科技测评 / AI 短剧脚本"></div>
+          <div><label class="fld">发布平台</label><input id="cPlatform" type="text" placeholder="小红书 + B 站 + 视频号"></div>
+          <div><label class="fld">文案语气风格</label><input id="cTone" type="text" placeholder="口语化、有网感、客观严谨"></div>
+        </div>
+        <div class="form-grid" style="margin-top:4px">
+          <div><label class="fld">标题最大字数</label><input id="cTitleMax" type="number" value="20"></div>
+          <div><label class="fld">短视频目标时长 (秒)</label><input id="cVideoS" type="number" value="60"></div>
+          <div style="grid-column:span 2"><label class="fld">合规违禁词（中文逗号或英文逗号分隔）</label><input id="cForbidden" type="text" placeholder="稳赚, 必赚, 绝对, 100%有效"></div>
+        </div>
+        <label class="fld">必选披露关键词（每行一条：提示名=关键词1,关键词2；留空则不强制）</label>
+        <textarea id="cDisclosures" class="mono" style="min-height:56px" placeholder="例如：风险提示=仅供参考,以实际为准"></textarea>
+        <label class="fld">自定义事实探针 JSON（probes 数组：key / label / unit / kind / pattern）</label>
+        <textarea id="cProbes" class="mono" style="min-height:125px" placeholder='[{"key":"price","label":"售价","unit":"元","kind":"int","pattern":"PRICE\\s*[=:]?\\s*(\\d+)"}]'></textarea>
+      </div>
+
+      <div class="card">
+        <div class="chead">
+          <h2>案例参考文档（docs/*.md）</h2>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="newDocName" class="mono" type="text" placeholder="01_资料.md" style="width:180px">
+            <button class="btn sm" id="btnAddDoc">+ 新增文档</button>
+            <button class="btn danger sm" id="btnDelDoc">删除当前文档</button>
+          </div>
+        </div>
+        <div id="docPills" style="margin-bottom:8px"></div>
+        <textarea id="docContent" class="mono" style="min-height:240px" placeholder="选择上方文档或在右上角输入文件名新增 Markdown 参考资料…"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. 复盘与评测 ==================== -->
 <section class="view" id="view-metrics">
-  <div>
+  <div class="page-wrap">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div>
-        <h2 style="margin:0;font-size:16px">流水线质量与平台反馈复盘看板</h2>
-        <div class="sub">所有指标直接汇总自磁盘 <code>run_manifest.json</code>、<code>03_review_v1.json</code> 与 <code>metrics/platform_feedback.csv</code>（机械判定，非模型自评）</div>
+        <h2 style="margin:0;font-size:16px">质量复盘与多 Agent 横向评测</h2>
+        <div class="brand-sub">汇总磁盘 run_manifest.json、03_review_v1.json、trace Token 用量与 platform_feedback.csv</div>
       </div>
-      <button class="btn-sm" id="btnReloadMetrics">刷新复盘数据</button>
+      <button class="btn sm" id="btnReloadMetrics">刷新数据</button>
     </div>
+
     <div class="kpis" id="kpiCards"></div>
-    <div class="mgrid">
+
+    <div class="card">
+      <div class="chead">
+        <h2>多 Agent / 模型横向评测对比</h2>
+        <span class="meta">按写手模型聚合</span>
+      </div>
+      <div id="benchTable"></div>
+    </div>
+
+    <div class="two-col">
       <div class="card">
-        <div class="card-head"><h2>首稿审校拦截原因分布（Blocker）</h2></div>
+        <div class="chead"><h2>首稿 Blocker 拦截分布</h2></div>
         <div id="blockerBars"></div>
       </div>
       <div class="card">
-        <div class="card-head"><h2>历史运行质量明细</h2></div>
-        <div style="overflow:auto;max-height:360px" id="metricsTable"></div>
+        <div class="chead"><h2>历史运行明细</h2></div>
+        <div style="overflow:auto;max-height:330px" id="metricsTable"></div>
       </div>
     </div>
-    <div class="card" style="margin-top:14px">
-      <div class="card-head"><h2>内容发布平台反馈回流（小红书 / 视频号 / 抖音 / 快手）</h2></div>
-      <div id="feedbackTable"></div>
+
+    <div class="card">
+      <div class="chead">
+        <h2>平台反馈回流（metrics/platform_feedback.csv）</h2>
+        <span class="meta">支持直接录入新数据</span>
+      </div>
+      <div id="feedbackTable" style="margin-bottom:14px"></div>
+      <details>
+        <summary>+ 录入一条新的平台发布反馈数据</summary>
+        <div class="form-grid" style="margin-top:8px">
+          <div><label class="fld">关联 Run ID</label><input id="fbRunId" class="mono" placeholder="bidblox_demo_01"></div>
+          <div><label class="fld">发布平台</label><select id="fbPlatform"><option>小红书</option><option>视频号</option><option>B站</option><option>抖音</option><option>快手</option></select></div>
+          <div><label class="fld">内容标题</label><input id="fbTitle" placeholder="实际发布标题"></div>
+          <div><label class="fld">曝光量</label><input id="fbImp" type="number" value="10000"></div>
+          <div><label class="fld">点击量</label><input id="fbClk" type="number" value="780"></div>
+          <div><label class="fld">均观看(秒)</label><input id="fbWatch" type="number" step="0.1" value="21.5"></div>
+          <div><label class="fld">完播率(0~1)</label><input id="fbComp" type="number" step="0.01" value="0.42"></div>
+          <div><label class="fld">点赞 / 收藏</label><div style="display:flex;gap:5px"><input id="fbLikes" type="number" value="180" placeholder="赞"><input id="fbSaves" type="number" value="95" placeholder="藏"></div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="fbNote" placeholder="复盘备注（例如：封面数字对比点击率提升）">
+          <button class="btn primary sm" id="btnAddFeedback" style="flex:0 0 110px">写入 CSV</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. 设置与模型 ==================== -->
+<section class="view" id="view-settings">
+  <div class="page-wrap">
+    <div class="two-col">
+      <div class="card">
+        <div class="chead"><h2>默认流水线参数</h2></div>
+        <label class="fld">默认最大打回重试次数（MaxRetries，0 表示不重试）</label>
+        <input id="setRetries" type="number" min="0" max="5" value="2">
+        <label class="fld">默认扫描最新文档数量（TopDocs）</label>
+        <input id="setTopDocs" type="number" min="1" max="20" value="4">
+        <label class="fld">单次外部 Agent 超时上限（秒）</label>
+        <input id="setTimeout" type="number" min="30" max="1800" value="600">
+        <button class="btn primary" id="btnSaveDefaults" style="margin-top:12px">保存默认参数</button>
+      </div>
+
+      <div class="card">
+        <div class="chead"><h2>添加自定义模型到任意 Agent</h2></div>
+        <label class="fld">选择所属 Agent 厂商</label>
+        <select id="addModelProv"></select>
+        <label class="fld">模型 ID（传给 CLI / API 的真实标识）</label>
+        <input id="addModelId" class="mono" placeholder="例如 o4-mini / deepseek-reasoner / qwen3:14b">
+        <label class="fld">显示名称（可选）</label>
+        <input id="addModelLabel" placeholder="例如 o4-mini（轻量推理）">
+        <button class="btn primary" id="btnAddModel" style="margin-top:12px">添加到模型列表</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chead">
+        <h2>本机 6 家 Agent 与本地模型运行环境</h2>
+        <button class="btn sm" id="btnReprobeSettings">重新扫描环境</button>
+      </div>
+      <div id="envTable"></div>
     </div>
   </div>
 </section>
@@ -521,16 +700,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
 const ARTIFACTS = [
-  ["__diff__", "✨ 改稿对比 (Diff)", "直观对比第 1 稿被审校拦截的错误数字与第 2 稿修正后的最新真值，以及 Bot3 拦截明细。"],
-  ["01_brief.json", "① 调研事实 (brief)", "Bot1 扫描项目文档抽取出的真值库，每条都带「文件:行号:原文引用」与新旧版本冲突记录。"],
-  ["02_draft_v1.json", "② 第 1 稿 (v1)", "Bot2 撰稿员产出的首版图文文案 + 60 秒口播脚本 + 事实断言清单（claims）。"],
-  ["03_review_v1.json", "③ 第 1 次审校", "Bot3 确定性代码把首稿逐条对回原文的核验结论（pass=false 时列出所有 blocker 与修复位置）。"],
-  ["02_draft_v2.json", "④ 修改第 2 稿 (v2)", "Bot2 收到审校打回意见后逐条修正的重构稿件。"],
-  ["03_review_v2.json", "⑤ 第 2 次审校", "Bot3 对第 2 稿的复核结果（blockers=0 且 pass=true 后才放行到制作阶段）。"],
-  ["04_output/production_pack.json", "⑥ 最终发布包 (pack)", "Bot4 产出的可直接用于生产的发布包：标题、配图提示词、5 段短视频分镜与素材清单。"],
-  ["run_manifest.json", "运行清单", "本次运行的模式（local-simulate / external-agent）、耗时、重试次数与产物索引。"],
+  ["__diff__", "改稿对比", "对比第 1 稿被审校拦截的错误与第 2 稿修正后的真值，以及 Bot3 拦截明细。"],
+  ["01_brief.json", "调研事实", "Bot1 抽取的真值库，含 file:line 原文引用与跨文档冲突记录。"],
+  ["02_draft_v1.json", "第 1 稿", "Bot2 首稿：社区图文 + 60 秒口播脚本 + claims 断言清单。"],
+  ["03_review_v1.json", "第 1 次审校", "Bot3 确定性核验报告（含 FACT_MISMATCH / CLAIM_TEXT_DRIFT / TONE_RISK / DISCLOSURE_MISSING）。"],
+  ["02_draft_v2.json", "第 2 稿", "Bot2 根据审校意见修正后的稿件。"],
+  ["03_review_v2.json", "第 2 次审校", "Bot3 对第 2 稿的复核结果。"],
+  ["04_output/production_pack.json", "发布包", "Bot4 产出的标题、配图提示词、5 段分镜与素材清单。"],
+  ["run_manifest.json", "运行清单", "运行模式、耗时、重试次数与产物索引。"],
 ];
-
 const STAGE_ART = {
   bot1: ["01_brief.json"],
   bot2: ["02_draft_v1.json", "02_draft_v2.json"],
@@ -538,12 +716,22 @@ const STAGE_ART = {
   bot4: ["04_output/production_pack.json"],
 };
 
-let providers = [], providerMap = {}, discovered = {}, employees = [], cases = [];
+let providers = [], providerMap = {}, discovered = {}, employees = [], cases = [], defaultsCfg = {};
 let selectedStage = "bot2", paneMode = "output", activeArtTab = "__diff__";
 let currentRun = null, es = null, artifacts = {}, stageLines = {}, allLines = [], traceCache = {};
 let activeHandoff = null, toastTimer = null, lastPhases = {};
+let editingCase = null, editingDocs = [], activeDocIdx = -1;
 
-function toast(msg, ms = 4200){
+/* ---------- 主题切换 ---------- */
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  $("btnTheme").textContent = t === "dark" ? "浅色" : "深色";
+  try { localStorage.setItem("acp_theme", t); } catch (e) {}
+}
+applyTheme((() => { try { return localStorage.getItem("acp_theme") || "light"; } catch (e) { return "light"; } })());
+$("btnTheme").onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+
+function toast(msg, ms = 3800){
   const el = $("toast");
   el.innerHTML = msg;
   el.style.display = "block";
@@ -551,104 +739,93 @@ function toast(msg, ms = 4200){
   toastTimer = setTimeout(() => { el.style.display = "none"; }, ms);
 }
 
-/* ---------- 顶部导航 / 新手引导 / 教程弹窗 ---------- */
-document.querySelectorAll(".nav button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("on"));
-    btn.classList.add("on");
-    const v = btn.dataset.view;
-    document.querySelectorAll(".view").forEach(x => x.classList.remove("on"));
-    $("view-" + v).classList.add("on");
-    if (v === "metrics") loadMetrics();
-  };
-});
-
-$("btnHideGuide").onclick = () => {
-  $("guideBar").classList.add("hide");
-  document.body.classList.add("guide-hidden");
-};
+/* ---------- 导航与指南 ---------- */
+function switchView(v){
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  document.querySelectorAll(".view").forEach(x => x.classList.remove("on"));
+  $("view-" + v).classList.add("on");
+  if (v === "metrics") loadMetrics();
+  if (v === "cases") renderCaseWorkshop();
+  if (v === "settings") renderSettings();
+}
+document.querySelectorAll("nav button").forEach(btn => { btn.onclick = () => switchView(btn.dataset.view); });
+$("btnHideGuide").onclick = () => $("guideBar").classList.add("hide");
 $("btnHelp").onclick = () => $("helpModal").classList.add("open");
 $("btnCloseHelp").onclick = () => $("helpModal").classList.remove("open");
 $("helpModal").onclick = ev => { if (ev.target === $("helpModal")) $("helpModal").classList.remove("open"); };
 
-/* ---------- 初始化探测 ---------- */
+/* ---------- 启动探测 ---------- */
 async function boot(){
   let data;
-  try {
-    data = await (await fetch("/api/agents")).json();
-  } catch (e) {
-    $("badges").innerHTML = '<span class="badge"><span class="dot bad"></span>本地服务未连接</span>';
-    return;
-  }
+  try { data = await (await fetch("/api/agents")).json(); }
+  catch (e) { $("badges").innerHTML = '<span class="chip"><span class="dot bad"></span>服务离线</span>'; return; }
+
   providers = data.providers || [];
   providerMap = Object.fromEntries(providers.map(p => [p.id, p]));
   discovered = data.discovered || {};
   cases = data.cases || [];
+  defaultsCfg = data.defaults || { max_retries: 2, top_docs: 4, timeout_seconds: 600 };
+
+  $("optRetries").value = defaultsCfg.max_retries ?? 2;
+  $("optTopDocs").value = defaultsCfg.top_docs ?? 4;
+  $("optTimeout").value = defaultsCfg.timeout_seconds ?? 600;
 
   if (!employees.length) {
     employees = (data.employees || []).map(e => ({
-      ...e,
-      agent: e.default_agent,
-      model: e.default_model,
+      ...e, agent: e.default_agent, model: e.default_model, extraPrompt: "",
     }));
   }
 
-  renderBadges(data.cdp || []);
-  renderCases();
+  renderBadges();
+  renderCasesSelect();
   renderStaff();
   renderTimeline(lastPhases);
   selectStage(selectedStage);
 }
 
-function renderBadges(cdp){
-  const list = ["codex", "dsh", "gemini", "antigravity", "workbuddy"];
-  const html = list.map(id => {
+function renderBadges(){
+  const list = ["codex", "dsh", "gemini", "ollama", "antigravity", "workbuddy"];
+  $("badges").innerHTML = list.map(id => {
     const p = providerMap[id] || { short: id };
     const d = discovered[id] || {};
-    let cls = "", state = "未安装";
-    if (d.auto) { cls = "ok"; state = "全自动"; }
-    else if (d.installed) { cls = "handoff"; state = "桌面交接"; }
-    return `<span class="badge" data-ping="${id}" title="${esc(d.note || '')}\n路径：${esc(d.path || '无')}\n点击自检连通性">
-      <span class="dot ${cls}"></span>${esc(p.short)} · ${state}</span>`;
-  });
-  if (cdp.length) html.push(`<span class="badge"><span class="dot ok"></span>CDP ${cdp.map(c=>c.port).join(",")}</span>`);
-  $("badges").innerHTML = html.join("");
-  document.querySelectorAll(".badge[data-ping]").forEach(el => {
-    el.onclick = () => pingAgent(el.dataset.ping);
-  });
+    let cls = "", label = "未装";
+    if (id === "ollama") {
+      if (d.installed && (d.local_models || []).length) { cls = "ok"; label = `${d.local_models.length}模型`; }
+      else if (d.installed) { cls = "warn"; label = "待拉取"; }
+    } else if (d.auto) { cls = "ok"; label = "自动"; }
+    else if (d.installed) { cls = "warn"; label = "交接"; }
+    return `<span class="chip" data-ping="${id}" title="${esc(d.note || '')}\n点击自检连通性"><span class="dot ${cls}"></span>${esc(p.short)} · ${label}</span>`;
+  }).join("");
+  document.querySelectorAll(".chip[data-ping]").forEach(el => { el.onclick = () => pingAgent(el.dataset.ping); });
 }
 
 async function pingAgent(agentId){
-  toast(`正在检测 <b>${esc(agentId)}</b> 连通性…`, 2400);
+  toast(`正在检测 ${esc(agentId)} …`, 2200);
   try {
     const r = await (await fetch("/api/ping", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ agent: agentId }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent: agentId }),
     })).json();
-    toast(`${r.ok ? "✅" : "⚠️"} <b>${esc(agentId)}</b>：${esc(r.message)}<br><span style="color:var(--dim);font-family:var(--mono);font-size:11px">${esc(r.path || '')}</span>`, 5500);
-  } catch (e) {
-    toast(`❌ 探测失败：${esc(e.message)}`, 4000);
-  }
+    toast(`<b>${esc(agentId)}</b> · ${r.ok ? "正常" : "需处理"}：${esc(r.message)}`, 5000);
+  } catch (e) { toast(`检测失败：${esc(e.message)}`, 3600); }
 }
 
-function renderCases(){
+function renderCasesSelect(){
   const sel = $("caseSelect");
   const prev = sel.value;
   sel.innerHTML = cases.length
-    ? cases.map(c => `<option value="${esc(c.repo_root)}">${esc(c.id)}（${c.docs_count} 份文档）</option>`).join("")
+    ? cases.map(c => `<option value="${esc(c.repo_root)}">${esc(c.id)}（${c.docs_count} 份文档 · ${esc(c.domain)}）</option>`).join("")
     : '<option value="..\\cases\\bidblox">bidblox</option>';
   if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
 
-/* ---------- 员工表与二级模型联动 ---------- */
-function agentOptionLabel(id){
+/* ---------- 员工表 ---------- */
+function agentLabel(id){
   const p = providerMap[id] || { name: id };
   const d = discovered[id] || {};
   if (id === "local" || id === "replay") return p.name;
-  if (d.auto) return `⚡ ${p.name} (CLI)`;
-  if (d.installed) return `📋 ${p.name} (交接)`;
-  return `○ ${p.name} (未装)`;
+  if (d.auto) return `${p.name} [自动]`;
+  if (d.installed) return `${p.name} [交接]`;
+  return `${p.name} [未装]`;
 }
 
 function renderStaff(){
@@ -656,40 +833,38 @@ function renderStaff(){
     const locked = !!e.lock;
     const allowed = e.allowed_agents || ["local"];
     const p = providerMap[e.agent] || { models: [{ id: "default", label: "default" }] };
-    const agentOpts = allowed.map(aid =>
-      `<option value="${aid}"${aid === e.agent ? " selected" : ""}>${esc(agentOptionLabel(aid))}</option>`
-    ).join("");
     const models = p.models || [{ id: "default", label: "default" }];
     if (!models.some(m => m.id === e.model)) e.model = models[0].id;
-    const modelOpts = models.map(m =>
-      `<option value="${esc(m.id)}"${m.id === e.model ? " selected" : ""}>${esc(m.label)}</option>`
-    ).join("");
+
+    const aOpts = allowed.map(aid => `<option value="${aid}"${aid === e.agent ? " selected" : ""}>${esc(agentLabel(aid))}</option>`).join("");
+    const mOpts = models.map(m => `<option value="${esc(m.id)}"${m.id === e.model ? " selected" : ""}>${esc(m.label)}</option>`).join("");
 
     return `<div class="staff${e.stage === selectedStage ? " on" : ""}" data-stage="${e.stage}">
-      <div class="avatar a${i + 1}">0${i + 1}</div>
-      <div class="sinfo">
-        <div class="sname">
-          ${esc(e.cn)} · ${esc(e.name)}
-          <span class="stag">${e.stage}</span>
-          ${locked ? '<span class="lock">锁定代码</span>' : ''}
-        </div>
-        <div class="srole">${esc(e.why)}</div>
-        <div class="pickers">
-          <div>
-            <div class="picker-lbl">AI 员工（厂商）</div>
-            <select class="sel-agent" data-stage="${e.stage}" ${locked ? "disabled" : ""}>${agentOpts}</select>
-          </div>
-          <div>
-            <div class="picker-lbl">具体模型</div>
-            <select class="sel-model" data-stage="${e.stage}" ${locked ? "disabled" : ""}>${modelOpts}</select>
-          </div>
-        </div>
+      <div class="s-top">
+        <span class="s-idx">0${i + 1}</span>
+        <span class="s-name">${esc(e.cn)}</span>
+        <span class="s-tag">${e.stage}</span>
+        ${locked ? '<span class="s-lock">锁定确定性</span>' : ''}
       </div>
+      <div class="s-why">${esc(e.why)}</div>
+      <div class="pickers">
+        <div><div class="plbl">AI 员工</div><select class="mono sel-agent" data-stage="${e.stage}" ${locked ? "disabled" : ""}>${aOpts}</select></div>
+        <div><div class="plbl">模型</div><select class="mono sel-model" data-stage="${e.stage}" ${locked ? "disabled" : ""}>${mOpts}</select></div>
+      </div>
+      ${locked ? "" : `
+        <button class="extra-toggle" data-ext="${e.stage}">${e.extraPrompt ? "已配置阶段附加指令（点击编辑）" : "+ 自定义该阶段附加指令"}</button>
+        <div class="extra-box${e.extraPrompt ? " open" : ""}" id="extBox_${e.stage}">
+          <textarea class="ext-input" data-stage="${e.stage}" placeholder="例如：改成 B 站幽默吐槽口播风 / 强调对比表格与收藏引导…">${esc(e.extraPrompt || "")}</textarea>
+        </div>
+      `}
     </div>`;
   }).join("");
 
   document.querySelectorAll(".staff").forEach(el => {
-    el.onclick = ev => { if (ev.target.tagName === "SELECT") return; selectStage(el.dataset.stage); };
+    el.onclick = ev => {
+      if (["SELECT", "TEXTAREA", "BUTTON"].includes(ev.target.tagName)) return;
+      selectStage(el.dataset.stage);
+    };
   });
   document.querySelectorAll(".sel-agent").forEach(sel => {
     sel.onchange = () => {
@@ -698,10 +873,7 @@ function renderStaff(){
       emp.agent = sel.value;
       const p = providerMap[emp.agent];
       emp.model = (p && p.models && p.models[0]) ? p.models[0].id : "default";
-      renderStaff();
-      renderTimeline(lastPhases);
-      selectStage(emp.stage);
-      updateHint();
+      renderStaff(); renderTimeline(lastPhases); selectStage(emp.stage); updateHint();
     };
   });
   document.querySelectorAll(".sel-model").forEach(sel => {
@@ -709,8 +881,16 @@ function renderStaff(){
       const emp = employees.find(x => x.stage === sel.dataset.stage);
       if (!emp) return;
       emp.model = sel.value;
-      renderTimeline(lastPhases);
-      selectStage(emp.stage);
+      renderTimeline(lastPhases); selectStage(emp.stage);
+    };
+  });
+  document.querySelectorAll(".extra-toggle").forEach(btn => {
+    btn.onclick = () => $("extBox_" + btn.dataset.ext).classList.toggle("open");
+  });
+  document.querySelectorAll(".ext-input").forEach(ta => {
+    ta.oninput = () => {
+      const emp = employees.find(x => x.stage === ta.dataset.stage);
+      if (emp) emp.extraPrompt = ta.value;
     };
   });
   updateHint();
@@ -720,18 +900,13 @@ function updateHint(){
   const w = employees.find(x => x.stage === "bot2");
   if (!w) return;
   const d = discovered[w.agent] || {};
-  if (w.agent === "replay") {
-    $("hint").innerHTML = "<b>当前为 1 秒闭环体验：</b>不调用外部付费 API，首稿故意埋错触发审校打回，二稿自动改对，最适合先上手体验或现场演示。";
-  } else if (d.auto) {
-    $("hint").innerHTML = `<b>全自动 CLI 模式（${esc(w.agent)} · ${esc(w.model)}）：</b>启动后会自动调用本机命令行并实时捕获思考/事件轨迹。（若报未登录，请在终端先完成一次登录/填 Key）`;
-  } else if (d.mode === "handoff") {
-    $("hint").innerHTML = `<b>桌面端网页交接模式（${esc(w.agent)}）：</b>运行到撰稿/制作时，中间会自动弹出黄色交接卡片，按卡片 1-2-3 步复制粘贴即可。`;
-  } else {
-    $("hint").textContent = d.note || "";
-  }
+  if (w.agent === "replay") $("hint").textContent = "闭环演示模式：零费用秒跑，首稿自动埋错并演示 Bot3 拦截与二稿修正。";
+  else if (d.auto) $("hint").textContent = `全自动模式（${w.agent} · ${w.model}）：实时采集输出、思考流与 Token 用量。`;
+  else if (d.mode === "handoff") $("hint").textContent = `桌面交接模式（${w.agent}）：运行到对应阶段时中间将弹出交接卡。`;
+  else $("hint").textContent = d.note || "";
 }
 
-/* ---------- 一键预设 ---------- */
+/* ---------- 预设 ---------- */
 const PRESETS = {
   replay: { bot1: ["local", "deterministic"], bot2: ["replay", "replay-v1-fault-v2-fix"], bot4: ["local", "deterministic"] },
   dsh_codex: { bot1: ["local", "deterministic"], bot2: ["dsh", "deepseek-reasoner"], bot4: ["codex", "default"] },
@@ -740,23 +915,19 @@ const PRESETS = {
 };
 document.querySelectorAll(".preset").forEach(el => {
   el.onclick = () => {
+    document.querySelectorAll(".preset").forEach(x => x.classList.remove("active"));
+    el.classList.add("active");
     const p = PRESETS[el.dataset.preset];
-    if (!p) return;
-    employees.forEach(e => {
-      if (!e.lock && p[e.stage]) { e.agent = p[e.stage][0]; e.model = p[e.stage][1]; }
-    });
-    renderStaff();
-    renderTimeline(lastPhases);
-    selectStage(selectedStage);
-    toast(`已切换团队预设：<b>${esc(el.querySelector("b").textContent)}</b>，现在点左侧绿色按钮即可启动！`, 3000);
+    employees.forEach(e => { if (!e.lock && p[e.stage]) { e.agent = p[e.stage][0]; e.model = p[e.stage][1]; } });
+    renderStaff(); renderTimeline(lastPhases); selectStage(selectedStage);
   };
 });
 
-/* ---------- 可视化接力流水线 ---------- */
-const CONN_LABELS = [
-  "↓ 产出 01_brief.json 事实库交给撰稿员",
-  "↓ 产出稿件交给确定性代码逐条核验",
-  "↓ 审校 pass=true 放行（不通过则 ↺ 打回第 2 步重写）",
+/* ---------- 流水线时间线 ---------- */
+const CONN = [
+  "输出 01_brief.json 真值库",
+  "输出稿件进入确定性核验",
+  "pass=true 放行（否则打回第 2 步）",
 ];
 function renderTimeline(phases){
   lastPhases = phases || {};
@@ -766,51 +937,44 @@ function renderTimeline(phases){
     const st = ph.status || "idle";
     const att = ph.attempt || 0;
     const detail = ph.detail || e.why;
-    const mark = { running:"●", waiting_handoff:"⏳", done:"✓", pass:"✓", reject:"✕", retry:"↻" }[st] || (idx + 1);
+    const mark = { running:"…", waiting_handoff:"H", done:"✓", pass:"✓", reject:"×", retry:"↺" }[st] || (idx + 1);
     const p = providerMap[e.agent] || { short: e.agent };
-    const d = discovered[e.agent] || {};
-    const modePill = e.lock ? '<span class="pill">代码锁定</span>' : (d.auto ? '<span class="pill auto">全自动</span>' : (d.mode === "handoff" ? '<span class="pill handoff">网页交接</span>' : ''));
-    const attPill = att > 1 ? `<span class="pill retry">↺ 第 ${att} 稿</span>` : "";
+    const attPill = att > 1 ? `<span class="pill warn">第 ${att} 稿</span>` : "";
+    const extPill = e.extraPrompt ? `<span class="pill">含自定义指令</span>` : "";
 
-    parts.push(`<div class="phase${e.stage === selectedStage ? " on" : ""}" data-status="${st}" data-stage="${e.stage}">
-      <div class="pdot">${mark}</div>
-      <div class="pbody">
-        <div class="ptop">
-          <span class="ptitle">${idx + 1}. ${esc(e.cn)}</span>
+    parts.push(`<div class="tl-item${e.stage === selectedStage ? " on" : ""}" data-status="${st}" data-stage="${e.stage}">
+      <div class="tl-dot">${mark}</div>
+      <div class="tl-body">
+        <div class="tl-top">
+          <span class="tl-title">0${idx + 1} ${esc(e.cn)}</span>
           <span class="pill">${esc(p.short)} · ${esc(e.model)}</span>
-          ${modePill}
-          ${attPill}
+          ${e.lock ? '<span class="pill warn">代码锁定</span>' : ''}
+          ${attPill}${extPill}
         </div>
-        <div class="pdetail">${esc(detail)}</div>
+        <div class="tl-detail">${esc(detail)}</div>
       </div>
     </div>`);
-    if (idx < CONN_LABELS.length) {
-      parts.push(`<div class="phase-conn">${CONN_LABELS[idx]}</div>`);
-    }
+    if (idx < CONN.length) parts.push(`<div class="tl-conn"><span class="tl-line"></span><span>${CONN[idx]}</span></div>`);
   });
 
   if (lastPhases.loop && lastPhases.loop.detail) {
     const st = lastPhases.loop.status || "retry";
-    const mark = { retry:"↻", running:"↻", pass:"✓", reject:"✕" }[st] || "↻";
-    parts.push(`<div class="phase" data-status="${st}" style="margin-top:6px">
-      <div class="pdot">${mark}</div>
-      <div class="pbody">
-        <div class="ptop"><span class="ptitle">最终闭环结论</span></div>
-        <div class="pdetail">${esc(lastPhases.loop.detail)}</div>
-      </div>
+    const mark = { pass:"✓", reject:"×", retry:"↺" }[st] || "↺";
+    parts.push(`<div class="tl-item" data-status="${st}" style="margin-top:8px">
+      <div class="tl-dot">${mark}</div>
+      <div class="tl-body"><div class="tl-top"><span class="tl-title">闭环结论</span></div>
+      <div class="tl-detail">${esc(lastPhases.loop.detail)}</div></div>
     </div>`);
   }
   $("timeline").innerHTML = parts.join("");
-  document.querySelectorAll(".phase[data-stage]").forEach(el => {
-    el.onclick = () => selectStage(el.dataset.stage);
-  });
+  document.querySelectorAll(".tl-item[data-stage]").forEach(el => { el.onclick = () => selectStage(el.dataset.stage); });
 }
 
-/* ---------- 选中阶段 & 右栏双栏渲染 ---------- */
+/* ---------- 右侧记录 ---------- */
 function selectStage(stage){
   selectedStage = stage;
   document.querySelectorAll(".staff").forEach(el => el.classList.toggle("on", el.dataset.stage === stage));
-  document.querySelectorAll(".phase[data-stage]").forEach(el => el.classList.toggle("on", el.dataset.stage === stage));
+  document.querySelectorAll(".tl-item[data-stage]").forEach(el => el.classList.toggle("on", el.dataset.stage === stage));
   const e = employees.find(x => x.stage === stage) || { cn: stage, name: "", agent: "local", model: "" };
   const p = providerMap[e.agent] || { short: e.agent };
   $("paneTitle").textContent = `${e.cn} · ${e.name}`;
@@ -819,36 +983,28 @@ function selectStage(stage){
 }
 
 function updateRightCounters(){
-  const outCnt = (stageLines[selectedStage] || []).length;
-  const trCnt = (traceCache[selectedStage] || []).length;
-  const allCnt = allLines.length;
-  $("tabOutput").textContent = `输出记录${outCnt ? ` (${outCnt})` : ""}`;
-  $("tabTrace").textContent = `思考 / 决策轨迹${trCnt ? ` (${trCnt})` : ""}`;
-  $("tabAll").textContent = `全局日志${allCnt ? ` (${allCnt})` : ""}`;
+  const o = (stageLines[selectedStage] || []).length;
+  const t = (traceCache[selectedStage] || []).length;
+  const a = allLines.length;
+  $("tabOutput").textContent = `输出记录${o ? ` (${o})` : ""}`;
+  $("tabTrace").textContent = `思考 / 决策${t ? ` (${t})` : ""}`;
+  $("tabAll").textContent = `完整日志${a ? ` (${a})` : ""}`;
 }
 
-function updatePaneSrcBadge(){
-  const badge = $("paneSrc");
-  badge.classList.remove("real");
-  if (paneMode === "output") { badge.textContent = "阶段摘要与输出"; return; }
-  if (paneMode === "all") { badge.textContent = "全流程原始日志"; return; }
+function updatePaneSrc(){
+  const b = $("paneSrc");
+  b.className = "pill";
+  if (paneMode === "output") { b.textContent = "摘要与输出"; return; }
+  if (paneMode === "all") { b.textContent = "run.log"; return; }
   const steps = traceCache[selectedStage] || [];
-  if (steps.some(s => s.source === "provider-thinking")) {
-    badge.textContent = "真实思考流 (provider-thinking)";
-    badge.classList.add("real");
-  } else if (steps.some(s => s.source === "provider-event")) {
-    badge.textContent = "CLI 事件轨迹 (provider-event)";
-    badge.classList.add("real");
-  } else if (steps.some(s => s.source === "manual-handoff")) {
-    badge.textContent = "桌面交接记录 (manual-handoff)";
-  } else if (steps.some(s => s.source === "derived")) {
-    badge.textContent = "替身决策记录 (derived)";
-  } else {
-    badge.textContent = "无模型思考流";
-  }
+  if (steps.some(s => s.source === "provider-thinking")) { b.textContent = "真实思考流"; b.classList.add("think"); }
+  else if (steps.some(s => s.source === "provider-event")) { b.textContent = "CLI 事件"; b.classList.add("ok"); }
+  else if (steps.some(s => s.source === "manual-handoff")) { b.textContent = "桌面交接"; b.classList.add("warn"); }
+  else if (steps.some(s => s.source === "derived")) { b.textContent = "替身决策"; }
+  else { b.textContent = "无思考流"; }
 }
 
-function renderLineHtml(lines){
+function renderLines(lines){
   return lines.map(t => {
     let cls = "ln";
     if (t.includes("[ISSUE]") || t.includes("[ERROR]")) cls += " issue";
@@ -862,39 +1018,30 @@ function renderLineHtml(lines){
 
 function renderPane(){
   updateRightCounters();
-  updatePaneSrcBadge();
+  updatePaneSrc();
   const pane = $("pane");
 
   if (paneMode === "all") {
-    pane.innerHTML = allLines.length
-      ? renderLineHtml(allLines)
-      : '<div class="empty">当前为历史回放或尚未运行。<br>点击左侧「▶ 启动多 Agent 协作」即可在此实时看全流程滚动日志。</div>';
+    pane.innerHTML = allLines.length ? renderLines(allLines) : '<div class="empty">该轮没有保存的日志文件（新版运行均自动保存 run.log）。</div>';
     pane.scrollTop = pane.scrollHeight;
     return;
   }
-
   if (paneMode === "trace") {
     const steps = traceCache[selectedStage] || [];
     if (!steps.length) {
-      pane.innerHTML = '<div class="empty">该阶段暂无思考 / 决策记录。<br>（说明：本地确定性代码阶段不产生模型思考流；请点击「2. 撰稿员」或「4. 视觉制作」查看外部 Agent / 测试替身的真实轨迹）</div>';
+      pane.innerHTML = '<div class="empty">该阶段无思考/决策记录（本地确定性阶段不产生模型思考流；请点选撰稿员或制作员）。</div>';
       return;
     }
-    pane.innerHTML = steps.map(s => {
-      const k = s.kind || "note";
-      const src = s.source || "adapter";
-      const att = s.attempt ? `第 ${s.attempt} 稿` : "";
-      const ag = s.agent ? `${s.agent}${s.model ? ':' + s.model : ''}` : "";
-      return `<div class="step" data-k="${esc(k)}">
-        <div class="step-meta">
-          <span class="step-kind">${esc(k)}</span>
-          ${att ? `<span>· ${esc(att)}</span>` : ""}
-          ${ag ? `<span>· ${esc(ag)}</span>` : ""}
-          ${s.t ? `<span>· ${esc(s.t)}</span>` : ""}
-          <span class="step-src ${esc(src)}">${esc(src)}</span>
-        </div>
-        <div class="step-body">${esc(s.text || s.raw || JSON.stringify(s))}</div>
-      </div>`;
-    }).join("");
+    pane.innerHTML = steps.map(s => `<div class="step" data-k="${esc(s.kind || 'note')}">
+      <div class="step-meta">
+        <span class="step-kind">${esc(s.kind || 'note')}</span>
+        ${s.attempt ? `<span>第 ${esc(s.attempt)} 稿</span>` : ""}
+        ${s.agent ? `<span>${esc(s.agent)}${s.model ? ':' + esc(s.model) : ''}</span>` : ""}
+        ${s.t ? `<span>${esc(s.t)}</span>` : ""}
+        <span class="step-src">${esc(s.source || 'adapter')}</span>
+      </div>
+      <div class="step-body">${esc(s.text || s.raw || JSON.stringify(s))}</div>
+    </div>`).join("");
     return;
   }
 
@@ -903,142 +1050,113 @@ function renderPane(){
     const d = artifacts[k];
     if (!d) return "";
     return `<div class="step" data-k="write">
-      <div class="step-meta"><span class="step-kind">${esc(k)}</span><span class="step-src">产物摘要</span></div>
-      <div class="step-body">${esc(summarizeArtifact(k, d))}</div>
+      <div class="step-meta"><span class="step-kind">${esc(k)}</span><span class="step-src">产物</span></div>
+      <div class="step-body">${esc(summarizeArt(k, d))}</div>
     </div>`;
   }).join("");
-
   const lines = stageLines[selectedStage] || [];
-  const lineHtml = renderLineHtml(lines);
-  pane.innerHTML = (artHtml || lineHtml)
-    ? artHtml + (lineHtml ? `<div style="margin-top:8px">${lineHtml}</div>` : "")
-    : '<div class="empty">该阶段暂无输出。<br>请先点左侧「▶ 启动多 Agent 协作」或点选左下角一条历史轮次。</div>';
+  pane.innerHTML = (artHtml || lines.length)
+    ? artHtml + (lines.length ? `<div style="margin-top:8px">${renderLines(lines)}</div>` : "")
+    : '<div class="empty">尚未运行，或点选左侧历史记录回放。</div>';
 }
 
-function summarizeArtifact(name, obj){
+function summarizeArt(name, obj){
   if (!obj || typeof obj !== "object") return String(obj);
   if (name === "01_brief.json" && obj.stats) {
     const conf = (obj.facts || []).filter(f => (f.conflicts || []).length > 0).map(f => f.label || f.key).join("、");
-    return `共抽取 ${obj.stats.facts} 条核心事实 · 抓出 ${obj.stats.conflicts} 处文档版本冲突${conf ? '（' + conf + '）' : ''} · 缺失 ${obj.stats.missing} 条`;
+    return `事实 ${obj.stats.facts} 条 · 跨文档冲突 ${obj.stats.conflicts} 处${conf ? '（' + conf + '）' : ''} · 缺失 ${obj.stats.missing} 条`;
   }
-  if (name.startsWith("02_draft") && obj.community) {
-    return `标题：「${obj.community.title || ''}」\n断言数：${(obj.claims || []).length} 条 · 短视频分镜：${((obj.video || {}).segments || []).length} 段`;
-  }
+  if (name.startsWith("02_draft") && obj.community) return `标题：「${obj.community.title || ''}」\n断言 ${(obj.claims || []).length} 条 · 分镜 ${((obj.video || {}).segments || []).length} 段`;
   if (name.startsWith("03_review") && obj.stats) {
     const codes = (obj.issues || []).map(i => `• [${i.code}] ${i.message}`).slice(0, 6).join("\n");
-    return `核验结论：${obj.pass ? "✅ 通过" : "❌ 打回重写"} · 命中 ${obj.stats.matched}/${obj.stats.claims} · 阻断项 ${obj.stats.blockers}${codes ? '\n' + codes : ''}`;
+    return `结果：${obj.pass ? "通过" : "打回重写"} · 匹配 ${obj.stats.matched}/${obj.stats.claims} · 阻断 ${obj.stats.blockers}${codes ? '\n' + codes : ''}`;
   }
-  if (name.includes("production_pack")) {
-    return `发布标题：「${(obj.publish || {}).title || ''}」\n配图 Prompt：${(obj.image_prompts || []).length} 组 · 短视频分镜：${(obj.storyboard || []).length} 镜 · 素材清单：${(obj.asset_checklist || []).length} 项`;
-  }
+  if (name.includes("production_pack")) return `标题：「${(obj.publish || {}).title || ''}」\n配图提示词 ${(obj.image_prompts || []).length} 组 · 分镜 ${(obj.storyboard || []).length} 镜`;
   return Object.keys(obj).slice(0, 6).join(", ");
 }
 
-/* ---------- 产物 & v1→v2 对比 ---------- */
+/* ---------- 产物 & Diff ---------- */
 function renderTabs(){
-  $("tabs").innerHTML = ARTIFACTS.map(([k, l]) =>
-    `<div class="tab${k === activeArtTab ? " on" : ""}${k === "__diff__" ? " diff-tab" : ""}" data-key="${k}">${l}</div>`
-  ).join("");
+  $("tabs").innerHTML = ARTIFACTS.map(([k, l]) => `<div class="tab${k === activeArtTab ? " on" : ""}" data-key="${k}">${l}</div>`).join("");
   document.querySelectorAll("#tabs .tab").forEach(el => {
-    el.onclick = () => {
-      activeArtTab = el.dataset.key;
-      renderTabs();
-      showArtifact(activeArtTab);
-    };
+    el.onclick = () => { activeArtTab = el.dataset.key; renderTabs(); showArtifact(activeArtTab); };
   });
 }
-
 function showArtifact(key){
   const meta = ARTIFACTS.find(x => x[0] === key);
   $("artDesc").textContent = meta ? meta[2] : "";
   const wrap = $("viewerWrap");
-
   if (key === "__diff__") {
-    const v1 = artifacts["02_draft_v1.json"];
-    const v2 = artifacts["02_draft_v2.json"];
-    const r1 = artifacts["03_review_v1.json"];
-    if (!v1 || !v2) {
-      wrap.innerHTML = '<pre>本轮首稿已一次通过（没有第 2 稿），或尚未运行。你可以选一条有打回重做的轮次（如 bidblox_demo_01）查看对比，或点「1 秒闭环体验」新跑一轮。</pre>';
-      return;
-    }
-    const c1 = v1.claims || [], c2 = v2.claims || [];
-    const byId = Object.fromEntries(c2.map(c => [c.claim_id, c]));
-    let rows = `<div class="diff-row head"><div>断言 ID</div><div>❌ 第 1 稿（被审校打回）</div><div>✅ 第 2 稿（修正后通过）</div></div>`;
-    c1.forEach(a => {
+    const v1 = artifacts["02_draft_v1.json"], v2 = artifacts["02_draft_v2.json"], r1 = artifacts["03_review_v1.json"];
+    if (!v1 || !v2) { wrap.innerHTML = '<pre>本轮首稿已一次通过（无第 2 稿）或尚未运行。</pre>'; return; }
+    const byId = Object.fromEntries((v2.claims || []).map(c => [c.claim_id, c]));
+    let rows = `<div class="diff-row head"><div>断言</div><div>第 1 稿（被拦截）</div><div>第 2 稿（修正后）</div></div>`;
+    (v1.claims || []).forEach(a => {
       const b = byId[a.claim_id] || {};
-      const changed = JSON.stringify(a.asserted_value) !== JSON.stringify(b.asserted_value);
+      const ch = JSON.stringify(a.asserted_value) !== JSON.stringify(b.asserted_value);
       rows += `<div class="diff-row">
-        <div><b>${esc(a.claim_id)}</b><div style="font-size:10px;color:var(--dim)">${esc(a.fact_id || '')}</div></div>
-        <div class="${changed ? 'diff-old' : 'diff-same'}">${esc(a.asserted_text || JSON.stringify(a.asserted_value))}</div>
-        <div class="${changed ? 'diff-new' : 'diff-same'}">${esc(b.asserted_text || JSON.stringify(b.asserted_value))}</div>
+        <div><b>${esc(a.claim_id)}</b><div style="font-size:10px;color:var(--ink-3)">${esc(a.fact_id || '')}</div></div>
+        <div class="${ch ? 'diff-old' : 'diff-same'}">${esc(a.asserted_text || JSON.stringify(a.asserted_value))}</div>
+        <div class="${ch ? 'diff-new' : 'diff-same'}">${esc(b.asserted_text || JSON.stringify(b.asserted_value))}</div>
       </div>`;
     });
     const issues = (r1 && r1.issues) ? r1.issues : [];
-    const issHtml = issues.length
-      ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)">
-          <b style="color:var(--warn)">Bot3 首稿拦截明细（共 ${issues.length} 条）：</b>
-          ${issues.map(i => `<div style="margin-top:4px;color:#ffb4bc">• [${esc(i.code)}] ${esc(i.where)} — ${esc(i.message)}</div>`).join("")}
-        </div>`
-      : "";
+    const issHtml = issues.length ? `<div class="diff-issues"><b>Bot3 首稿拦截明细（${issues.length} 条）</b>${issues.map(i => `<div style="margin-top:4px;color:var(--bad)">• [${esc(i.code)}] ${esc(i.where)} — ${esc(i.message)}</div>`).join("")}</div>` : "";
     wrap.innerHTML = `<div class="diff-box">${rows}${issHtml}</div>`;
     return;
   }
-
   const d = artifacts[key];
-  wrap.innerHTML = `<pre id="viewer">${esc(d ? JSON.stringify(d, null, 2) : "（本轮运行没有产出这个文件）")}</pre>`;
+  wrap.innerHTML = `<pre id="viewer">${esc(d ? JSON.stringify(d, null, 2) : "（本轮未产出该文件）")}</pre>`;
 }
 
 async function loadRunDetails(runId){
   currentRun = runId;
   $("artRunLabel").textContent = runId;
-  try {
-    artifacts = await (await fetch("/api/artifacts?run=" + encodeURIComponent(runId))).json();
-  } catch (e) { artifacts = {}; }
+  try { artifacts = await (await fetch("/api/artifacts?run=" + encodeURIComponent(runId))).json(); } catch (e) { artifacts = {}; }
   await Promise.all(["bot1", "bot2", "bot3", "bot4"].map(async st => {
-    try {
-      const t = await (await fetch(`/api/trace?run=${encodeURIComponent(runId)}&stage=${st}`)).json();
-      traceCache[st] = t.steps || [];
-    } catch (e) { traceCache[st] = []; }
+    try { traceCache[st] = (await (await fetch(`/api/trace?run=${encodeURIComponent(runId)}&stage=${st}`)).json()).steps || []; }
+    catch (e) { traceCache[st] = []; }
   }));
+  if (!es) {
+    try {
+      const lg = await (await fetch("/api/logs?run=" + encodeURIComponent(runId))).json();
+      allLines = lg.lines || [];
+      stageLines = {};
+      allLines.forEach(ln => {
+        const m = ln.match(/\[(BOT[1-4])\]/);
+        const st = m ? m[1].toLowerCase() : (ln.includes("[ISSUE]") ? "bot3" : "bot2");
+        (stageLines[st] = stageLines[st] || []).push(ln);
+      });
+    } catch (e) {}
+  }
 
   const plan = artifacts["_studio_plan.json"];
   if (plan && plan.stages) {
     employees.forEach(e => {
-      if (!e.lock && plan.stages[e.stage]) {
-        e.agent = plan.stages[e.stage].agent;
-        e.model = plan.stages[e.stage].model;
-      }
+      if (!e.lock && plan.stages[e.stage]) { e.agent = plan.stages[e.stage].agent; e.model = plan.stages[e.stage].model; }
     });
     renderStaff();
   }
 
   if (!es) {
-    const b = artifacts["01_brief.json"];
-    const d1 = artifacts["02_draft_v1.json"], d2 = artifacts["02_draft_v2.json"];
-    const r1 = artifacts["03_review_v1.json"], r2 = artifacts["03_review_v2.json"];
-    const pk = artifacts["04_output/production_pack.json"];
-    const m = artifacts["run_manifest.json"];
+    const b = artifacts["01_brief.json"], d1 = artifacts["02_draft_v1.json"], d2 = artifacts["02_draft_v2.json"];
+    const r1 = artifacts["03_review_v1.json"], r2 = artifacts["03_review_v2.json"], pk = artifacts["04_output/production_pack.json"], m = artifacts["run_manifest.json"];
     const ph = {};
-    if (b) ph.bot1 = { status: "done", attempt: 1, detail: `抽取 ${(b.stats||{}).facts} 条事实 · 发现 ${(b.stats||{}).conflicts} 处版本冲突` };
-    if (d2 || d1) ph.bot2 = { status: "done", attempt: d2 ? 2 : 1, detail: `共写 ${d2 ? 2 : 1} 稿 · 断言 ${((d2||d1).claims||[]).length} 条` };
-    const rLast = r2 || r1;
-    if (rLast) ph.bot3 = { status: rLast.pass ? "pass" : "reject", attempt: r2 ? 2 : 1, detail: `pass=${rLast.pass} · 阻断项 ${(rLast.stats||{}).blockers}` };
+    if (b) ph.bot1 = { status: "done", attempt: 1, detail: `事实 ${(b.stats||{}).facts} 条 · 冲突 ${(b.stats||{}).conflicts} 处` };
+    if (d2 || d1) ph.bot2 = { status: "done", attempt: d2 ? 2 : 1, detail: `共 ${d2 ? 2 : 1} 稿 · 断言 ${((d2||d1).claims||[]).length} 条` };
+    const rL = r2 || r1;
+    if (rL) ph.bot3 = { status: rL.pass ? "pass" : "reject", attempt: r2 ? 2 : 1, detail: `pass=${rL.pass} · blockers=${(rL.stats||{}).blockers}` };
     if (pk) ph.bot4 = { status: "done", attempt: 1, detail: `配图 ${(pk.image_prompts||[]).length} 组 · 分镜 ${(pk.storyboard||[]).length} 镜` };
-    if (m) ph.loop = { status: m.approved ? "pass" : "reject", detail: `approved=${m.approved} · 尝试 ${m.attempts} 轮 · 耗时 ${m.elapsed_ms}ms (${m.mode})` };
+    if (m) ph.loop = { status: m.approved ? "pass" : "reject", detail: `approved=${m.approved} · ${m.attempts} 轮 · ${m.elapsed_ms}ms (${m.mode})` };
     renderTimeline(ph);
-    $("runStatusBadge").textContent = m ? (m.approved ? "回放 · 已通过" : "回放 · 未通过") : "历史回放";
+    $("runStatusBadge").textContent = m ? (m.approved ? "已通过" : "未通过") : "历史";
   }
 
-  // 如果本轮有 v1+v2 自动停在 Diff，否则停在 brief
-  if (!artifacts["02_draft_v2.json"] && activeArtTab === "__diff__") {
-    activeArtTab = "01_brief.json";
-  }
-  renderTabs();
-  showArtifact(activeArtTab);
-  renderPane();
+  if (!artifacts["02_draft_v2.json"] && activeArtTab === "__diff__") activeArtTab = "01_brief.json";
+  renderTabs(); showArtifact(activeArtTab); renderPane();
 }
 
-/* ---------- 交互式 Handoff ---------- */
+/* ---------- Handoff ---------- */
 function showHandoff(ho){
   activeHandoff = ho;
   const card = $("handoffCard");
@@ -1048,54 +1166,43 @@ function showHandoff(ho){
   $("handoffPrompt").textContent = ho.prompt || "";
   $("handoffErr").textContent = "";
   $("handoffInput").value = "";
-  toast(`⏳ 阶段 <b>${esc(ho.stage)}</b> 正在等待 <b>${esc(ho.agent)}</b> 回复，请按中间黄色卡片 1-2-3 步操作`, 5500);
 }
-
 $("btnCopyPrompt").onclick = async () => {
-  if (!activeHandoff || !activeHandoff.prompt) return;
-  try {
-    await navigator.clipboard.writeText(activeHandoff.prompt);
-    toast("✅ 提示词已复制！请去桌面端 Agent 粘贴发送，然后把回复粘回下方输入框。", 3800);
-  } catch (e) {
-    $("handoffPrompt").style.display = "block";
-    toast("浏览器禁止自动复制，已为你展开全文请手动复制", 3500);
-  }
+  if (!activeHandoff) return;
+  try { await navigator.clipboard.writeText(activeHandoff.prompt || ""); toast("提示词已复制"); }
+  catch (e) { $("handoffPrompt").style.display = "block"; toast("请手动复制展开的提示词"); }
 };
-$("btnTogglePrompt").onclick = () => {
-  const el = $("handoffPrompt");
-  el.style.display = el.style.display === "block" ? "none" : "block";
-};
+$("btnTogglePrompt").onclick = () => { const el = $("handoffPrompt"); el.style.display = el.style.display === "block" ? "none" : "block"; };
 $("btnSubmitHandoff").onclick = async () => {
   if (!activeHandoff || !currentRun) return;
   const content = $("handoffInput").value.trim();
-  if (!content) { $("handoffErr").textContent = "请先粘贴 Agent 回复内容"; return; }
-  $("handoffErr").textContent = "校验 JSON 并续跑中…";
+  if (!content) { $("handoffErr").textContent = "请先粘贴回复内容"; return; }
   const resp = await fetch("/api/handoff", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ runId: currentRun, stage: activeHandoff.stage, content }),
   });
   const out = await resp.json();
-  if (!resp.ok) { $("handoffErr").textContent = out.error || "提交失败"; return; }
-  $("handoffErr").textContent = "";
-  showHandoff(null);
-  toast(`✅ 已提交 ${esc(activeHandoff.stage)} 回复，流水线自动继续！`, 3000);
+  if (!resp.ok) { $("handoffErr").textContent = out.error || "校验失败"; return; }
+  showHandoff(null); toast("已提交，流水线继续执行");
 };
 
-/* ---------- 启动协作 ---------- */
+/* ---------- 运行与中止 ---------- */
 async function startRun(){
   if (es) { es.close(); es = null; }
   stageLines = {}; allLines = []; traceCache = {}; artifacts = {};
   showHandoff(null);
-  $("go").disabled = true;
-  $("go").textContent = "⏳ 多 Agent 协作运行中…";
+  $("go").disabled = true; $("go").textContent = "协作运行中…";
+  $("btnCancel").style.display = "inline-flex";
   $("runStatusBadge").textContent = "运行中";
-  renderTimeline({});
-  renderPane();
+  renderTimeline({}); renderPane();
 
   const stages = {};
   employees.forEach(e => {
-    stages[e.stage] = { agent: e.lock ? "local" : e.agent, model: e.lock ? "deterministic" : e.model };
+    stages[e.stage] = {
+      agent: e.lock ? "local" : e.agent,
+      model: e.lock ? "deterministic" : e.model,
+      extraPrompt: e.lock ? "" : (e.extraPrompt || ""),
+    };
   });
 
   const body = {
@@ -1103,26 +1210,20 @@ async function startRun(){
     repoRoot: $("caseSelect").value || "..\\cases\\bidblox",
     injectFaults: $("inject").checked,
     runId: $("runId").value.trim() || "",
+    maxRetries: parseInt($("optRetries").value || "2", 10),
+    topDocs: parseInt($("optTopDocs").value || "4", 10),
+    timeoutSeconds: parseInt($("optTimeout").value || "600", 10),
   };
 
   let resp, out;
   try {
-    resp = await fetch("/api/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    resp = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     out = await resp.json();
-  } catch (e) {
-    toast("❌ 无法连接本地服务端：" + esc(e.message));
-    resetRunBtn();
-    return;
-  }
-  if (!resp.ok) { toast("❌ 启动失败：" + esc(out.error || resp.status)); resetRunBtn(); return; }
+  } catch (e) { toast("无法连接本地服务：" + esc(e.message)); resetRunBtn(); return; }
+  if (!resp.ok) { toast("启动失败：" + esc(out.error || resp.status)); resetRunBtn(); return; }
 
   currentRun = out.run_id;
   $("artRunLabel").textContent = currentRun;
-
   es = new EventSource("/api/stream?run=" + encodeURIComponent(currentRun));
   es.onmessage = ev => {
     const e = JSON.parse(ev.data);
@@ -1132,62 +1233,50 @@ async function startRun(){
       (stageLines[st] = stageLines[st] || []).push(e.text);
       if (paneMode === "all" || (paneMode === "output" && st === selectedStage)) renderPane();
       else updateRightCounters();
-    } else if (e.type === "phase") {
-      renderTimeline(e.phases);
-    } else if (e.type === "trace") {
+    } else if (e.type === "phase") { renderTimeline(e.phases); }
+    else if (e.type === "trace") {
       traceCache[e.stage] = e.steps || [];
       if (paneMode === "trace" && e.stage === selectedStage) renderPane();
       else updateRightCounters();
-    } else if (e.type === "handoff") {
-      showHandoff(e.handoff);
-    } else if (e.type === "done") {
-      allLines.push(`[studio] 结束：state=${e.state} exit=${e.exit_code}` + (e.duration_ms ? ` · ${e.duration_ms}ms` : ""));
-      $("runStatusBadge").textContent = e.state === "done" ? `✅ 完成 · ${e.duration_ms || 0}ms` : `❌ 失败 (exit=${e.exit_code})`;
-      es.close(); es = null;
-      resetRunBtn();
-      if (e.state === "done") {
-        activeArtTab = "__diff__";
-        toast(`✅ 本轮协作完成（耗时 ${e.duration_ms || 0} ms）！点中间「✨ 改稿对比」或右侧「思考/决策轨迹」查看详情。`, 4500);
-      } else {
-        toast(`⚠️ 本轮运行未通过或发生错误（exit=${e.exit_code}），请切到右侧「全局日志」查看具体原因。`, 5500);
-      }
-      loadRunDetails(currentRun);
-      refreshHistory();
+    } else if (e.type === "handoff") { showHandoff(e.handoff); }
+    else if (e.type === "done") {
+      const lbl = e.state === "done" ? `已完成 · ${e.duration_ms || 0}ms` : (e.state === "cancelled" ? "已中止" : `未通过 (exit=${e.exit_code})`);
+      $("runStatusBadge").textContent = lbl;
+      es.close(); es = null; resetRunBtn();
+      if (e.state === "done") activeArtTab = "__diff__";
+      loadRunDetails(currentRun); refreshHistory();
     }
   };
-  es.onerror = () => {
-    allLines.push("[studio] SSE 流连接中断");
-    if (es) { es.close(); es = null; }
-    resetRunBtn();
-  };
+  es.onerror = () => { if (es) { es.close(); es = null; } resetRunBtn(); };
 }
+
+$("btnCancel").onclick = async () => {
+  if (!currentRun) return;
+  await fetch("/api/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: currentRun }) });
+  toast("已发送中止指令");
+};
 
 function resetRunBtn(){
-  $("go").disabled = false;
-  $("go").textContent = "▶ 启动多 Agent 协作";
+  $("go").disabled = false; $("go").textContent = "启动协作";
+  $("btnCancel").style.display = "none";
 }
 
-/* ---------- 历史轮次 ---------- */
 async function refreshHistory(){
   try {
-    const d = await (await fetch("/api/runs")).json();
-    const list = d.runs || [];
-    if (!list.length) { $("history").innerHTML = '<div class="empty">暂无历史记录</div>'; return; }
+    const list = (await (await fetch("/api/runs")).json()).runs || [];
+    if (!list.length) { $("history").innerHTML = '<div class="empty">暂无运行记录</div>'; return; }
     $("history").innerHTML = list.map(r => {
-      const icon = r.state === "done" ? "✓" : r.state === "failed" ? "✕" : "●";
-      const color = r.state === "done" ? "var(--accent)" : r.state === "failed" ? "var(--bad)" : "var(--blue)";
+      const cls = r.state === "done" ? "ok" : (r.state === "cancelled" ? "warn" : "bad");
       const writer = (r.stages && r.stages.bot2) ? `${r.stages.bot2.agent}:${r.stages.bot2.model}` : (r.mode || "local");
       const meta = [writer, r.attempts ? `${r.attempts}轮` : "", r.elapsed_ms ? `${r.elapsed_ms}ms` : ""].filter(Boolean).join(" · ");
       return `<div class="hitem${r.run_id === currentRun ? " on" : ""}" data-run="${esc(r.run_id)}">
-        <div class="htop"><span style="color:${color};font-weight:800">${icon}</span><span>${esc(r.run_id)}</span></div>
+        <div class="htop"><span class="dot ${cls}"></span><span>${esc(r.run_id)}</span></div>
         <div class="hsub">${esc(meta)}</div>
       </div>`;
     }).join("");
-
     document.querySelectorAll(".hitem").forEach(el => {
       el.onclick = () => {
-        if (es) return toast("当前有运行正在进行中，结束后再切回放", 2500);
-        stageLines = {}; allLines = [];
+        if (es) return toast("运行中暂不可切历史回放");
         document.querySelectorAll(".hitem").forEach(x => x.classList.remove("on"));
         el.classList.add("on");
         loadRunDetails(el.dataset.run);
@@ -1196,75 +1285,267 @@ async function refreshHistory(){
   } catch (e) {}
 }
 
-/* ---------- 数据复盘看板 ---------- */
+/* ---------- 2. 案例工坊 ---------- */
+async function renderCaseWorkshop(){
+  cases = (await (await fetch("/api/cases")).json()).cases || [];
+  renderCasesSelect();
+  $("caseCards").innerHTML = cases.map(c => `<div class="case-card${editingCase && editingCase.id === c.id ? " on" : ""}" data-cid="${esc(c.id)}">
+    <div style="font-weight:700;font-family:var(--mono);font-size:12px">${esc(c.id)}</div>
+    <div style="font-size:11px;color:var(--ink-2);margin-top:2px">${esc(c.domain)}</div>
+    <div style="font-size:10.5px;color:var(--ink-3);margin-top:3px;font-family:var(--mono)">${c.docs_count} 份文档 · ${c.has_profile ? c.probes_count + ' 条探针' : '默认探针'}</div>
+  </div>`).join("");
+  document.querySelectorAll(".case-card").forEach(el => { el.onclick = () => openCaseEditor(el.dataset.cid); });
+  if (!editingCase && cases.length) openCaseEditor(cases[0].id);
+}
+
+async function openCaseEditor(cid){
+  const detail = await (await fetch("/api/case?id=" + encodeURIComponent(cid))).json();
+  editingCase = detail;
+  editingDocs = (detail.docs || []).map(d => ({ ...d }));
+  activeDocIdx = editingDocs.length ? 0 : -1;
+  $("caseEdTitle").textContent = `编辑案例：${cid}`;
+  $("cId").value = cid;
+  const p = detail.profile || {};
+  $("cDomain").value = p.domain || "";
+  $("cPlatform").value = p.platform || "小红书图文 + 60秒短视频";
+  $("cTone").value = p.tone || "专业、通俗、有网感";
+  $("cTitleMax").value = p.title_max || 20;
+  $("cVideoS").value = p.video_s || 60;
+  $("cForbidden").value = (p.forbidden_words || []).join(", ");
+  $("cDisclosures").value = (p.required_disclosures || []).map(d => `${d.label}=${(d.any_of || []).join(",")}`).join("\n");
+  $("cProbes").value = JSON.stringify(p.probes || [], null, 2);
+  renderDocPills();
+  document.querySelectorAll(".case-card").forEach(el => el.classList.toggle("on", el.dataset.cid === cid));
+}
+
+function renderDocPills(){
+  const visible = editingDocs.map((d, i) => ({ d, i })).filter(x => !x.d.delete);
+  $("docPills").innerHTML = visible.length
+    ? visible.map(({ d, i }) => `<span class="doc-pill${i === activeDocIdx ? " on" : ""}" data-di="${i}">${esc(d.name)}</span>`).join("")
+    : '<span style="font-size:11.5px;color:var(--ink-3)">暂无文档，请在右上角输入文件名点击「+ 新增文档」</span>';
+  document.querySelectorAll(".doc-pill").forEach(el => {
+    el.onclick = () => {
+      syncCurrentDoc();
+      activeDocIdx = parseInt(el.dataset.di, 10);
+      renderDocPills();
+    };
+  });
+  $("docContent").value = (activeDocIdx >= 0 && editingDocs[activeDocIdx] && !editingDocs[activeDocIdx].delete)
+    ? editingDocs[activeDocIdx].content : "";
+}
+function syncCurrentDoc(){
+  if (activeDocIdx >= 0 && editingDocs[activeDocIdx] && !editingDocs[activeDocIdx].delete) {
+    editingDocs[activeDocIdx].content = $("docContent").value;
+  }
+}
+$("btnNewCase").onclick = () => {
+  editingCase = { id: "" };
+  editingDocs = [{ name: "01_核心资料.md", content: "# 主题资料\n\n- 关键参数：KEY_VALUE = 100\n" }];
+  activeDocIdx = 0;
+  $("caseEdTitle").textContent = "新建自定义案例";
+  $("cId").value = "my_topic_" + String(Date.now()).slice(-4);
+  $("cDomain").value = "自定义内容题材";
+  $("cPlatform").value = "小红书图文 + B站 / 视频号短视频";
+  $("cTone").value = "口语化、有网感、事实严谨";
+  $("cTitleMax").value = 20;
+  $("cVideoS").value = 60;
+  $("cForbidden").value = "绝对, 100%有效, 稳赚, 必赚";
+  $("cDisclosures").value = "";
+  $("cProbes").value = JSON.stringify([{ key: "key_value", label: "关键参数", unit: "", kind: "int", pattern: "KEY_VALUE(?!\\w)\\s*[=:]?\\s*(\\d[\\d_,]*)" }], null, 2);
+  renderDocPills();
+};
+$("btnAddDoc").onclick = () => {
+  syncCurrentDoc();
+  let nm = $("newDocName").value.trim();
+  if (!nm) return toast("请输入文档文件名，如 02_补充资料.md");
+  if (!nm.endsWith(".md")) nm += ".md";
+  editingDocs.push({ name: nm, content: `# ${nm.replace(/\.md$/, "")}\n\n` });
+  activeDocIdx = editingDocs.length - 1;
+  $("newDocName").value = "";
+  renderDocPills();
+};
+$("btnDelDoc").onclick = () => {
+  if (activeDocIdx < 0 || !editingDocs[activeDocIdx]) return;
+  editingDocs[activeDocIdx].delete = true;
+  const next = editingDocs.findIndex(d => !d.delete);
+  activeDocIdx = next;
+  renderDocPills();
+};
+$("btnSaveCase").onclick = async () => {
+  syncCurrentDoc();
+  const id = $("cId").value.trim();
+  let probes = [];
+  try { probes = JSON.parse($("cProbes").value.trim() || "[]"); }
+  catch (e) { return toast("探针 JSON 格式有误：" + esc(e.message)); }
+  const forbidden = $("cForbidden").value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const disclosures = $("cDisclosures").value.split("\n").map(s => s.trim()).filter(Boolean).map((line, i) => {
+    const [lbl, kws] = line.includes("=") ? line.split("=", 2) : [line, line];
+    return { code: "DISC_" + (i + 1), label: lbl.trim(), any_of: kws.split(/[,，]/).map(x => x.trim()).filter(Boolean) };
+  });
+  const profile = {
+    schema: "acp.case/1", case_id: id,
+    domain: $("cDomain").value.trim(),
+    platform: $("cPlatform").value.trim(),
+    tone: $("cTone").value.trim(),
+    title_max: parseInt($("cTitleMax").value || "20", 10),
+    video_s: parseInt($("cVideoS").value || "60", 10),
+    probes, forbidden_words: forbidden, required_disclosures: disclosures,
+  };
+  const resp = await fetch("/api/case", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, profile, docs: editingDocs }),
+  });
+  const out = await resp.json();
+  if (!resp.ok) return toast("保存失败：" + esc(out.error));
+  toast(`案例 <b>${esc(id)}</b> 已保存，可在工作台直接使用`);
+  await renderCaseWorkshop();
+  openCaseEditor(id);
+};
+$("btnUseInWork").onclick = () => {
+  const id = $("cId").value.trim();
+  if (id) $("caseSelect").value = `..\\cases\\${id}`;
+  switchView("work");
+};
+
+/* ---------- 3. 复盘与评测 ---------- */
 async function loadMetrics(){
   const m = await (await fetch("/api/metrics")).json();
   $("kpiCards").innerHTML = [
     ["总运行轮次", m.total_runs, ""],
-    ["首稿一次通过率", m.first_pass_rate + "%", m.first_pass_rate >= 60 ? "good" : "warn"],
-    ["最终通过率", m.final_pass_rate + "%", "good"],
+    ["首稿一次通过率", m.first_pass_rate + "%", m.first_pass_rate >= 60 ? "ok" : "warn"],
+    ["最终通过率", m.final_pass_rate + "%", "ok"],
     ["打回重做轮数", m.retried_runs, m.retried_runs > 0 ? "warn" : ""],
     ["平均尝试次数", m.avg_attempts, ""],
     ["平均端到端耗时", m.avg_elapsed_ms + " ms", ""],
-  ].map(([lbl, val, cls]) => `<div class="kpi"><div class="klbl">${lbl}</div><div class="kval ${cls}">${esc(val)}</div></div>`).join("");
+  ].map(([l, v, c]) => `<div class="kpi"><div class="klbl">${l}</div><div class="kval ${c}">${esc(v)}</div></div>`).join("");
+
+  const bm = m.benchmarks || [];
+  $("benchTable").innerHTML = bm.length
+    ? `<table><thead><tr><th>写手 Agent : 模型</th><th>运行轮次</th><th>一次通过率</th><th>最终通过率</th><th>平均耗时</th><th>累计 Token (入 / 出)</th></tr></thead><tbody>` +
+      bm.map(r => `<tr>
+        <td class="mono"><b>${esc(r.writer)}</b></td>
+        <td class="mono">${r.runs}</td>
+        <td class="mono">${r.first_pass_rate}%</td>
+        <td class="mono" style="color:var(--ok)">${r.final_pass_rate}%</td>
+        <td class="mono">${r.avg_elapsed_ms} ms</td>
+        <td class="mono">${r.input_tokens || r.output_tokens ? `${r.input_tokens} / ${r.output_tokens}` : '—'}</td>
+      </tr>`).join("") + `</tbody></table>`
+    : '<div class="empty">暂无运行数据</div>';
 
   const entries = Object.entries(m.blocker_counts || {}).sort((a, b) => b[1] - a[1]);
-  const maxVal = entries.length ? entries[0][1] : 1;
+  const maxV = entries.length ? entries[0][1] : 1;
   $("blockerBars").innerHTML = entries.length
-    ? entries.map(([code, cnt]) => `<div class="bar-row">
-        <div>${esc(code)}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(cnt / maxVal * 100)}%"></div></div>
-        <div style="text-align:right">${cnt} 次</div>
-      </div>`).join("")
-    : '<div class="empty">暂无 blocker 拦截记录</div>';
+    ? entries.map(([c, n]) => `<div class="bar-row"><div>${esc(c)}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(n / maxV * 100)}%"></div></div><div style="text-align:right">${n} 次</div></div>`).join("")
+    : '<div class="empty">暂无拦截记录</div>';
 
   const rec = m.recent || [];
   $("metricsTable").innerHTML = rec.length
-    ? `<table><thead><tr><th>Run ID</th><th>模式</th><th>结果</th><th>尝试</th><th>耗时</th><th>首稿拦截</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>Run ID</th><th>写手</th><th>结果</th><th>尝试</th><th>耗时</th><th>首稿拦截</th></tr></thead><tbody>` +
       rec.map(r => `<tr>
-        <td>${esc(r.run_id)}</td>
-        <td>${esc(r.mode)}</td>
-        <td style="color:${r.approved ? 'var(--accent)' : 'var(--bad)'}">${r.approved ? '通过' : '拦截'}</td>
-        <td>${r.attempts}</td>
-        <td>${r.elapsed_ms} ms</td>
-        <td style="color:var(--warn)">${esc((r.blockers || []).join(', ') || '—')}</td>
+        <td class="mono">${esc(r.run_id)}</td>
+        <td class="mono">${esc(r.writer)}</td>
+        <td style="color:${r.approved ? 'var(--ok)' : 'var(--bad)'};font-weight:600">${r.approved ? '通过' : '拦截'}</td>
+        <td class="mono">${r.attempts}</td>
+        <td class="mono">${r.elapsed_ms} ms</td>
+        <td class="mono" style="color:var(--warn)">${esc((r.blockers || []).join(', ') || '—')}</td>
       </tr>`).join("") + `</tbody></table>`
     : '<div class="empty">暂无运行记录</div>';
 
   const fb = m.platform_feedback || [];
   $("feedbackTable").innerHTML = fb.length
-    ? `<table><thead><tr><th>日期</th><th>Run ID</th><th>平台</th><th>曝光</th><th>CTR</th><th>完播率</th><th>点赞</th><th>收藏</th><th>备注</th></tr></thead><tbody>` +
+    ? `<table><thead><tr><th>日期</th><th>Run ID</th><th>平台</th><th>标题</th><th>曝光</th><th>CTR</th><th>均观看</th><th>完播</th><th>赞 / 藏</th><th>备注</th></tr></thead><tbody>` +
       fb.map(r => `<tr>
-        <td>${esc(r.date)}</td><td>${esc(r.run_id)}</td><td>${esc(r.platform)}</td>
-        <td>${esc(r.impressions)}</td><td>${esc(r.ctr)}</td><td>${esc(r.completion_rate)}</td>
-        <td>${esc(r.likes)}</td><td>${esc(r.saves)}</td><td>${esc(r.note)}</td>
+        <td class="mono">${esc(r.date)}</td><td class="mono">${esc(r.run_id)}</td><td>${esc(r.platform)}</td>
+        <td>${esc(r.title)}</td><td class="mono">${esc(r.impressions)}</td><td class="mono">${esc(r.ctr)}</td>
+        <td class="mono">${esc(r.avg_watch_seconds)}s</td><td class="mono">${esc(r.completion_rate)}</td>
+        <td class="mono">${esc(r.likes)} / ${esc(r.saves)}</td><td>${esc(r.note)}</td>
       </tr>`).join("") + `</tbody></table>`
-    : '<div class="empty">metrics/platform_feedback.csv 暂无回流数据行，追加后此处自动汇总展示。</div>';
+    : '<div class="empty">暂无平台反馈数据，展开下方表单可直接录入。</div>';
 }
 
-/* ---------- 事件绑定 ---------- */
+$("btnAddFeedback").onclick = async () => {
+  const payload = {
+    run_id: $("fbRunId").value.trim(),
+    platform: $("fbPlatform").value,
+    title: $("fbTitle").value.trim(),
+    impressions: $("fbImp").value,
+    clicks: $("fbClk").value,
+    avg_watch_seconds: $("fbWatch").value,
+    completion_rate: $("fbComp").value,
+    likes: $("fbLikes").value,
+    saves: $("fbSaves").value,
+    note: $("fbNote").value.trim(),
+  };
+  const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  if (!r.ok) return toast("录入失败");
+  toast("平台反馈已追加到 metrics/platform_feedback.csv");
+  loadMetrics();
+};
+
+/* ---------- 4. 设置与模型 ---------- */
+function renderSettings(){
+  $("setRetries").value = defaultsCfg.max_retries ?? 2;
+  $("setTopDocs").value = defaultsCfg.top_docs ?? 4;
+  $("setTimeout").value = defaultsCfg.timeout_seconds ?? 600;
+  $("addModelProv").innerHTML = providers.filter(p => !["local", "replay"].includes(p.id))
+    .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
+
+  const ids = ["codex", "dsh", "gemini", "ollama", "antigravity", "workbuddy"];
+  $("envTable").innerHTML = `<table><thead><tr><th>Agent</th><th>模式</th><th>检测状态</th><th>本机路径 / 说明</th><th>操作</th></tr></thead><tbody>` +
+    ids.map(id => {
+      const p = providerMap[id] || { name: id };
+      const d = discovered[id] || {};
+      return `<tr>
+        <td><b>${esc(p.name)}</b> <span class="s-tag">${id}</span></td>
+        <td class="mono">${esc(d.mode || '—')}</td>
+        <td><span class="pill ${d.auto ? 'ok' : (d.installed ? 'warn' : 'bad')}">${d.auto ? '全自动可用' : (d.installed ? '桌面端交接' : '未检测到')}</span></td>
+        <td class="mono" style="max-width:460px;word-break:break-all">${esc(d.path || d.note || '—')}</td>
+        <td><button class="btn sm" onclick="pingAgent('${id}')">自检</button></td>
+      </tr>`;
+    }).join("") + `</tbody></table>`;
+}
+
+$("btnSaveDefaults").onclick = async () => {
+  const defaults = {
+    max_retries: parseInt($("setRetries").value || "2", 10),
+    top_docs: parseInt($("setTopDocs").value || "4", 10),
+    timeout_seconds: parseInt($("setTimeout").value || "600", 10),
+  };
+  await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ defaults }) });
+  toast("默认运行参数已保存到 studio/agents.json");
+  boot();
+};
+
+$("btnAddModel").onclick = async () => {
+  const provider = $("addModelProv").value;
+  const id = $("addModelId").value.trim();
+  const label = $("addModelLabel").value.trim() || id;
+  if (!id) return toast("请填写模型 ID");
+  await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addModel: { provider, id, label } }) });
+  $("addModelId").value = ""; $("addModelLabel").value = "";
+  toast(`已添加模型 ${esc(id)} 到 ${esc(provider)}`);
+  await boot();
+  renderSettings();
+};
+
+/* ---------- 绑定事件 ---------- */
 $("go").onclick = startRun;
-$("btnRefreshProbe").onclick = () => boot().then(() => toast("已重新探测本机 5 家 Agent 与知识库案例", 2400));
+$("btnRefreshProbe").onclick = () => boot().then(() => toast("已刷新环境探测与案例列表"));
+$("btnReprobeSettings").onclick = () => boot().then(() => { renderSettings(); toast("环境探测已刷新"); });
 $("btnRefreshRuns").onclick = refreshHistory;
 $("btnReloadMetrics").onclick = loadMetrics;
-
 document.querySelectorAll("#paneTabs .tab").forEach(t => {
   t.onclick = () => {
     document.querySelectorAll("#paneTabs .tab").forEach(x => x.classList.remove("on"));
-    t.classList.add("on");
-    paneMode = t.dataset.mode;
-    renderPane();
+    t.classList.add("on"); paneMode = t.dataset.mode; renderPane();
   };
 });
 
 renderTabs();
 boot().then(async () => {
   await refreshHistory();
-  const preferred = document.querySelector('.hitem[data-run="bidblox_demo_01"]') || document.querySelector(".hitem");
-  if (preferred && preferred.dataset.run) {
-    preferred.classList.add("on");
-    loadRunDetails(preferred.dataset.run);
-  }
+  const pref = document.querySelector('.hitem[data-run="bidblox_replay_01"]') || document.querySelector(".hitem");
+  if (pref && pref.dataset.run) { pref.classList.add("on"); loadRunDetails(pref.dataset.run); }
 });
 </script>
 </body>

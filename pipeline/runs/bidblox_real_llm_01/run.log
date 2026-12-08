@@ -1,0 +1,14 @@
+﻿
+2026-12-08T12:17:13.675+08:00 [RUN] run_id=bidblox_real_llm_01 mode=external-agent top_docs=4 max_retries=2 inject_faults=False
+2026-12-08T12:17:13.684+08:00 [RUN] repo=..\cases\bidblox
+2026-12-08T12:17:13.692+08:00 [INFO] docs indexed: 5 files
+2026-12-08T12:17:13.695+08:00 [BOT1] start
+2026-12-08T12:17:13.716+08:00 [INFO] bot1 sources: BidBlox-最终交接文档.md, BidBlox-ChatGPT審查交接-2026-10-26.md, BidBlox-UI审查交接-2026-10-26.md, BidBlox-CODEX-交接文档.md
+2026-12-08T12:17:13.843+08:00 [BOT1] done elapsed_ms=125 facts=8 conflicts=1 missing=0
+2026-12-08T12:17:13.845+08:00 [BOT2] start attempt=1
+2026-12-08T12:17:55.992+08:00 [BOT2] done attempt=1 elapsed_ms=42141 claims=5
+2026-12-08T12:17:55.994+08:00 [BOT3] start attempt=1
+2026-12-08T12:17:56.058+08:00 [BOT3] done attempt=1 elapsed_ms=59 pass=True blockers=0 issues=0
+2026-12-08T12:17:56.059+08:00 [BOT4] start
+2026-12-08T12:17:57.292+08:00 [BOT4] done elapsed_ms=1228 images=3 storyboard=5 out=04_output/production_pack.json
+2026-12-08T12:17:57.303+08:00 [RUN] finished approved=True attempts=1 total_ms=43667
